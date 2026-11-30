@@ -1,2 +1,15 @@
-batch b3
-build muse-review-2
+batch v5
+clear
+wait 10
+tapt Continue as Guest
+wait 5
+shot discover
+tap 364 2156
+wait 3
+shot home
+tap 540 2156
+wait 3
+shot feed
+tap 767 1229
+wait 3
+shot popup
