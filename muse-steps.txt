@@ -1,0 +1,19 @@
+# Muse: edit this file and push to branch muse-run. One step per line. Coordinates are emulator pixels (1080x2400).
+# Commands: wait SECONDS | tapt TEXT (tap element whose text contains TEXT) | tap X Y | swipe X1 Y1 X2 Y2 [MS]
+#           text STRING | key BACK/HOME/ENTER/DEL | launch | clear (wipes app data) | rotate landscape/portrait
+#           shot NAME (saves NAME.png, NAME.xml UI dump, NAME.txt list of visible texts with coordinates)
+# Bottom nav (y=2155): Discover x=188, Home x=366, Feed x=543, Saved x=721, Settings x=895
+wait 5
+shot 00-start
+tapt Continue as Guest
+wait 5
+shot 01-after-guest
+tap 366 2155
+wait 3
+shot 02-home
+tap 721 2155
+wait 3
+shot 03-saved
+tap 895 2155
+wait 3
+shot 04-settings
