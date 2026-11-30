@@ -1,0 +1,217 @@
+name: Muse emulator run
+
+# Muse edits .muse-ref (which branch to build) and muse-steps.txt (what to tap/type)
+# on branch muse-run and pushes. This workflow builds that ref, boots an Android
+# emulator, runs the steps, and publishes screenshots + UI dumps to branch muse-results.
+on:
+  push:
+    branches: [muse-run]
+
+concurrency:
+  group: muse-run
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Overlay source ref from .muse-ref
+        run: |
+          REF=$(tr -d ' \r\n' < .muse-ref 2>/dev/null || true)
+          [ -z "$REF" ] && REF=main
+          echo "Building ref: $REF"
+          git fetch origin "$REF"
+          git rev-parse FETCH_HEAD > /tmp/ref-sha.txt
+          cp /tmp/ref-sha.txt ref-sha.txt
+          echo "$REF" > ref-name.txt
+          git checkout FETCH_HEAD -- .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false 2>&1 | tee /tmp/build.log
+      - name: Publish build errors to branch muse-results
+        if: failure()
+        run: |
+          mkdir -p out
+          grep -nE '(^|[[:space:]])e: |error:|What went wrong|Unresolved' /tmp/build.log | head -80 > out/BUILD-FAILED-errors.txt || true
+          echo "BUILD FAILED for ref $(cat ref-name.txt 2>/dev/null) $(cat ref-sha.txt 2>/dev/null)" > out/summary.txt
+          cd out
+          git init -q -b muse-results
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add -A
+          git commit -q -m "muse run: build failed"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" muse-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            ref-sha.txt
+            ref-name.txt
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write runner
+        run: |
+          find apk -name '*.apk' -exec cp {} /tmp/app.apk \;
+          cp muse-steps.txt /tmp/steps.txt 2>/dev/null || printf 'wait 5\ntapt Continue as Guest\nwait 4\nshot 01-after-guest\n' > /tmp/steps.txt
+          cp apk/ref-name.txt /tmp/ref-name.txt 2>/dev/null || echo unknown > /tmp/ref-name.txt
+          cp apk/ref-sha.txt /tmp/ref-sha.txt 2>/dev/null || echo unknown > /tmp/ref-sha.txt
+          cat > /tmp/runner.py <<'PY'
+          import subprocess, time, re, os, sys
+          PKG = "com.aistudio.storyreader.fklpwq"
+          OUT = "/tmp/out"
+          os.makedirs(OUT, exist_ok=True)
+          def adb(*a, out=False, t=60):
+              r = subprocess.run(["adb"] + list(a), capture_output=True, timeout=t)
+              return r.stdout if out else (r.stdout + r.stderr).decode(errors="ignore")
+          def dump():
+              for _ in range(4):
+                  adb("shell", "uiautomator", "dump", "/sdcard/u.xml")
+                  x = adb("exec-out", "cat", "/sdcard/u.xml", out=True).decode(errors="ignore")
+                  if "<hierarchy" in x:
+                      return x
+                  time.sleep(2)
+              return ""
+          def nodes(x):
+              res = []
+              for m in re.finditer(r'<node [^>]*>', x):
+                  n = m.group(0)
+                  t = re.search(r' text="([^"]*)"', n)
+                  d = re.search(r' content-desc="([^"]*)"', n)
+                  b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+                  if not b:
+                      continue
+                  label = ((t.group(1) if t else "") + " " + (d.group(1) if d else "")).strip()
+                  x1, y1, x2, y2 = map(int, b.groups())
+                  res.append((label, (x1 + x2) // 2, (y1 + y2) // 2, (x1, y1, x2, y2)))
+              return res
+          def handle_anr():
+              x = dump()
+              if "isn't responding" in x or "isn&apos;t responding" in x:
+                  for label, cx, cy, _ in nodes(x):
+                      if label.strip() == "Wait":
+                          adb("shell", "input", "tap", str(cx), str(cy))
+                          time.sleep(3)
+                          return True
+              return False
+          def tap(x, y):
+              adb("shell", "input", "tap", str(x), str(y))
+          log = []
+          steps = [l.strip() for l in open("/tmp/steps.txt") if l.strip() and not l.strip().startswith("#")]
+          adb("install", "-r", "/tmp/app.apk")
+          adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+          time.sleep(6)
+          for i, line in enumerate(steps, 1):
+              cmd, _, arg = line.partition(" ")
+              cmd = cmd.lower()
+              status = "ok"
+              try:
+                  handle_anr()
+                  if cmd == "wait":
+                      time.sleep(min(float(arg or 1), 60))
+                  elif cmd == "tap":
+                      x, y = arg.split()[:2]
+                      tap(int(x), int(y))
+                  elif cmd == "tapt":
+                      found = False
+                      for _ in range(4):
+                          for label, cx, cy, _b in nodes(dump()):
+                              if arg.lower() in label.lower() and label.strip():
+                                  tap(cx, cy)
+                                  found = True
+                                  break
+                          if found:
+                              break
+                          time.sleep(3)
+                      if not found:
+                          status = "NOT FOUND: " + arg
+                  elif cmd == "swipe":
+                      p = arg.split()
+                      adb("shell", "input", "swipe", *p[:4], *(p[4:5] or ["300"]))
+                  elif cmd == "text":
+                      t = "".join(c for c in arg.replace(" ", "%s") if c.isalnum() or c in "%@._-+,:/")
+                      adb("shell", "input", "text", t)
+                  elif cmd == "key":
+                      k = "".join(c for c in arg.upper() if c.isalnum() or c == "_")
+                      adb("shell", "input", "keyevent", "KEYCODE_" + k)
+                  elif cmd == "launch":
+                      adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+                  elif cmd == "clear":
+                      adb("shell", "pm", "clear", PKG)
+                      adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+                  elif cmd == "rotate":
+                      adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+                      adb("shell", "settings", "put", "system", "user_rotation", "1" if arg.strip().lower().startswith("land") else "0")
+                  elif cmd == "shot":
+                      name = "".join(c for c in (arg or "shot") if c.isalnum() or c in "-_") or "shot"
+                      open(f"{OUT}/{name}.png", "wb").write(adb("exec-out", "screencap", "-p", out=True))
+                      x = dump()
+                      open(f"{OUT}/{name}.xml", "w").write(x)
+                      with open(f"{OUT}/{name}.txt", "w") as f:
+                          for label, cx, cy, b in nodes(x):
+                              if label.strip():
+                                  f.write(f"{label!r} center=({cx},{cy}) bounds={b}\n")
+                  else:
+                      status = "UNKNOWN COMMAND"
+              except Exception as e:
+                  status = "ERROR: " + str(e)[:150]
+              log.append(f"{i}. {line} -> {status}")
+              time.sleep(1.5)
+          with open(f"{OUT}/logcat-errors.txt", "w") as f:
+              f.write(adb("logcat", "-d", "*:E")[-20000:])
+          with open(f"{OUT}/summary.txt", "w") as f:
+              f.write("ref: " + open("/tmp/ref-name.txt").read().strip() + " sha: " + open("/tmp/ref-sha.txt").read().strip() + "\n")
+              f.write("\n".join(log) + "\n")
+          PY
+          cat > /tmp/run.sh <<'SH'
+          set -x
+          python3 /tmp/runner.py
+          SH
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash /tmp/run.sh
+      - name: Publish results to branch muse-results
+        if: always()
+        run: |
+          mkdir -p /tmp/out
+          cd /tmp/out
+          git init -q -b muse-results
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add -A
+          git commit -q -m "muse run results for ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" muse-results
