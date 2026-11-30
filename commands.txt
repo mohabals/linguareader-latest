@@ -1,7 +1,4 @@
-batch f5
-tap 838 234
-wait 1
-tap 369 233
-text Arte
-wait 3
-shot arte2
+batch f6
+swipe 540 1800 540 900
+wait 2
+shot arte3
