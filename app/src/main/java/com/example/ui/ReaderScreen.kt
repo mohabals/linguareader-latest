@@ -65,6 +65,11 @@ fun ReaderScreen(
     var showImportDialog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
 
+    // Word-parser popup state, reported by BilingualFeedComponent: hide the
+    // floating action buttons while the popup sheet is open so they cannot
+    // cover it (they sit at the same bottom edge of the screen).
+    var isWordPopupOpen by remember { mutableStateOf(false) }
+
     // Emit scroll updates to notify parent container to slide-hide/show floating navigation dock
     val isScrolling = listState.isScrollInProgress
     LaunchedEffect(isScrolling) {
@@ -171,6 +176,7 @@ fun ReaderScreen(
                 BilingualFeedComponent(
                     viewModel = viewModel,
                     onScrollStateChanged = onScrollStateChanged,
+                    onWordPopupOpenChanged = { isWordPopupOpen = it },
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -306,7 +312,7 @@ fun ReaderScreen(
         }
 
         // Circular Minimal FAB to open Import / Paste Dialog
-        if (activeStory != null) {
+        if (activeStory != null && !isWordPopupOpen) {
             FloatingActionButton(
                 onClick = { showImportDialog = true },
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -325,7 +331,7 @@ fun ReaderScreen(
         }
 
         // Circular Secondary FAB to clear current story's context
-        if (sentences.isNotEmpty()) {
+        if (sentences.isNotEmpty() && !isWordPopupOpen) {
             FloatingActionButton(
                 onClick = { showClearDialog = true },
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
