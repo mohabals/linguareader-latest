@@ -25,27 +25,26 @@ adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
 shot 01-login
 step "Guest" 02-discover 6
-# search flow
-tap_text "Search Wikipedia" 2 && adb shell input text "Cairo" && sleep 1 && shot 03-typed
+tap_text "Search Wikipedia" 2 && adb shell input text "Cairo" && sleep 1
 adb shell input keyevent 66; sleep 10; shot 04-results
-swipe_up; shot 05-results-scrolled
-# open first result-like node: tap near upper list area
-adb shell input swipe 540 600 540 1700 400; sleep 1
-adb shell input tap 540 900; sleep 8; shot 06-after-tap-result
+adb shell input keyevent 111; sleep 1
+tap_text "Read Live" 12 ; shot 06-reader-open
 swipe_up; shot 07-reader-scrolled
-adb shell input keyevent 4; sleep 2
-adb shell input keyevent 4; sleep 2
-shot 08-back
-step "Arabic" 09-arabic 2
-step "Reading Feed" 10-feed 4
-swipe_up; shot 11-feed-scrolled
-step "Saved Reviews" 12-saved 4
-step "Settings" 13-settings 4
-swipe_up; shot 14-settings-scrolled
-swipe_up; shot 15-settings-bottom
-step "Home" 16-home 3
-adb shell input keyevent 4
-sleep 2; shot 17-after-back
-adb logcat -d *:E > shots/logcat-errors.txt
+adb shell input tap 540 1000; sleep 3; shot 08-reader-tap-sentence
+swipe_up; swipe_up; shot 09-reader-scrolled2
+adb shell input keyevent 4; sleep 3; shot 10-after-back-1
+step "Reading Feed" 11-feed 5
+swipe_up; shot 12-feed-scrolled
+step "Saved Reviews" 13-saved 4
+step "Settings" 14-settings 4
+swipe_up; shot 15-settings-scrolled
+swipe_up; shot 16-settings-scrolled2
+swipe_up; shot 17-settings-bottom
+step "Discover" 18-discover 4
+step "Arabic" 19-arabic 3
+tap_text "Search Wikipedia" 2 && adb shell input text "Egipto" ; adb shell input keyevent 66; sleep 8; shot 20-arabic-results
+step "Home" 21-home 4
+swipe_up; shot 22-home-scrolled
+adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
