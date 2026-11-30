@@ -31,10 +31,10 @@ nav_home() { tap 366 $NAVY 3; }
 nav_feed() { tap 543 $NAVY 3; }
 nav_saved() { tap 721 $NAVY 3; }
 nav_settings() { tap 895 $NAVY 3; }
-tap_text "Guest" 12; shot 02-discover
+tap_text "Guest" 12 || tap 540 2160 12; shot 02-discover
 tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15; shot 04-results
 adb shell input keyevent 111; sleep 1
-tap_text "Read Live" 18; shot 06-reader-open
+tap_text "Read Live" 18 || tap 353 1087 18; shot 06-reader-open
 tap 335 493 3; shot 08-reader-tap-word
 tap 969 397 3; shot 09-reader-expand
 tap 1013 210 3; shot 10-reader-settings
