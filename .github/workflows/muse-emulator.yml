@@ -200,8 +200,12 @@ jobs:
                               open(f"{OUT}/{batch}-BUILD-FAILED.txt", "w").write("\n".join(errs[:80]) or o[-3000:])
                               status = "BUILD FAILED (see %s-BUILD-FAILED.txt)" % batch
                           else:
-                              adb("install", "-r", apks[0], t=120); launch(); time.sleep(6)
-                              status = "built+installed " + ref
+                              r = adb("install", "-r", apks[0], t=120)
+                              if "Success" not in r:
+                                  adb("uninstall", PKG)
+                                  r = adb("install", apks[0], t=120)
+                              launch(); time.sleep(8)
+                              status = ("built+installed " if "Success" in r else "INSTALL FAILED: " + r[-150:].replace("\n"," ") + " ") + ref
                   elif cmd == "stop":
                       status = "stopping"
                   else:
