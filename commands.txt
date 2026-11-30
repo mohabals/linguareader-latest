@@ -1,4 +1,10 @@
-batch v15
-tap 364 2156
-wait 3
-shot homeafter2
+batch w1
+tap 188 2156
+wait 2
+tap 369 233
+wait 1
+text Paris
+wait 1
+tap 964 234
+wait 5
+shot search
