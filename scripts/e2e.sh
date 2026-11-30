@@ -24,27 +24,33 @@ adb install -r apk/*.apk
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
 shot 01-login
-step "Guest" 02-discover 6
-tap_text "Search Wikipedia" 2 && adb shell input text "Cairo" && sleep 1
-adb shell input keyevent 66; sleep 10; shot 04-results
+tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
+NAVY=2155
+nav_discover() { tap 188 $NAVY 3; }
+nav_home() { tap 366 $NAVY 3; }
+nav_feed() { tap 543 $NAVY 3; }
+nav_saved() { tap 721 $NAVY 3; }
+nav_settings() { tap 895 $NAVY 3; }
+tap_text "Guest" 6; shot 02-discover
+tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 10; shot 04-results
 adb shell input keyevent 111; sleep 1
-tap_text "Read Live" 12 ; shot 06-reader-open
-swipe_up; shot 07-reader-scrolled
-adb shell input tap 540 1000; sleep 3; shot 08-reader-tap-sentence
-swipe_up; swipe_up; shot 09-reader-scrolled2
-adb shell input keyevent 4; sleep 3; shot 10-after-back-1
-step "Reading Feed" 11-feed 5
-swipe_up; shot 12-feed-scrolled
-step "Saved Reviews" 13-saved 4
-step "Settings" 14-settings 4
-swipe_up; shot 15-settings-scrolled
-swipe_up; shot 16-settings-scrolled2
-swipe_up; shot 17-settings-bottom
-step "Discover" 18-discover 4
-step "Arabic" 19-arabic 3
-tap_text "Search Wikipedia" 2 && adb shell input text "Egipto" ; adb shell input keyevent 66; sleep 8; shot 20-arabic-results
-step "Home" 21-home 4
-swipe_up; shot 22-home-scrolled
+tap_text "Read Live" 12; shot 06-reader-open
+tap 335 493 3; shot 08-reader-tap-word
+tap 969 397 3; shot 09-reader-expand
+tap 1013 210 3; shot 10-reader-settings
+adb shell input keyevent 4; sleep 2; shot 11-after-back-1
+adb shell input keyevent 4; sleep 2; shot 12-after-back-2
+nav_feed; shot 13-feed
+swipe_up; shot 14-feed-scrolled
+nav_saved; shot 15-saved
+nav_home; shot 16-home
+swipe_up; shot 17-home-scrolled
+nav_settings; shot 18-settings
+swipe_up; shot 19-settings-scrolled
+swipe_up; shot 20-settings-scrolled2
+swipe_up; shot 21-settings-bottom
+nav_discover; shot 22-discover
+tap 439 453 3; tap 443 233 2; adb shell input text "Egipto"; adb shell input keyevent 66; sleep 10; shot 23-arabic-results
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
