@@ -39,7 +39,6 @@ tap 335 493 3; shot 08-reader-tap-word
 tap 969 397 3; shot 09-reader-expand
 tap 1013 210 3; shot 10-reader-settings
 adb shell input keyevent 4; sleep 2; shot 11-after-back-1
-adb shell input keyevent 4; sleep 2; shot 12-after-back-2
 nav_feed; shot 13-feed
 swipe_up; shot 14-feed-scrolled
 nav_saved; shot 15-saved
