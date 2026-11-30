@@ -144,16 +144,16 @@ jobs:
             [ -n "$URL" ] && break
             sleep 20
           done
-          if [ -z "$URL" ]; then
-            nohup ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 80:127.0.0.1:8080 nokey@localhost.run > /tmp/lhr.log 2>&1 &
-            for i in $(seq 1 45); do
-              URL=$(grep -oE 'https://[a-z0-9.]+\.lhr\.life' /tmp/lhr.log | head -1)
-              [ -n "$URL" ] && break
-              sleep 2
-            done
-          fi
+          nohup ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 80:127.0.0.1:8080 nokey@localhost.run > /tmp/lhr.log 2>&1 &
+          LHR=""
+          for i in $(seq 1 45); do
+            LHR=$(grep -oE 'https://[a-z0-9.]+\.lhr\.life' /tmp/lhr.log | head -1)
+            [ -n "$LHR" ] && break
+            sleep 2
+          done
           mkdir -p /tmp/pub && cd /tmp/pub
           echo "${URL}/${SECRET}/" > live-url.txt
+          echo "ALT ${LHR}/${SECRET}/" >> live-url.txt
           tail -30 /tmp/cf.log > cf-debug.txt; tail -20 /tmp/lhr.log > lhr-debug.txt 2>/dev/null; curl -s -m 5 http://127.0.0.1:8080/${SECRET}/ | head -c 100 > local-check.txt
           date -u >> live-url.txt
           git init -q -b live-url
