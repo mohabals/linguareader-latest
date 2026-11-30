@@ -2,6 +2,8 @@ package com.example.data.repository
 
 import android.content.Context
 import android.util.Log
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import com.example.data.model.UserModel
 import com.example.data.remote.firebase.FirebaseManager
 import com.example.data.remote.firebase.FirestoreUserAccount
@@ -52,6 +54,51 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     private val firebaseManager = FirebaseManager.getInstance(appContext)
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sharedPrefs = appContext.getSharedPreferences("auth_session", Context.MODE_PRIVATE)
+
+    // Passwords are kept only in a separate EncryptedSharedPreferences file
+    // ("auth_credentials"), never as plaintext. If the device Keystore is
+    // unavailable the helpers return null / no-op, so sign-in falls back to
+    // the online Firebase path instead of failing.
+    private fun encryptedPrefs(): android.content.SharedPreferences? {
+        return try {
+            val masterKey = MasterKey.Builder(appContext)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            EncryptedSharedPreferences.create(
+                appContext,
+                "auth_credentials",
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+        } catch (e: Exception) {
+            Log.w("AuthRepo", "Encrypted prefs unavailable: ${e.message}")
+            null
+        }
+    }
+
+    private fun savePassword(email: String, password: String) {
+        val key = "user_password_${email.trim().lowercase()}"
+        // Drop any legacy plaintext copy first, then store encrypted.
+        sharedPrefs.edit().remove(key).apply()
+        encryptedPrefs()?.edit()?.putString(key, password)?.apply()
+    }
+
+    private fun getSavedPassword(email: String): String? {
+        val key = "user_password_${email.trim().lowercase()}"
+        encryptedPrefs()?.getString(key, null)?.let { return it }
+        // One-time migration: a legacy plaintext copy is moved into the
+        // encrypted store and then deleted. If encryption is unavailable the
+        // legacy copy is used this once and then deleted, so the next
+        // offline sign-in needs one online sign-in to re-store it securely.
+        val legacy = sharedPrefs.getString(key, null)
+        sharedPrefs.edit().remove(key).apply()
+        if (legacy != null) {
+            encryptedPrefs()?.edit()?.putString(key, legacy)?.apply()
+            return legacy
+        }
+        return null
+    }
 
     private val _currentUserFlow = MutableStateFlow<UserModel?>(null)
     override val currentUserFlow: StateFlow<UserModel?> = _currentUserFlow.asStateFlow()
@@ -203,7 +250,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
                     )
                     _currentUserFlow.value = userModel
                     saveSession(userModel)
-                    sharedPrefs.edit().putString("user_password_$cleanEmail", password).apply()
+                    savePassword(cleanEmail, password)
                     withContext(Dispatchers.Main) { onFinished(Result.success(userModel)) }
                 } else {
                     withContext(Dispatchers.Main) { onFinished(Result.failure(Exception("Registration did not return a user."))) }
@@ -228,7 +275,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
                     )
                     _currentUserFlow.value = fallbackUser
                     saveSession(fallbackUser)
-                    sharedPrefs.edit().putString("user_password_$cleanEmail", password).apply()
+                    savePassword(cleanEmail, password)
                     withContext(Dispatchers.Main) { onFinished(Result.success(fallbackUser)) }
                 } else {
                     withContext(Dispatchers.Main) { onFinished(Result.failure(e)) }
@@ -253,14 +300,14 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
                     val userModel = toUserModel(firebaseUser, account)
                     _currentUserFlow.value = userModel
                     saveSession(userModel)
-                    sharedPrefs.edit().putString("user_password_$cleanEmail", password).apply()
+                    savePassword(cleanEmail, password)
                     withContext(Dispatchers.Main) { onFinished(Result.success(userModel)) }
                 } else {
                     withContext(Dispatchers.Main) { onFinished(Result.failure(Exception("Sign in returned no user."))) }
                 }
             } catch (e: Exception) {
                 Log.w("AuthRepo", "Firebase signIn failed: ${e.message}")
-                val savedPassword = sharedPrefs.getString("user_password_$cleanEmail", null)
+                val savedPassword = getSavedPassword(cleanEmail)
                 val savedEmail = sharedPrefs.getString("user_email", null)
 
                 if (savedEmail.equals(cleanEmail, ignoreCase = true) && savedPassword != null && savedPassword == password) {
@@ -356,7 +403,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
                 user.updatePassword(new).await()
                 val cleanEmail = _currentUserFlow.value?.email.orEmpty()
                 if (cleanEmail.isNotEmpty()) {
-                    sharedPrefs.edit().putString("user_password_$cleanEmail", new).apply()
+                    savePassword(cleanEmail, new)
                 }
                 withContext(Dispatchers.Main) { onFinished(Result.success(Unit)) }
             } catch (e: Exception) {
@@ -515,6 +562,11 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
             .remove("user_streak")
             .remove("user_created_at")
             .apply()
+        // Also clear the encrypted credential store. This runs on the IO
+        // scope because creating the encrypted prefs can touch the Keystore.
+        repositoryScope.launch {
+            runCatching { encryptedPrefs()?.edit()?.clear()?.apply() }
+        }
     }
 
     private fun toUserModel(user: FirebaseUser, account: FirestoreUserAccount?): UserModel {
