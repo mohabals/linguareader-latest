@@ -551,7 +551,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val freshStory = storyToInsert.copy(id = storyId)
                 selectStory(freshStory)
 
-                wikiMessage.value = "Successfully imported & translated ${cards.size} sentences ($sourceDisplay → $targetDisplay)!"
+                val truncatedNote = if (cards.size >= com.example.api.WikipediaAndTranslationService.MAX_TRANSLATE_SENTENCES) {
+                    " (article truncated at ${com.example.api.WikipediaAndTranslationService.MAX_TRANSLATE_SENTENCES} sentences)"
+                } else ""
+                wikiMessage.value = "Successfully imported & translated ${cards.size} sentences ($sourceDisplay → $targetDisplay)!$truncatedNote"
                 _importResult.emit(ImportResult.Success(cards.size, "Wikipedia article '$title' imported successfully!"))
             } catch (e: Exception) {
                 wikiMessage.value = "Failed to import Wikipedia article: ${e.message}"

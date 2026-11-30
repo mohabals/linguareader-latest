@@ -26,6 +26,10 @@ data class TranslatedPair(
 
 object WikipediaAndTranslationService {
     private const val TAG = "WikiTransService"
+    /** No cap: the whole article is imported, however many sentences it has. */
+    const val MAX_TRANSLATE_SENTENCES = Int.MAX_VALUE
+    /** Sentences per Google Translate request: keeps each GET URL well under length limits. */
+    private const val TRANSLATE_CHUNK_SIZE = 50
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
@@ -75,7 +79,7 @@ object WikipediaAndTranslationService {
     suspend fun fetchArticleExtract(lang: String, title: String): String = withContext(Dispatchers.IO) {
         val isoLang = LanguageUtils.toIsoCode(lang)
         val encodedTitle = URLEncoder.encode(title, "UTF-8")
-        val url = "https://$isoLang.wikipedia.org/w/api.php?action=query&prop=extracts&exintro&explaintext&titles=$encodedTitle&format=json&origin=*"
+        val url = "https://$isoLang.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext&exlimit=max&titles=$encodedTitle&format=json&origin=*"
 
         try {
             val request = Request.Builder()
@@ -122,11 +126,30 @@ object WikipediaAndTranslationService {
         val cleanSentences = cleanedText.split(Regex("(?<=[.!?؟])\\s+|\\n+"))
             .map { WikiTextCleaner.cleanProse(it, isoSource) }
             .filter { it.length > 3 && it.any { ch -> ch.isLetter() } }
-            .take(30)
+            .take(MAX_TRANSLATE_SENTENCES)
 
         if (cleanSentences.isEmpty()) return@withContext emptyList()
 
-        val combinedText = cleanSentences.joinToString("\n")
+        // Translate in chunks: one request for all 200 sentences would build a
+        // ~30KB GET URL; 50-sentence chunks keep each request well within limits.
+        val allPairs = mutableListOf<TranslatedPair>()
+        for (chunk in cleanSentences.chunked(TRANSLATE_CHUNK_SIZE)) {
+            allPairs.addAll(translateChunk(isoSource, isoTarget, chunk))
+        }
+        allPairs
+    }
+
+    /**
+     * Translates one chunk of sentences in a single Google Translate request.
+     * Same request/retry behaviour as before; extracted so translateText can
+     * chunk a long article instead of sending it all in one huge URL.
+     */
+    private suspend fun translateChunk(
+        isoSource: String,
+        isoTarget: String,
+        sentences: List<String>
+    ): List<TranslatedPair> {
+        val combinedText = sentences.joinToString("\n")
         val encodedText = URLEncoder.encode(combinedText, "UTF-8")
         val url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=$isoSource&tl=$isoTarget&dt=t&q=$encodedText"
 
@@ -140,9 +163,9 @@ object WikipediaAndTranslationService {
                     if (!response.isSuccessful) {
                         throw Exception("Translate HTTP ${response.code}")
                     }
-                    val bodyString = response.body?.string() ?: return@withContext emptyList()
+                    val bodyString = response.body?.string() ?: return emptyList()
                     val outerArray = JSONArray(bodyString).optJSONArray(0)
-                        ?: return@withContext emptyList()
+                        ?: return emptyList()
 
                     val fullTranslated = StringBuilder()
                     for (i in 0 until outerArray.length()) {
@@ -154,8 +177,8 @@ object WikipediaAndTranslationService {
                         .map { it.trim() }
                         .filter { it.isNotEmpty() }
 
-                    val pairs = if (translatedLines.size == cleanSentences.size) {
-                        cleanSentences.zip(translatedLines).map { (orig, trans) ->
+                    val pairs = if (translatedLines.size == sentences.size) {
+                        sentences.zip(translatedLines).map { (orig, trans) ->
                             TranslatedPair(orig, trans)
                         }
                     } else {
@@ -171,7 +194,7 @@ object WikipediaAndTranslationService {
                         fallbackPairs
                     }
                     if (pairs.isNotEmpty()) {
-                        return@withContext pairs
+                        return pairs
                     }
                 }
             } catch (e: Exception) {
@@ -181,6 +204,6 @@ object WikipediaAndTranslationService {
                 kotlinx.coroutines.delay(250)
             }
         }
-        emptyList()
+        return emptyList()
     }
 }
