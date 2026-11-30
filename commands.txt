@@ -1,9 +1,7 @@
-batch w6
-tap 540 2156
-wait 2
-tap 964 1108
-wait 2
-shot expanded
-tap 802 398
-wait 2
-shot singlecards
+batch a1
+clear
+wait 10
+shot login
+tapt Continue as Guest
+wait 5
+shot home
