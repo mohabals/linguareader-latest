@@ -2,7 +2,7 @@ name: Android CI (build, test, emulator screenshots)
 
 on:
   push:
-    branches-ignore: [gh-pages]
+    branches-ignore: [gh-pages, muse-run, muse-cmd, muse-results, live-view]
   pull_request:
   workflow_dispatch:
 
@@ -24,8 +24,7 @@ jobs:
       - name: Create debug keystore (it is gitignored)
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Unit tests
-        run: echo skip-unit-tests-for-now
-        continue-on-error: true
+        run: gradle testDebugUnitTest --stacktrace
       - name: Build debug APK
         shell: bash
         run: |
