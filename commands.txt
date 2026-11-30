@@ -1,4 +1,9 @@
-batch w5
-tap 753 919
+batch w6
+tap 540 2156
 wait 2
-shot saved2
+tap 964 1108
+wait 2
+shot expanded
+tap 802 398
+wait 2
+shot singlecards
