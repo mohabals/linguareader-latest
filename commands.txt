@@ -1,15 +1,4 @@
-batch v1
-clear
-wait 3
-tapt Continue as Guest
-wait 3
-shot discover
-tap 364 2156
-wait 2
-shot home
-tap 540 2156
-wait 2
-shot feed
-tap 767 1229
-wait 2
-shot popup
+batch v2
+launch
+wait 10
+shot alive
