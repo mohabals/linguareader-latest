@@ -10,6 +10,12 @@ interface SentenceDao {
     @Query("SELECT * FROM story_groups ORDER BY id ASC")
     fun getAllGroups(): Flow<List<StoryGroup>>
 
+    @Query("SELECT * FROM story_groups ORDER BY id ASC")
+    suspend fun getAllGroupsSnapshot(): List<StoryGroup>
+
+    @Query("SELECT * FROM story_groups WHERE cloudId = :cloudId LIMIT 1")
+    suspend fun getGroupByCloudId(cloudId: String): StoryGroup?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGroup(group: StoryGroup): Long
 
@@ -26,6 +32,15 @@ interface SentenceDao {
     @Query("SELECT * FROM stories ORDER BY id ASC")
     fun getAllStories(): Flow<List<Story>>
 
+    @Query("SELECT * FROM stories ORDER BY id ASC")
+    suspend fun getAllStoriesSnapshot(): List<Story>
+
+    @Query("SELECT * FROM stories WHERE cloudId = :cloudId LIMIT 1")
+    suspend fun getStoryByCloudId(cloudId: String): Story?
+
+    @Query("SELECT * FROM stories WHERE id = :id LIMIT 1")
+    suspend fun getStoryById(id: Int): Story?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStory(story: Story): Long
 
@@ -36,11 +51,20 @@ interface SentenceDao {
     suspend fun updateStory(story: Story)
 
     // --- Sentence queries ---
-    @Query("SELECT * FROM sentences WHERE storyId = :storyId ORDER BY id ASC")
+    @Query("SELECT * FROM sentences WHERE storyId = :storyId ORDER BY orderIndex ASC, id ASC")
     fun getSentencesForStory(storyId: Int): Flow<List<SentenceCard>>
+
+    @Query("SELECT * FROM sentences WHERE storyId = :storyId ORDER BY orderIndex ASC, id ASC")
+    suspend fun getSentencesForStorySnapshot(storyId: Int): List<SentenceCard>
 
     @Query("SELECT * FROM sentences ORDER BY id ASC")
     fun getAllSentences(): Flow<List<SentenceCard>>
+
+    @Query("SELECT * FROM sentences ORDER BY id ASC")
+    suspend fun getAllSentencesSnapshot(): List<SentenceCard>
+
+    @Query("SELECT * FROM sentences WHERE cloudId = :cloudId LIMIT 1")
+    suspend fun getSentenceByCloudId(cloudId: String): SentenceCard?
 
     @Query("SELECT * FROM sentences WHERE isSaved = 1 ORDER BY id ASC")
     fun getSavedSentences(): Flow<List<SentenceCard>>
@@ -57,6 +81,9 @@ interface SentenceDao {
     @Delete
     suspend fun deleteSentence(sentence: SentenceCard)
 
+    @Query("DELETE FROM sentences WHERE storyId = :storyId")
+    suspend fun deleteSentencesForStory(storyId: Int)
+
     @Query("DELETE FROM sentences")
     suspend fun deleteAllSentences()
 
@@ -65,6 +92,29 @@ interface SentenceDao {
 
     @Query("DELETE FROM stories")
     suspend fun deleteAllStories()
+
+    @Query("DELETE FROM activity_logs")
+    suspend fun deleteAllActivityLogs()
+
+    @Query("DELETE FROM user_progress")
+    suspend fun deleteAllUserProgress()
+
+    @Query("DELETE FROM achievements")
+    suspend fun deleteAllAchievements()
+
+    @Query("DELETE FROM monthly_challenges")
+    suspend fun deleteAllMonthlyChallenges()
+
+    @Transaction
+    suspend fun clearAllUserTables() {
+        deleteAllSentences()
+        deleteAllStories()
+        deleteAllGroups()
+        deleteAllActivityLogs()
+        deleteAllUserProgress()
+        deleteAllAchievements()
+        deleteAllMonthlyChallenges()
+    }
 
     @Query("UPDATE sentences SET isSaved = :isSaved WHERE id = :id")
     suspend fun updateSavedState(id: Int, isSaved: Boolean)
@@ -92,6 +142,9 @@ interface SentenceDao {
     // --- Achievement queries ---
     @Query("SELECT * FROM achievements ORDER BY id ASC")
     fun getAllAchievements(): Flow<List<Achievement>>
+
+    @Query("SELECT * FROM achievements ORDER BY id ASC")
+    suspend fun getAllAchievementsSnapshot(): List<Achievement>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAchievements(achievements: List<Achievement>)

@@ -1,44 +1,213 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Global default-deny fallback
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    function validFields() {
-      return request.resource.data.keys().hasAll(["uid", "email"]) &&
-        request.resource.data.keys().hasOnly([
-          "uid",
-          "name",
-          "email",
-          "photoUrl",
-          "createdAt",
-          "nativeLanguage",
-          "targetLanguage",
-          "xp",
-          "streak",
-          "level"
-        ]);
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 120 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+        'email', 'displayName', 'onboardingCompleted', 'nativeLanguage', 'targetLanguage',
+        'dailyGoalMinutes', 'dailySentencesTarget', 'difficultyLevel', 'totalXp',
+        'currentStreak', 'longestStreak', 'shields', 'themeMode', 'appThemeStyle',
+        'fontSizeScale', 'showTranslationAlways', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'email', 'displayName', 'photoUrl', 'onboardingCompleted', 'nativeLanguage',
+        'targetLanguage', 'dailyGoalMinutes', 'dailySentencesTarget', 'difficultyLevel',
+        'totalXp', 'currentStreak', 'longestStreak', 'shields', 'themeMode',
+        'appThemeStyle', 'fontSizeScale', 'showTranslationAlways', 'activeStoryCloudId',
+        'preferredWikiSourceLang', 'preferredWikiTargetLang', 'createdAt', 'updatedAt'
+      ]) &&
+      data.email is string && data.email.size() <= 200 &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+      (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 600)) &&
+      data.onboardingCompleted is bool &&
+      data.nativeLanguage is string && data.nativeLanguage.size() >= 1 && data.nativeLanguage.size() <= 60 &&
+      data.targetLanguage is string && data.targetLanguage.size() >= 1 && data.targetLanguage.size() <= 60 &&
+      data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 1 && data.dailyGoalMinutes <= 360 &&
+      data.dailySentencesTarget is int && data.dailySentencesTarget >= 1 && data.dailySentencesTarget <= 500 &&
+      data.difficultyLevel is string && data.difficultyLevel in ['Beginner', 'Elementary', 'Intermediate', 'Advanced'] &&
+      data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+      data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+      data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000 &&
+      data.shields is int && data.shields >= 0 && data.shields <= 100 &&
+      data.themeMode is string && data.themeMode in ['Light', 'Dark', 'System'] &&
+      data.appThemeStyle is string && data.appThemeStyle in ['natural', 'glassy'] &&
+      data.fontSizeScale is number && data.fontSizeScale >= 0.5 && data.fontSizeScale <= 2.5 &&
+      data.showTranslationAlways is bool &&
+      (!('activeStoryCloudId' in data) || (data.activeStoryCloudId is string && data.activeStoryCloudId.size() <= 120)) &&
+      (!('preferredWikiSourceLang' in data) || (data.preferredWikiSourceLang is string && data.preferredWikiSourceLang.size() >= 2 && data.preferredWikiSourceLang.size() <= 20)) &&
+      (!('preferredWikiTargetLang' in data) || (data.preferredWikiTargetLang is string && data.preferredWikiTargetLang.size() >= 2 && data.preferredWikiTargetLang.size() <= 20)) &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStoryGroup(data) {
+      return data.keys().hasAll(['name', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['name', 'createdAt', 'updatedAt']) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserStory(data) {
+      return data.keys().hasAll(['groupCloudId', 'title', 'lastReadIndex', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['groupCloudId', 'title', 'language', 'lastReadIndex', 'createdAt', 'updatedAt']) &&
+      data.groupCloudId is string && data.groupCloudId.size() >= 1 && data.groupCloudId.size() <= 120 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+      (!('language' in data) || (data.language is string && data.language.size() <= 60)) &&
+      data.lastReadIndex is int && data.lastReadIndex >= 0 && data.lastReadIndex <= 100000 &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserSentence(data) {
+      return data.keys().hasAll(['storyCloudId', 'originalText', 'translatedText', 'saved', 'orderIndex', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['storyCloudId', 'originalText', 'translatedText', 'saved', 'orderIndex', 'createdAt', 'updatedAt']) &&
+      data.storyCloudId is string && data.storyCloudId.size() >= 1 && data.storyCloudId.size() <= 120 &&
+      data.originalText is string && data.originalText.size() >= 1 && data.originalText.size() <= 4000 &&
+      data.translatedText is string && data.translatedText.size() <= 4000 &&
+      data.saved is bool &&
+      data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 100000 &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['date', 'sentencesRead', 'cardsReviewed', 'minutesSpent', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['date', 'sentencesRead', 'cardsReviewed', 'minutesSpent', 'createdAt', 'updatedAt']) &&
+      data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+      data.sentencesRead is int && data.sentencesRead >= 0 && data.sentencesRead <= 10000 &&
+      data.cardsReviewed is int && data.cardsReviewed >= 0 && data.cardsReviewed <= 10000 &&
+      data.minutesSpent is int && data.minutesSpent >= 0 && data.minutesSpent <= 1440 &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAchievement(data) {
+      return data.keys().hasAll(['title', 'description', 'iconName', 'unlocked', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['title', 'description', 'iconName', 'unlocked', 'unlockDate', 'createdAt', 'updatedAt']) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+      data.description is string && data.description.size() <= 300 &&
+      data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 60 &&
+      data.unlocked is bool &&
+      (!('unlockDate' in data) || (data.unlockDate is string && data.unlockDate.size() <= 40)) &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    // Curated public Discover catalog (signed-in read-only)
+    match /stories/{storyId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    // Owner-scoped User Root Document
     match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidUserAccount(incoming());
+      allow update: if isOwner(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        request.resource.data.diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'photoUrl', 'onboardingCompleted', 'nativeLanguage',
+          'targetLanguage', 'dailyGoalMinutes', 'dailySentencesTarget', 'difficultyLevel',
+          'totalXp', 'currentStreak', 'longestStreak', 'shields', 'themeMode',
+          'appThemeStyle', 'fontSizeScale', 'showTranslationAlways', 'activeStoryCloudId',
+          'preferredWikiSourceLang', 'preferredWikiTargetLang', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId);
 
-      allow read: if isOwner(userId);
+      match /storyGroups/{groupId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(groupId) && isValidStoryGroup(incoming());
+        allow update: if isOwner(userId) &&
+          isValidStoryGroup(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          request.resource.data.diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
 
-      allow create: if isOwner(userId)
-        && request.resource.data.uid == userId
-        && (request.resource.data.createdAt is int || request.resource.data.createdAt is timestamp)
-        && validFields();
+      match /stories/{storyId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(storyId) && isValidUserStory(incoming());
+        allow update: if isOwner(userId) &&
+          isValidUserStory(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          request.resource.data.diff(existing()).affectedKeys().hasOnly([
+            'groupCloudId', 'title', 'language', 'lastReadIndex', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId);
+      }
 
-      allow update: if isOwner(userId)
-        && request.resource.data.uid == userId
-        && request.resource.data.createdAt == resource.data.createdAt
-        && validFields()
-        && request.resource.data.xp is int
-        && request.resource.data.streak is int;
+      match /sentences/{sentenceId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sentenceId) && isValidUserSentence(incoming());
+        allow update: if isOwner(userId) &&
+          isValidUserSentence(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          request.resource.data.diff(existing()).affectedKeys().hasOnly([
+            'storyCloudId', 'originalText', 'translatedText', 'saved', 'orderIndex', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId);
+      }
 
-      allow delete: if false;
+      match /activityLogs/{dateId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(dateId) && isValidActivityLog(incoming());
+        allow update: if isOwner(userId) &&
+          isValidActivityLog(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().date == existing().date &&
+          request.resource.data.diff(existing()).affectedKeys().hasOnly([
+            'sentencesRead', 'cardsReviewed', 'minutesSpent', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId);
+      }
+
+      match /achievements/{achievementId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(achievementId) && isValidAchievement(incoming());
+        allow update: if isOwner(userId) &&
+          isValidAchievement(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          request.resource.data.diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'iconName', 'unlocked', 'unlockDate', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId);
+      }
     }
   }
 }

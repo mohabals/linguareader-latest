@@ -1,6 +1,7 @@
 package com.example.viewmodel
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.LocalDatabase
@@ -112,7 +113,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     // --- Firebase Authentication & Cloud Sync Integration ---
     val authRepository: com.example.data.repository.AuthRepository = com.example.data.repository.AuthRepositoryImpl(application)
-    val isFirebaseFallback = MutableStateFlow(authRepository.isFallbackMode())
+    val isFirebaseFallback: StateFlow<Boolean> = MutableStateFlow(authRepository.isFallbackMode())
     val currentUserFlow: StateFlow<com.example.data.model.UserModel?> = authRepository.currentUserFlow
 
     val isLoggedIn: StateFlow<Boolean> = authRepository.currentUserFlow
@@ -171,18 +172,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun sendPasswordResetEmail(email: String, onFinished: (Result<Unit>) -> Unit) {
         authRepository.sendPasswordResetEmail(email, onFinished)
-    }
-
-    fun generateAndStoreResetCode(email: String, onFinished: (Result<String>) -> Unit) {
-        authRepository.generateAndStoreResetCode(email, onFinished)
-    }
-
-    fun verifyResetCode(email: String, code: String, onFinished: (Result<Unit>) -> Unit) {
-        authRepository.verifyResetCode(email, code, onFinished)
-    }
-
-    fun resetPasswordWithCode(email: String, newPassword: String, onFinished: (Result<Unit>) -> Unit) {
-        authRepository.resetPasswordWithCode(email, newPassword, onFinished)
     }
 
     fun sendEmailVerification(onFinished: (Result<Unit>) -> Unit) {
@@ -284,6 +273,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             initialValue = emptyList()
         )
 
+    fun getStorySentencesFlow(storyId: Int): Flow<List<SentenceCard>> {
+        return repository.getSentencesForStory(storyId)
+    }
+
     // Parsing Status Events
     private val _importResult = MutableSharedFlow<ImportResult>()
     val importResult: SharedFlow<ImportResult> = _importResult.asSharedFlow()
@@ -291,7 +284,283 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     // Temp binding state
     val inputText = MutableStateFlow("")
 
+    // Wikipedia and Google Translate Automatic Sync States
+    val wikiSearchQuery = MutableStateFlow("")
+    val wikiSelectedLanguage = MutableStateFlow("es") // default Spanish
+    val wikiTargetLanguage = MutableStateFlow("en") // default English
+    val wikiArticles = MutableStateFlow<List<com.example.api.WikipediaArticle>>(emptyList())
+    val isWikiLoading = MutableStateFlow(false)
+    val wikiMessage = MutableStateFlow<String?>(null)
+
+    // Advanced Live Reader and Caching States
+    val activeWikipediaArticle = MutableStateFlow<com.example.model.WikipediaArticle?>(null)
+    val wikiTranslationProgress = MutableStateFlow(0f)
+    val offlineArticles = MutableStateFlow<List<com.example.api.WikipediaCacheManager.CachedArticleInfo>>(emptyList())
+    val recentSearchHistory = MutableStateFlow<List<String>>(emptyList())
+    val wikiReaderTextSizeMultiplier = MutableStateFlow(1.0f)
+    val wikiReaderLayoutMode = MutableStateFlow("bilingual") // bilingual, original, translation
+    val wikiSearchSuggestions = MutableStateFlow<List<com.example.model.WikipediaSearchSuggestion>>(emptyList())
+
+    // --- Automatic/Trending Wikipedia Articles (Home Screen) ---
+    val automaticWikipediaArticles = MutableStateFlow<List<com.example.model.WikipediaSearchSuggestion>>(emptyList())
+    val isAutomaticWikiLoading = MutableStateFlow(false)
+
+    fun searchWikipedia() {
+        viewModelScope.launch {
+            val q = wikiSearchQuery.value.trim()
+            if (q.isEmpty()) {
+                wikiArticles.value = emptyList()
+                wikiSearchSuggestions.value = emptyList()
+                return@launch
+            }
+            isWikiLoading.value = true
+            wikiMessage.value = null
+            try {
+                // Fetch Suggestions containing Rich images and summaries
+                val richSuggestions = com.example.api.WikipediaReaderService.searchWikipedia(
+                    lang = wikiSelectedLanguage.value,
+                    query = q
+                )
+                wikiSearchSuggestions.value = richSuggestions
+                addRecentSearch(q)
+
+                // Populate older simple articles list format for compatibility
+                wikiArticles.value = richSuggestions.map {
+                    com.example.api.WikipediaArticle(
+                        title = it.title,
+                        snippet = it.snippet,
+                        pageId = it.pageId
+                    )
+                }
+                
+                if (richSuggestions.isEmpty()) {
+                    wikiMessage.value = "No Wikipedia results found."
+                }
+            } catch (e: Exception) {
+                wikiMessage.value = "Failed to search Wikipedia: ${e.message}"
+            } finally {
+                isWikiLoading.value = false
+            }
+        }
+    }
+
+    fun selectAndTranslateWikipediaArticle(
+        lang: String,
+        targetLang: String = wikiTargetLanguage.value,
+        title: String
+    ) {
+        viewModelScope.launch {
+            val isoSource = com.example.util.LanguageUtils.toIsoCode(lang)
+            val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
+            if (isoSource == isoTarget) {
+                val displayName = com.example.util.LanguageUtils.toDisplayName(isoTarget)
+                wikiMessage.value = "Source and translation languages are both $displayName. Choose a different translation language."
+                return@launch
+            }
+
+            isWikiLoading.value = true
+            wikiMessage.value = "Consulting Wikipedia..."
+            val context = getApplication<Application>()
+            try {
+                // First check if cached and matches revision id
+                val cached = com.example.api.WikipediaCacheManager.getCachedArticle(context, isoSource, isoTarget, title)
+                val latestRev = if (cached != null) com.example.api.WikipediaCacheManager.fetchLatestRevisionId(isoSource, title) else -1L
+                
+                if (cached != null && (latestRev == -1L || latestRev == cached.revId)) {
+                    // Instantly load from cache
+                    activeWikipediaArticle.value = cached
+                    wikiMessage.value = "Loaded offline cached copy!"
+                    return@launch
+                }
+                
+                // If cache mismatch or does not exist, fetch live!
+                wikiMessage.value = "Fetching live Wikipedia structure..."
+                val article = com.example.api.WikipediaReaderService.fetchAndParseArticle(isoSource, isoTarget, title)
+                
+                // Progressive rendering: Show original content immediately
+                activeWikipediaArticle.value = article
+                wikiMessage.value = "Translating content progressively..."
+                
+                // Periodically trigger background sync condition checks
+                com.example.api.WikipediaBackgroundSync.triggerBackgroundSyncIfNeeded(context, viewModelScope)
+                
+                // Translate blocks incrementally
+                val elements = article.elements.toMutableList()
+                var translatedCount = 0
+                
+                for (i in elements.indices) {
+                    val elem = elements[i]
+                    if (elem.originalText.isNotEmpty() && elem.translatedText.isEmpty()) {
+                        val translation = com.example.api.WikipediaReaderService.translateElement(context, isoSource, isoTarget, elem)
+                        elements[i] = elem.copy(translatedText = translation)
+                        translatedCount++
+                        
+                        // Emit progressive update so UI updates immediately
+                        activeWikipediaArticle.value = article.copy(elements = elements.toList())
+                        wikiTranslationProgress.value = (translatedCount.toFloat() / elements.size)
+                    }
+                }
+                
+                // Save to cache only when real translations were produced
+                val hasRealTranslation = elements.any {
+                    it.originalText.isNotBlank() &&
+                        it.translatedText.isNotBlank() &&
+                        it.translatedText != it.originalText
+                }
+                if (hasRealTranslation) {
+                    val fullyTranslated = article.copy(elements = elements.toList())
+                    com.example.api.WikipediaCacheManager.saveArticleToCache(context, fullyTranslated)
+                    wikiMessage.value = "Article fully translated and cached!"
+                    loadOfflineArticlesIndex() // refresh local cache list
+                } else {
+                    wikiMessage.value = "Translation unavailable right now. Showing original article."
+                }
+            } catch (e: Exception) {
+                wikiMessage.value = "Error: ${e.message}"
+                Log.e("ReaderVM", "Wikipedia article translation failed", e)
+                // If offline or network fails, try to load any available cached copy as fallback
+                val anyCached = com.example.api.WikipediaCacheManager.getCachedArticle(context, isoSource, isoTarget, title)
+                if (anyCached != null) {
+                    activeWikipediaArticle.value = anyCached
+                    wikiMessage.value = "Offline access fallback (Using cached version)."
+                } else {
+                    wikiMessage.value = "Network failure: Unable to fetch Wikipedia. Check connection."
+                }
+            } finally {
+                isWikiLoading.value = false
+            }
+        }
+    }
+
+    fun loadOfflineArticlesIndex() {
+        offlineArticles.value = com.example.api.WikipediaCacheManager.getCachedArticlesIndex(getApplication())
+    }
+
+    fun addRecentSearch(query: String) {
+        if (query.isBlank()) return
+        val current = recentSearchHistory.value.toMutableList()
+        current.remove(query)
+        current.add(0, query)
+        if (current.size > 8) current.removeAt(current.size - 1)
+        recentSearchHistory.value = current
+        saveRecentSearches(current)
+    }
+
+    private fun saveRecentSearches(list: List<String>) {
+        val prefs = sharedPrefs
+        val jsonArray = org.json.JSONArray()
+        list.forEach { jsonArray.put(it) }
+        prefs.edit().putString("wiki_recent_searches_list", jsonArray.toString()).apply()
+    }
+
+    fun loadRecentSearches() {
+        val prefs = sharedPrefs
+        val jsonStr = prefs.getString("wiki_recent_searches_list", "[]") ?: "[]"
+        try {
+            val arr = org.json.JSONArray(jsonStr)
+            val list = mutableListOf<String>()
+            for (i in 0 until arr.length()) {
+                list.add(arr.getString(i))
+            }
+            recentSearchHistory.value = list
+        } catch (e: Exception) {
+            Log.e("ReaderVM", "Failed to load recent searches", e)
+        }
+    }
+
+    fun clearRecentSearches() {
+        recentSearchHistory.value = emptyList()
+        sharedPrefs.edit().remove("wiki_recent_searches_list").apply()
+    }
+
+    fun closeWikipediaArticle() {
+        activeWikipediaArticle.value = null
+        wikiTranslationProgress.value = 0f
+    }
+
+    fun importWikipediaArticle(title: String, targetLang: String = wikiTargetLanguage.value) {
+        viewModelScope.launch {
+            val isoSource = com.example.util.LanguageUtils.toIsoCode(wikiSelectedLanguage.value)
+            val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
+            if (isoSource == isoTarget) {
+                val displayName = com.example.util.LanguageUtils.toDisplayName(isoTarget)
+                val msg = "Source and translation languages are both $displayName. Choose a different translation language."
+                wikiMessage.value = msg
+                _importResult.emit(ImportResult.Error(msg))
+                return@launch
+            }
+
+            isWikiLoading.value = true
+            wikiMessage.value = "Fetching Wikipedia body content..."
+            try {
+                val extract = com.example.api.WikipediaAndTranslationService.fetchArticleExtract(isoSource, title)
+                if (extract.trim().isEmpty()) {
+                    wikiMessage.value = "The selected Wikipedia article has no text content."
+                    return@launch
+                }
+
+                val sourceDisplay = com.example.util.LanguageUtils.toDisplayName(isoSource)
+                val targetDisplay = com.example.util.LanguageUtils.toDisplayName(isoTarget)
+                wikiMessage.value = "Translating sentence blocks into $targetDisplay..."
+                val pairs = com.example.api.WikipediaAndTranslationService.translateText(isoSource, extract, isoTarget)
+                if (pairs.isEmpty()) {
+                    wikiMessage.value = "Failed to translate article content into $targetDisplay."
+                    return@launch
+                }
+
+                wikiMessage.value = "Localizing sentences in database..."
+                // Find or insert "Wikipedia Imports" group
+                val currentGroups = repository.allGroups.first()
+                var group = currentGroups.find { it.name.trim().lowercase() == "wikipedia imports" }
+                val groupId = if (group != null) {
+                    group.id
+                } else {
+                    repository.insertGroup(StoryGroup(name = "Wikipedia Imports")).toInt()
+                }
+
+                // Insert dynamic story
+                val cleanTitle = "[WP:${isoSource.uppercase()}→${isoTarget.uppercase()}] $title"
+                val storyToInsert = Story(
+                    groupId = groupId,
+                    title = cleanTitle,
+                    language = sourceDisplay,
+                    translationLanguage = targetDisplay
+                )
+                val storyId = repository.insertStory(storyToInsert).toInt()
+
+                // Insert all sentence pairs
+                val cards = pairs.mapIndexed { idx, pair ->
+                    SentenceCard(
+                        storyId = storyId,
+                        originalText = pair.original,
+                        translatedText = pair.translated,
+                        isSaved = false,
+                        orderIndex = idx
+                    )
+                }
+                repository.insertAll(cards)
+
+                // Select the new story
+                val freshStory = storyToInsert.copy(id = storyId)
+                selectStory(freshStory)
+
+                wikiMessage.value = "Successfully imported & translated ${cards.size} sentences ($sourceDisplay → $targetDisplay)!"
+                _importResult.emit(ImportResult.Success(cards.size, "Wikipedia article '$title' imported successfully!"))
+            } catch (e: Exception) {
+                wikiMessage.value = "Failed to import Wikipedia article: ${e.message}"
+                _importResult.emit(ImportResult.Error("Failed to import Wikipedia: ${e.message}"))
+            } finally {
+                isWikiLoading.value = false
+            }
+        }
+    }
+
     init {
+        // Initialize Wikipedia caches and search history
+        com.example.api.WikipediaReaderService.initTranslationMemory(application)
+        loadOfflineArticlesIndex()
+        loadRecentSearches()
+
         // Check Remember Me persistence
         val remember = sharedPrefs.getBoolean("key_remember_me_enabled", true)
         if (!remember) {
@@ -374,6 +643,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                             )
                         )
                     }
+                    if (!firebaseUser.uid.startsWith("simulated_") && firebaseUser.uid != "guest_user_uid") {
+                        syncCloudUserData(firebaseUser.uid)
+                    }
                 } else {
                     isOnboardingCompleted.value = false
                 }
@@ -400,6 +672,55 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
         initializeProgressData()
         fetchDiscoverData()
+
+        // Reactive automatic/recommended articles loader for Wikipedia spotlight on home screen
+        viewModelScope.launch {
+            wikiSelectedLanguage.collect { lang ->
+                loadAutomaticWikipediaArticles(lang)
+            }
+        }
+    }
+
+    fun syncCloudUserData(uid: String) {
+        if (uid.isEmpty() || uid.startsWith("simulated_") || uid == "guest_user_uid") return
+        viewModelScope.launch {
+            try {
+                val firebaseManager = com.example.data.remote.firebase.FirebaseManager.getInstance(getApplication())
+                val cloudRepo = com.example.data.remote.firebase.UserCloudRepository(uid, firebaseManager.firestore)
+
+                // 1. Sync User Progress & Settings
+                val localProgress = repository.getUserProgress()
+                if (localProgress != null) {
+                    cloudRepo.syncUserProgress(localProgress)
+                }
+
+                // 2. Sync local story groups and stories to cloud
+                val localGroups = repository.allGroups.first()
+                for (group in localGroups) {
+                    cloudRepo.upsertStoryGroup(group)
+                    val groupStories = repository.allStories.first().filter { it.groupId == group.id }
+                    for (story in groupStories) {
+                        cloudRepo.upsertStory(story, group.cloudId)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w("ReaderVM", "Cloud sync notice: ${e.message}")
+            }
+        }
+    }
+
+    fun loadAutomaticWikipediaArticles(lang: String) {
+        viewModelScope.launch {
+            isAutomaticWikiLoading.value = true
+            try {
+                val articles = com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                automaticWikipediaArticles.value = articles
+            } catch (e: Exception) {
+                Log.e("ReaderViewModel", "Failed to load automatic Wiki spotlights", e)
+            } finally {
+                isAutomaticWikiLoading.value = false
+            }
+        }
     }
 
     private suspend fun loadInitialFablesData() {
@@ -408,7 +729,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         
         // Create initial Story 1
         val story1Id = repository.insertStory(
-            Story(groupId = groupId.toInt(), title = "The Tortoise & The Hare")
+            Story(
+                groupId = groupId.toInt(),
+                title = "The Tortoise & The Hare",
+                language = "Spanish",
+                translationLanguage = "English"
+            )
         )
         
         // Fables Story content
@@ -432,7 +758,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
         // Create initial Story 2 for demo purposes
         val story2Id = repository.insertStory(
-            Story(groupId = groupId.toInt(), title = "Evening in Berlin")
+            Story(
+                groupId = groupId.toInt(),
+                title = "Evening in Berlin",
+                language = "German",
+                translationLanguage = "English"
+            )
         )
         val berlinString = """
             Der Wind weht sanft durch die Straßen Berlins. | The wind blows softly through the streets of Berlin.
@@ -448,7 +779,13 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         repository.insertAll(parsed2)
 
         // Select the first story
-        val firstStory = Story(id = story1Id.toInt(), groupId = groupId.toInt(), title = "The Tortoise & The Hare")
+        val firstStory = Story(
+            id = story1Id.toInt(),
+            groupId = groupId.toInt(),
+            title = "The Tortoise & The Hare",
+            language = "Spanish",
+            translationLanguage = "English"
+        )
         selectStory(firstStory)
     }
 
@@ -522,6 +859,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             if (activeStoryId.value == story.id) {
                 resetActiveStorySelection()
             }
+            val uid = currentUserFlow.value?.uid
+            if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
+                val firebaseManager = com.example.data.remote.firebase.FirebaseManager.getInstance(getApplication())
+                val cloudRepo = com.example.data.remote.firebase.UserCloudRepository(uid, firebaseManager.firestore)
+                cloudRepo.deleteStory(story.cloudId)
+            }
             _importResult.emit(ImportResult.Success(0, "Story '${story.title}' deleted."))
         }
     }
@@ -533,6 +876,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 repository.updateStory(updated)
                 if (activeStory.value?.id == storyId) {
                     activeStory.value = updated
+                }
+                val uid = currentUserFlow.value?.uid
+                if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
+                    val firebaseManager = com.example.data.remote.firebase.FirebaseManager.getInstance(getApplication())
+                    val cloudRepo = com.example.data.remote.firebase.UserCloudRepository(uid, firebaseManager.firestore)
+                    cloudRepo.updateStoryProgress(story.cloudId, lastReadIndex)
                 }
             }
         }
@@ -555,12 +904,25 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleSaved(id: Int, isSaved: Boolean) {
         viewModelScope.launch {
             repository.setSaved(id, isSaved)
+            val uid = currentUserFlow.value?.uid
+            if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
+                val firebaseManager = com.example.data.remote.firebase.FirebaseManager.getInstance(getApplication())
+                val cloudRepo = com.example.data.remote.firebase.UserCloudRepository(uid, firebaseManager.firestore)
+                cloudRepo.updateSentenceSaved("sent_$id", isSaved)
+            }
         }
     }
 
     fun toggleSavedDirect(sentence: SentenceCard) {
         viewModelScope.launch {
-            repository.update(sentence.copy(isSaved = !sentence.isSaved))
+            val newSaved = !sentence.isSaved
+            repository.update(sentence.copy(isSaved = newSaved))
+            val uid = currentUserFlow.value?.uid
+            if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
+                val firebaseManager = com.example.data.remote.firebase.FirebaseManager.getInstance(getApplication())
+                val cloudRepo = com.example.data.remote.firebase.UserCloudRepository(uid, firebaseManager.firestore)
+                cloudRepo.updateSentenceSaved(sentence.cloudId.ifEmpty { "sent_${sentence.id}" }, newSaved)
+            }
         }
     }
 
@@ -633,7 +995,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                             storyId = targetStoryId,
                             originalText = original,
                             translatedText = translation,
-                            isSaved = false
+                            isSaved = false,
+                            orderIndex = parsed.size
                         )
                     )
                 }
@@ -989,26 +1352,44 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             val groupStories = repository.allStories.first().filter { it.groupId == groupId }
             val existingStory = groupStories.find { it.title == firestoreStory.title }
             
-            val storyId = if (existingStory == null) {
+            val sourceLang = firestoreStory.language.ifEmpty { existingStory?.language ?: "Spanish" }
+            val transLang = if (sourceLang.equals("English", ignoreCase = true)) "Spanish" else "English"
+            val selectedStory = if (existingStory == null) {
                 // Insert a new local Story
-                val newId = repository.insertStory(
-                    Story(groupId = groupId, title = firestoreStory.title)
+                val newStory = Story(
+                    groupId = groupId,
+                    title = firestoreStory.title,
+                    language = sourceLang,
+                    translationLanguage = transLang
                 )
-                
+                val newId = repository.insertStory(newStory).toInt()
+
                 // Parse and insert aligned bilingual sentences
-                val parsedSentences = parseBilingualLines(firestoreStory.content, newId.toInt())
+                val parsedSentences = parseBilingualLines(firestoreStory.content, newId)
                 if (parsedSentences.isNotEmpty()) {
                     repository.insertAll(parsedSentences)
                 }
-                newId.toInt()
+                newStory.copy(id = newId)
             } else {
-                existingStory.id
+                val updatedStory = existingStory.copy(
+                    language = sourceLang,
+                    translationLanguage = transLang
+                )
+                if (updatedStory != existingStory) {
+                    repository.updateStory(updatedStory)
+                }
+                // Refresh existing story sentences with current firestoreStory content
+                repository.deleteSentencesForStory(existingStory.id)
+                val parsedSentences = parseBilingualLines(firestoreStory.content, existingStory.id)
+                if (parsedSentences.isNotEmpty()) {
+                    repository.insertAll(parsedSentences)
+                }
+                updatedStory
             }
 
             // 3. Select this story so the Reader screen opens it immediately
-            val selectedStory = Story(id = storyId, groupId = groupId, title = firestoreStory.title)
             selectStory(selectedStory)
-            
+
             // 4. Trigger navigation callback to reader screen!
             onNavigateToReader()
         }
@@ -1041,6 +1422,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         try {
             // Target Language detection based on character analysis
             val selectedLocale = when {
+                text.any { it in '\u0600'..'\u06FF' } -> java.util.Locale("ar") // Arabic
                 text.any { it in '\u0400'..'\u04FF' } -> java.util.Locale("ru") // Cyrillic
                 text.any { it in '\u3040'..'\u30FF' || it in '\u4E00'..'\u9FFF' } -> java.util.Locale.JAPANESE
                 text.any { it in '\u00C0'..'\u00FF' && (text.contains("ñ") || text.contains("¿") || text.contains("í") || text.contains("á") || text.contains("é") || text.contains("ó") || text.contains("ú")) } -> java.util.Locale("es") // Spanish

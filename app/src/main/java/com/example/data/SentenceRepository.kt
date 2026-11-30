@@ -14,106 +14,114 @@ class SentenceRepository(private val sentenceDao: SentenceDao) {
     val userProgress: Flow<UserProgress?> = sentenceDao.getUserProgressFlow()
     val allAchievements: Flow<List<Achievement>> = sentenceDao.getAllAchievements()
 
-    fun getMonthlyChallenge(monthStr: String): Flow<MonthlyChallenge?> {
-        return sentenceDao.getMonthlyChallenge(monthStr)
-    }
+    fun getMonthlyChallenge(monthStr: String): Flow<MonthlyChallenge?> =
+        sentenceDao.getMonthlyChallenge(monthStr)
 
-    suspend fun getMonthlyChallengeNow(monthStr: String): MonthlyChallenge? {
-        return sentenceDao.getMonthlyChallengeNow(monthStr)
-    }
+    suspend fun getMonthlyChallengeNow(monthStr: String): MonthlyChallenge? =
+        sentenceDao.getMonthlyChallengeNow(monthStr)
 
-    suspend fun insertMonthlyChallenge(challenge: MonthlyChallenge) {
+    suspend fun insertMonthlyChallenge(challenge: MonthlyChallenge) =
         sentenceDao.insertMonthlyChallenge(challenge)
-    }
 
-    suspend fun getActivityLog(date: String): ActivityLog? {
-        return sentenceDao.getActivityLog(date)
-    }
+    suspend fun getActivityLog(date: String): ActivityLog? =
+        sentenceDao.getActivityLog(date)
 
-    suspend fun insertActivityLog(log: ActivityLog) {
+    suspend fun insertActivityLog(log: ActivityLog) =
         sentenceDao.insertActivityLog(log)
-    }
 
-    suspend fun getUserProgress(): UserProgress? {
-        return sentenceDao.getUserProgress()
-    }
+    suspend fun getUserProgress(): UserProgress? =
+        sentenceDao.getUserProgress()
 
-    suspend fun insertUserProgress(progress: UserProgress) {
+    suspend fun insertUserProgress(progress: UserProgress) =
         sentenceDao.insertUserProgress(progress)
-    }
 
-    suspend fun insertAchievements(achievements: List<Achievement>) {
+    suspend fun getAllAchievementsSnapshot(): List<Achievement> =
+        sentenceDao.getAllAchievementsSnapshot()
+
+    suspend fun insertAchievements(achievements: List<Achievement>) =
         sentenceDao.insertAchievements(achievements)
-    }
 
-    suspend fun updateAchievementStatus(id: String, unlocked: Boolean, unlockDate: String?) {
+    suspend fun updateAchievementStatus(id: String, unlocked: Boolean, unlockDate: String?) =
         sentenceDao.updateAchievementStatus(id, unlocked, unlockDate)
-    }
 
     // --- Story Groups ---
-    suspend fun insertGroup(group: StoryGroup): Long {
-        return sentenceDao.insertGroup(group)
-    }
+    suspend fun getAllGroupsSnapshot(): List<StoryGroup> =
+        sentenceDao.getAllGroupsSnapshot()
 
-    suspend fun deleteGroup(group: StoryGroup) {
+    suspend fun getGroupByCloudId(cloudId: String): StoryGroup? =
+        sentenceDao.getGroupByCloudId(cloudId)
+
+    suspend fun insertGroup(group: StoryGroup): Long =
+        sentenceDao.insertGroup(group)
+
+    suspend fun deleteGroup(group: StoryGroup) =
         sentenceDao.deleteGroup(group)
-    }
 
-    suspend fun updateGroup(group: StoryGroup) {
+    suspend fun updateGroup(group: StoryGroup) =
         sentenceDao.updateGroup(group)
-    }
 
     // --- Stories ---
-    fun getStoriesByGroup(groupId: Int): Flow<List<Story>> {
-        return sentenceDao.getStoriesByGroup(groupId)
-    }
+    fun getStoriesByGroup(groupId: Int): Flow<List<Story>> =
+        sentenceDao.getStoriesByGroup(groupId)
 
-    suspend fun insertStory(story: Story): Long {
-        return sentenceDao.insertStory(story)
-    }
+    suspend fun getAllStoriesSnapshot(): List<Story> =
+        sentenceDao.getAllStoriesSnapshot()
 
-    suspend fun deleteStory(story: Story) {
+    suspend fun getStoryByCloudId(cloudId: String): Story? =
+        sentenceDao.getStoryByCloudId(cloudId)
+
+    suspend fun getStoryById(id: Int): Story? =
+        sentenceDao.getStoryById(id)
+
+    suspend fun insertStory(story: Story): Long =
+        sentenceDao.insertStory(story)
+
+    suspend fun deleteStory(story: Story) =
         sentenceDao.deleteStory(story)
-    }
 
-    suspend fun updateStory(story: Story) {
+    suspend fun updateStory(story: Story) =
         sentenceDao.updateStory(story)
-    }
 
     // --- Sentences ---
-    fun getSentencesForStory(storyId: Int): Flow<List<SentenceCard>> {
-        return sentenceDao.getSentencesForStory(storyId)
-    }
+    fun getSentencesForStory(storyId: Int): Flow<List<SentenceCard>> =
+        sentenceDao.getSentencesForStory(storyId)
 
-    suspend fun insert(sentence: SentenceCard): Long {
-        return sentenceDao.insertSentence(sentence)
-    }
+    suspend fun getSentencesForStorySnapshot(storyId: Int): List<SentenceCard> =
+        sentenceDao.getSentencesForStorySnapshot(storyId)
 
-    suspend fun insertAll(sentences: List<SentenceCard>) {
+    suspend fun getAllSentencesSnapshot(): List<SentenceCard> =
+        sentenceDao.getAllSentencesSnapshot()
+
+    suspend fun getSentenceByCloudId(cloudId: String): SentenceCard? =
+        sentenceDao.getSentenceByCloudId(cloudId)
+
+    suspend fun insert(sentence: SentenceCard): Long =
+        sentenceDao.insertSentence(sentence)
+
+    suspend fun insertAll(sentences: List<SentenceCard>) =
         sentenceDao.insertSentences(sentences)
-    }
 
-    suspend fun update(sentence: SentenceCard) {
+    suspend fun update(sentence: SentenceCard) =
         sentenceDao.updateSentence(sentence)
-    }
 
-    suspend fun delete(sentence: SentenceCard) {
+    suspend fun delete(sentence: SentenceCard) =
         sentenceDao.deleteSentence(sentence)
-    }
 
-    suspend fun deleteAll() {
+    suspend fun deleteSentencesForStory(storyId: Int) =
+        sentenceDao.deleteSentencesForStory(storyId)
+
+    suspend fun deleteAll() =
         sentenceDao.deleteAllSentences()
-    }
 
-    suspend fun deleteAllGroups() {
+    suspend fun deleteAllGroups() =
         sentenceDao.deleteAllGroups()
-    }
 
-    suspend fun deleteAllStories() {
+    suspend fun deleteAllStories() =
         sentenceDao.deleteAllStories()
-    }
 
-    suspend fun setSaved(id: Int, isSaved: Boolean) {
+    suspend fun clearAllUserTables() =
+        sentenceDao.clearAllUserTables()
+
+    suspend fun setSaved(id: Int, isSaved: Boolean) =
         sentenceDao.updateSavedState(id, isSaved)
-    }
 }

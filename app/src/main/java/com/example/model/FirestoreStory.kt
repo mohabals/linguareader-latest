@@ -1,7 +1,11 @@
 package com.example.model
 
+import androidx.annotation.Keep
+import com.google.firebase.firestore.IgnoreExtraProperties
 import java.io.Serializable
 
+@Keep
+@IgnoreExtraProperties
 data class FirestoreStory(
     val storyId: String = "",
     val title: String = "",

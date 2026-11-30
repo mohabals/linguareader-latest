@@ -50,6 +50,8 @@ import com.example.model.StoryGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.res.pluralStringResource
+import com.example.R
 
 @Composable
 fun SavedScreen(
@@ -145,7 +147,7 @@ fun SavedScreen(
                     verticalArrangement = Arrangement.Top
                 ) {
                     Text(
-                        text = "Select a category category below to review. Tap a category card to see its story collection. Tap any story inside to begin.",
+                        text = "Select a category below to review. Tap a category card to see its story collection. Tap any story inside to begin.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -220,7 +222,7 @@ fun SavedScreen(
                                         modifier = Modifier.fillMaxSize(),
                                         verticalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Column {
+                                        Column(modifier = Modifier.padding(end = 56.dp)) {
                                             Text(
                                                 text = "REVIEW CATEGORY",
                                                 style = MaterialTheme.typography.labelSmall.copy(
@@ -244,8 +246,9 @@ fun SavedScreen(
                                                 color = Color.White.copy(alpha = 0.18f),
                                                 shape = RoundedCornerShape(8.dp)
                                             ) {
+                                                val countText = "  " + pluralStringResource(R.plurals.story_review_count, groupStories.size, groupStories.size) + "  "
                                                 Text(
-                                                    text = "  ${groupStories.size} stories to review  ",
+                                                    text = countText,
                                                     style = MaterialTheme.typography.labelSmall.copy(
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
@@ -389,8 +392,8 @@ fun SavedScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         itemsIndexed(
                             items = storySentences,
@@ -407,6 +410,7 @@ fun SavedScreen(
                                 },
                                 fontSizeScale = fontSizeScale,
                                 alwaysShowTranslation = showTranslationAlways,
+                                translationLanguage = selectedStoryForReview?.translationLanguage.orEmpty(),
                                 onAnalyze = {
                                     com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
                                 },

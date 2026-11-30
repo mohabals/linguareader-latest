@@ -60,7 +60,7 @@ fun ReaderScreen(
     val context = LocalContext.current
 
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
-    val showTranslationAlways by viewModel.showTranslationAlways.collectAsState()
+    val isGlassy = com.example.ui.theme.LocalAppThemeStyle.current == "glassy"
 
     var showImportDialog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
@@ -71,14 +71,17 @@ fun ReaderScreen(
         onScrollStateChanged(isScrolling)
     }
 
-    // Auto-scroll to bookmarked position if available when story is selected
+    // Auto-scroll to bookmarked position or top when active story changes
     LaunchedEffect(activeStory?.id, sentences.size) {
         activeStory?.let { story ->
-            if (story.lastReadIndex > 0 && sentences.isNotEmpty()) {
-                delay(300)
-                if (story.lastReadIndex < sentences.size) {
-                    listState.scrollToItem(story.lastReadIndex)
+            if (sentences.isNotEmpty()) {
+                val targetIdx = if (story.lastReadIndex > 0 && story.lastReadIndex < sentences.size) {
+                    delay(150)
+                    story.lastReadIndex
+                } else {
+                    0
                 }
+                listState.scrollToItem(targetIdx)
             }
         }
     }
@@ -97,50 +100,121 @@ fun ReaderScreen(
         }
     }
 
+    var readViewMode by remember { mutableStateOf("side-by-side_feed") }
+
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            
-            if (activeStory == null) {
-                // If no active story is selected, explain beautifully and link to the Library
+            // Elegant Visual Header Tabs for Switching Reading Modes
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 6.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Tab 1: Side-by-Side Scrolling Feed
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f),
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .clickable { readViewMode = "side-by-side_feed" }
+                        .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(32.dp)
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.LibraryBooks,
-                            contentDescription = "Go to Library",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(80.dp)
+                            imageVector = Icons.Default.ViewStream,
+                            contentDescription = "Bilingual Feed Mode",
+                            tint = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "No story selected",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = "Bilingual Feed",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Go to the Library screen to select a story or create a group category to manage your learning materials.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.widthIn(max = 300.dp)
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Button(onClick = onNavigateToLibrary) {
-                            Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Open Library Tab")
-                        }
                     }
                 }
-            } else if (sentences.isEmpty()) {
+
+                // Tab 2: Standard Focused Cards Loop
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (readViewMode == "classic") MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .clickable { readViewMode = "classic" }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.ViewAgenda,
+                            contentDescription = "Focused Cards Mode",
+                            tint = if (readViewMode == "classic") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Single Cards",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (readViewMode == "classic") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (readViewMode == "side-by-side_feed") {
+                BilingualFeedComponent(
+                    viewModel = viewModel,
+                    onScrollStateChanged = onScrollStateChanged,
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                if (activeStory == null) {
+                    // If no active story is selected, explain beautifully and link to the Library
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LibraryBooks,
+                                contentDescription = "Go to Library",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                modifier = Modifier.size(80.dp)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "No story selected",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Go to the Library screen to select a story or create a group category to manage your learning materials.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.widthIn(max = 300.dp)
+                            )
+                            Spacer(modifier = Modifier.height(24.dp))
+                            Button(onClick = onNavigateToLibrary) {
+                                Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Open Library Tab")
+                            }
+                        }
+                    }
+                } else if (sentences.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -188,8 +262,8 @@ fun ReaderScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     itemsIndexed(
                         items = sentences,
@@ -211,7 +285,9 @@ fun ReaderScreen(
                             },
                             modifier = Modifier.centerFocusEffect(index, listState),
                             fontSizeScale = fontSizeScale,
-                            alwaysShowTranslation = showTranslationAlways,
+                            alwaysShowTranslation = false,
+                            translationLanguage = activeStory?.translationLanguage.orEmpty(),
+                            isGlassy = isGlassy,
                             onAnalyze = {
                                 com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
                             },
@@ -224,6 +300,7 @@ fun ReaderScreen(
                         )
                     }
                 }
+            }
             }
         }
 

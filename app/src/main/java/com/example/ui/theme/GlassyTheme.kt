@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +27,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -85,7 +83,7 @@ fun GlassyBackground(
     content: @Composable BoxScope.() -> Unit
 ) {
     val isGlassy = LocalAppThemeStyle.current == "glassy"
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
 
     if (!isGlassy) {
         // Fall back to natural background
@@ -194,7 +192,7 @@ fun Modifier.glassySurface(
     isClearVariant: Boolean = false,
     depth: Dp = 1.dp
 ): Modifier {
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
     
     // 1. Select translucent background color based on variant preference and light/dark theme
     val bgColor = remember(isDark, isClearVariant) {
@@ -312,7 +310,7 @@ fun GlassyButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val activeStyle = LocalAppThemeStyle.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalIsDarkTheme.current
 
     if (activeStyle != "glassy") {
         // Standard Material 3 / Natural Tones Button

@@ -39,12 +39,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import com.example.R
 import com.example.model.Story
 import com.example.model.StoryGroup
 import com.example.viewmodel.ReaderViewModel
+import coil.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,26 +108,29 @@ fun LibraryScreen(
             }
         } else {
             var expandedGroupId by remember { mutableStateOf<Int?>(null) }
-            val listState = rememberLazyListState()
-            val coroutineScope = rememberCoroutineScope()
-            
+
             var showCategoriesDialog by remember { mutableStateOf(false) }
             var showStoriesDialog by remember { mutableStateOf(false) }
             var showBookmarksDialog by remember { mutableStateOf(false) }
 
+            val automaticWikiArticles by viewModel.automaticWikipediaArticles.collectAsState()
+            val isAutomaticWikiLoading by viewModel.isAutomaticWikiLoading.collectAsState()
+            val wikiLang by viewModel.wikiSelectedLanguage.collectAsState()
+            val wikiTargetLang by viewModel.wikiTargetLanguage.collectAsState()
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 4.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 4.dp, bottom = 120.dp),
                 verticalArrangement = Arrangement.Top
             ) {
-                // 1. Dashboard Stats Tiles Row (Professional Upgrade with functional popups)
+                // 1. Dashboard Stats Tiles Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     DashboardStatTile(
                         label = "Categories",
@@ -153,27 +160,31 @@ fun LibraryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 6.dp),
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Button(
                         onClick = { showCreateGroupDialog = true },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
                         shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
                         )
                     ) {
                         Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("New Group", fontSize = 13.sp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("New Group", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     val currentActiveGroup = expandedGroupId?.let { id -> groups.find { it.id == id } } ?: groups.firstOrNull()
                     Button(
                         onClick = { currentActiveGroup?.let { showCreateStoryDialog = it } },
                         enabled = currentActiveGroup != null,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
                         shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -181,243 +192,343 @@ fun LibraryScreen(
                         )
                     ) {
                         Icon(Icons.Default.PostAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Add Story +", fontSize = 13.sp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Add Story +", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
-                // Swipable, beautifully organized Horizontal Category Carousel
-                LazyRow(
-                    state = listState,
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 3. Responsive Collections Grid (fits 100% inside screen width, zero overlap)
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 16.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.Top
+                        .padding(horizontal = 20.dp)
                 ) {
-                    itemsIndexed(
-                        items = groups,
-                        key = { _, group -> group.id }
-                    ) { index, group ->
-                        val isExpanded = expandedGroupId == group.id
-                        val groupStories = allStories.filter { it.groupId == group.id }
-                        val gradientColors = getCollectionGradient(group.id)
-                        
-                        // Animated height for the elegant card expansion
-                        val animatedCardHeight by animateDpAsState(
-                            targetValue = if (isExpanded) 400.dp else 174.dp,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessLow
-                            ),
-                            label = "CardExpansion"
-                        )
-                        
-                        // Card with snapping scale on selection
-                        Card(
-                            modifier = Modifier
-                                .width(300.dp)
-                                .height(animatedCardHeight)
-                                .shadow(
-                                    elevation = if (isExpanded) 12.dp else 4.dp,
-                                    shape = RoundedCornerShape(28.dp)
-                                )
-                                .clip(RoundedCornerShape(28.dp))
-                                .clickable {
-                                    expandedGroupId = if (isExpanded) null else group.id
-                                    coroutineScope.launch {
-                                        listState.animateScrollToItem(index)
-                                    }
-                                },
-                            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                                            colors = gradientColors
-                                        )
-                                    )
-                                    .padding(20.dp)
+                    val columns = when {
+                        maxWidth < 320.dp -> 1
+                        maxWidth >= 640.dp -> 3
+                        else -> 2
+                    }
+                    val groupRows = remember(groups, columns) { groups.chunked(columns) }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        groupRows.forEach { rowGroups ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                // Background Index Watermark
-                                Text(
-                                    text = "%02d".format(index + 1),
-                                    style = MaterialTheme.typography.displayMedium.copy(
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 76.sp,
-                                        color = Color.White.copy(alpha = 0.11f)
-                                    ),
-                                    modifier = Modifier.align(Alignment.TopEnd)
-                                )
-                                
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    // Header Info always visible
-                                    Column {
-                                        Text(
-                                            text = "CATEGORY #${index + 1}",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = 1.5.sp,
-                                                color = Color.White.copy(alpha = 0.6f)
+                                rowGroups.forEach { group ->
+                                    val index = groups.indexOfFirst { it.id == group.id }.coerceAtLeast(0)
+                                    val isExpanded = expandedGroupId == group.id
+                                    val groupStories = allStories.filter { it.groupId == group.id }
+                                    val gradientColors = getCollectionGradient(group.id)
+
+                                    Card(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(172.dp)
+                                            .shadow(
+                                                elevation = if (isExpanded) 10.dp else 4.dp,
+                                                shape = RoundedCornerShape(24.dp)
                                             )
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = group.name,
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                color = Color.White,
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            maxLines = 1,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                        )
-                                        
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            .clip(RoundedCornerShape(24.dp))
+                                            .clickable {
+                                                expandedGroupId = if (isExpanded) null else group.id
+                                            },
+                                        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(
+                                                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                                        colors = gradientColors
+                                                    )
+                                                )
+                                                .padding(14.dp)
                                         ) {
-                                            Surface(
-                                                color = Color.White.copy(alpha = 0.18f),
-                                                shape = RoundedCornerShape(8.dp)
+                                            Column(
+                                                modifier = Modifier.fillMaxSize(),
+                                                verticalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                // Top metadata & index badge (no overlap)
+                                                Column(modifier = Modifier.fillMaxWidth()) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(
+                                                            text = "CATEGORY #${index + 1}",
+                                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                                fontWeight = FontWeight.Bold,
+                                                                letterSpacing = 1.sp,
+                                                                color = Color.White.copy(alpha = 0.65f)
+                                                            ),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text(
+                                                            text = "%02d".format(index + 1),
+                                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                                fontWeight = FontWeight.Black,
+                                                                color = Color.White.copy(alpha = 0.25f)
+                                                            )
+                                                        )
+                                                    }
+
+                                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                                    Text(
+                                                        text = group.name,
+                                                        style = MaterialTheme.typography.titleMedium.copy(
+                                                            color = Color.White,
+                                                            fontWeight = FontWeight.Bold
+                                                        ),
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+
+                                                    Spacer(modifier = Modifier.height(6.dp))
+
+                                                    Surface(
+                                                        color = Color.White.copy(alpha = 0.18f),
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = pluralStringResource(
+                                                                R.plurals.story_count,
+                                                                groupStories.size,
+                                                                groupStories.size
+                                                            ),
+                                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                                color = Color.White,
+                                                                fontWeight = FontWeight.Bold
+                                                            ),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                        )
+                                                    }
+                                                }
+
+                                                // Bottom card actions
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        IconButton(
+                                                            onClick = { showCreateStoryDialog = group },
+                                                            colors = IconButtonDefaults.iconButtonColors(
+                                                                containerColor = Color.White.copy(alpha = 0.14f)
+                                                            ),
+                                                            modifier = Modifier.size(34.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.PostAdd,
+                                                                contentDescription = "Quick Add Story Inside",
+                                                                tint = Color.White,
+                                                                modifier = Modifier.size(16.dp)
+                                                            )
+                                                        }
+                                                        IconButton(
+                                                            onClick = { viewModel.deleteGroup(group) },
+                                                            colors = IconButtonDefaults.iconButtonColors(
+                                                                containerColor = Color.White.copy(alpha = 0.08f)
+                                                            ),
+                                                            modifier = Modifier.size(34.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.DeleteOutline,
+                                                                contentDescription = "Delete Group",
+                                                                tint = Color.White.copy(alpha = 0.85f),
+                                                                modifier = Modifier.size(16.dp)
+                                                            )
+                                                        }
+                                                    }
+
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(34.dp)
+                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .background(Color.White.copy(alpha = 0.25f)),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                                            contentDescription = if (isExpanded) "Collapse" else "Expand",
+                                                            tint = Color.White,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Keep trailing partial row aligned cleanly
+                                repeat(columns - rowGroups.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+
+                            // Full-width expanded stories drawer below this row
+                            val expandedGroupInRow = rowGroups.find { it.id == expandedGroupId }
+                            AnimatedVisibility(visible = expandedGroupInRow != null) {
+                                expandedGroupInRow?.let { expGroup ->
+                                    val expStories = allStories.filter { it.groupId == expGroup.id }
+                                    val expGradient = getCollectionGradient(expGroup.id)
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(20.dp)),
+                                        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(
+                                                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                                        colors = expGradient
+                                                    )
+                                                )
+                                                .padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = "  ${groupStories.size} stories  ",
-                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                    text = expGroup.name,
+                                                    style = MaterialTheme.typography.titleMedium.copy(
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
                                                     ),
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Text(
+                                                    text = pluralStringResource(
+                                                        R.plurals.story_count,
+                                                        expStories.size,
+                                                        expStories.size
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        color = Color.White.copy(alpha = 0.8f),
+                                                        fontWeight = FontWeight.Bold
+                                                    )
                                                 )
                                             }
-                                        }
-                                    }
-                                    
-                                    // Expanded content showing stories
-                                    if (isExpanded) {
-                                        Column(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(vertical = 12.dp)
-                                        ) {
-                                            HorizontalDivider(color = Color.White.copy(alpha = 0.15f), thickness = 1.dp)
-                                            Spacer(modifier = Modifier.height(10.dp))
-                                            
-                                            if (groupStories.isEmpty()) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .weight(1f),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                        Text(
-                                                            text = "No stories inside this category",
-                                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                                            color = Color.White.copy(alpha = 0.8f)
-                                                        )
-                                                        Spacer(modifier = Modifier.height(8.dp))
-                                                        Button(
-                                                            onClick = { showCreateStoryDialog = group },
-                                                            colors = ButtonDefaults.buttonColors(
-                                                                containerColor = Color.White.copy(alpha = 0.2f),
-                                                                contentColor = Color.White
-                                                            ),
-                                                            shape = RoundedCornerShape(8.dp),
-                                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                                            modifier = Modifier.height(32.dp)
-                                                        ) {
-                                                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                                                            Spacer(modifier = Modifier.width(4.dp))
-                                                            Text("Add Story", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                                        }
-                                                    }
-                                                }
-                                            } else {
-                                                // Scrollable inline story items
+
+                                            HorizontalDivider(color = Color.White.copy(alpha = 0.18f), thickness = 1.dp)
+
+                                            if (expStories.isEmpty()) {
                                                 Column(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .weight(1f)
-                                                        .verticalScroll(rememberScrollState()),
-                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                        .padding(vertical = 12.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally
                                                 ) {
-                                                    groupStories.forEachIndexed { storyIdx, story ->
-                                                        val isSelected = activeStory?.id == story.id
-                                                        Row(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .clip(RoundedCornerShape(12.dp))
-                                                                .background(
-                                                                    if (isSelected) Color.White.copy(alpha = 0.22f)
-                                                                    else Color.White.copy(alpha = 0.08f)
-                                                                )
-                                                                .clickable {
-                                                                    viewModel.selectStory(story)
-                                                                    Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
-                                                                    onNavigateToFeed()
-                                                                }
-                                                                .padding(10.dp),
-                                                            verticalAlignment = Alignment.CenterVertically
-                                                        ) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .size(26.dp)
-                                                                    .clip(RoundedCornerShape(6.dp))
-                                                                    .background(
-                                                                        if (isSelected) Color.White
-                                                                        else Color.White.copy(alpha = 0.15f)
-                                                                    ),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                Text(
-                                                                    text = "%02d".format(storyIdx + 1),
-                                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                                        fontWeight = FontWeight.Bold,
-                                                                        color = if (isSelected) Color.Black else Color.White
-                                                                    )
-                                                                )
-                                                            }
-                                                            
-                                                            Spacer(modifier = Modifier.width(10.dp))
-                                                            
-                                                            Text(
-                                                                text = story.title,
-                                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                                                color = Color.White,
-                                                                maxLines = 1,
-                                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                                                modifier = Modifier.weight(1f)
+                                                    Text(
+                                                        text = "No stories inside this category",
+                                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                        color = Color.White.copy(alpha = 0.85f)
+                                                    )
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    Button(
+                                                        onClick = { showCreateStoryDialog = expGroup },
+                                                        colors = ButtonDefaults.buttonColors(
+                                                            containerColor = Color.White.copy(alpha = 0.2f),
+                                                            contentColor = Color.White
+                                                        ),
+                                                        shape = RoundedCornerShape(10.dp)
+                                                    ) {
+                                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text("Add Story", fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
+                                            } else {
+                                                expStories.forEachIndexed { storyIdx, story ->
+                                                    val isSelected = activeStory?.id == story.id
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(
+                                                                if (isSelected) Color.White.copy(alpha = 0.22f)
+                                                                else Color.White.copy(alpha = 0.08f)
                                                             )
-                                                            
-                                                            Row(
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                            .clickable {
+                                                                viewModel.selectStory(story)
+                                                                Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
+                                                                onNavigateToFeed()
+                                                            }
+                                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(28.dp)
+                                                                .clip(RoundedCornerShape(6.dp))
+                                                                .background(
+                                                                    if (isSelected) Color.White
+                                                                    else Color.White.copy(alpha = 0.15f)
+                                                                ),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Text(
+                                                                text = "%02d".format(storyIdx + 1),
+                                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = if (isSelected) Color.Black else Color.White
+                                                                )
+                                                            )
+                                                        }
+
+                                                        Spacer(modifier = Modifier.width(10.dp))
+
+                                                        Text(
+                                                            text = story.title,
+                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                                            color = Color.White,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = if (story.lastReadIndex > 0) Icons.Default.Bookmark else Icons.Default.PlayArrow,
+                                                                contentDescription = null,
+                                                                tint = if (story.lastReadIndex > 0) Color(0xFF81C784) else Color.White,
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
+                                                            IconButton(
+                                                                onClick = { viewModel.deleteStory(story) },
+                                                                modifier = Modifier.size(32.dp)
                                                             ) {
                                                                 Icon(
-                                                                    imageVector = if (story.lastReadIndex > 0) Icons.Default.Bookmark else Icons.Default.PlayArrow,
-                                                                    contentDescription = null,
-                                                                    tint = if (story.lastReadIndex > 0) Color(0xFF81C784) else Color.White,
+                                                                    imageVector = Icons.Default.Close,
+                                                                    contentDescription = "Delete Story",
+                                                                    tint = Color.White.copy(alpha = 0.7f),
                                                                     modifier = Modifier.size(16.dp)
                                                                 )
-                                                                IconButton(
-                                                                    onClick = { viewModel.deleteStory(story) },
-                                                                    modifier = Modifier.size(24.dp)
-                                                                ) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Default.Close,
-                                                                        contentDescription = "Delete Story",
-                                                                        tint = Color.White.copy(alpha = 0.5f),
-                                                                        modifier = Modifier.size(14.dp)
-                                                                    )
-                                                                }
                                                             }
                                                         }
                                                     }
@@ -425,62 +536,206 @@ fun LibraryScreen(
                                             }
                                         }
                                     }
-                                    
-                                    // Quick footer buttons at card bottom
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            IconButton(
-                                                onClick = { showCreateStoryDialog = group },
-                                                colors = IconButtonDefaults.iconButtonColors(
-                                                    containerColor = Color.White.copy(alpha = 0.14f)
-                                                ),
-                                                modifier = Modifier.size(34.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PostAdd,
-                                                    contentDescription = "Quick Add Story Inside",
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { viewModel.deleteGroup(group) },
-                                                colors = IconButtonDefaults.iconButtonColors(
-                                                    containerColor = Color.White.copy(alpha = 0.08f)
-                                                ),
-                                                modifier = Modifier.size(34.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.DeleteOutline,
-                                                    contentDescription = "Delete Group",
-                                                    tint = Color.White.copy(alpha = 0.8f),
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        }
-                                        
-                                        // Expand indicator like the round arrow button in Iconic Brazil card!
-                                        Box(
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 4. AUTOMATIC WIKIPEDIA SPOTLIGHTS (Properly inside Column, below Collections Grid)
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Public,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "WIKIPEDIA SPOTLIGHTS",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.5.sp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Daily Bilingual Reads in ${wikiLang.uppercase()}",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { viewModel.loadAutomaticWikipediaArticles(wikiLang) },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Sync spot news",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (isAutomaticWikiLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(28.dp),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Compiling automatic daily feed...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else if (automaticWikiArticles.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No spotlight articles found for ${wikiLang.uppercase()}. Press Refresh or check internet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                    ) {
+                        val wikiColumns = when {
+                            maxWidth < 320.dp -> 1
+                            maxWidth >= 640.dp -> 3
+                            else -> 2
+                        }
+                        val wikiRows = remember(automaticWikiArticles, wikiColumns) {
+                            automaticWikiArticles.chunked(wikiColumns)
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            wikiRows.forEach { rowArticles ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    rowArticles.forEach { article ->
+                                        Card(
                                             modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(Color.White.copy(alpha = 0.25f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                                contentDescription = "Expand",
-                                                tint = Color.White,
-                                                modifier = Modifier.size(18.dp)
+                                                .weight(1f)
+                                                .height(216.dp)
+                                                .shadow(2.dp, RoundedCornerShape(20.dp))
+                                                .clip(RoundedCornerShape(20.dp))
+                                                .clickable {
+                                                    viewModel.selectAndTranslateWikipediaArticle(
+                                                        lang = wikiLang,
+                                                        targetLang = wikiTargetLang,
+                                                        title = article.title
+                                                    )
+                                                    Toast.makeText(context, "Consulting Wikipedia: ${article.title}", Toast.LENGTH_SHORT).show()
+                                                },
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                             )
+                                        ) {
+                                            Column(modifier = Modifier.fillMaxSize()) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(92.dp)
+                                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                ) {
+                                                    if (!article.imageUrl.isNullOrEmpty()) {
+                                                        AsyncImage(
+                                                            model = article.imageUrl,
+                                                            contentDescription = "Spotlight Banner",
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                                        )
+                                                    } else {
+                                                        Box(
+                                                            modifier = Modifier.fillMaxSize().background(
+                                                                androidx.compose.ui.graphics.Brush.linearGradient(
+                                                                    getCollectionGradient(article.pageId.toInt())
+                                                                )
+                                                            ),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.MenuBook,
+                                                                contentDescription = null,
+                                                                tint = Color.White.copy(alpha = 0.6f),
+                                                                modifier = Modifier.size(32.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .padding(10.dp),
+                                                    verticalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(
+                                                        text = article.title,
+                                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+
+                                                    Text(
+                                                        text = if (article.snippet.isNotBlank()) article.snippet else "Press to open live bilingual translation read...",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
                                         }
+                                    }
+
+                                    repeat(wikiColumns - rowArticles.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -522,10 +777,7 @@ fun LibraryScreen(
                                             .clip(RoundedCornerShape(16.dp))
                                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                                             .clickable {
-                                                coroutineScope.launch {
-                                                    listState.animateScrollToItem(idx)
-                                                    expandedGroupId = grp.id
-                                                }
+                                                expandedGroupId = grp.id
                                                 showCategoriesDialog = false
                                             }
                                             .padding(14.dp),
@@ -534,7 +786,11 @@ fun LibraryScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(grp.name, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                            Text("$count stories", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(
+                                                text = pluralStringResource(R.plurals.story_count, count, count),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
                                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     }
@@ -687,6 +943,16 @@ fun LibraryScreen(
                     }
                 }
             }
+        }
+
+        // 🏆 Immersive Live Wikipedia Reader view Overlay
+        val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsState()
+        activeWikiArticle?.let { article ->
+            WikipediaReaderComponent(
+                viewModel = viewModel,
+                article = article,
+                onClose = { viewModel.closeWikipediaArticle() }
+            )
         }
     }
 
@@ -1007,13 +1273,17 @@ fun DashboardStatTile(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

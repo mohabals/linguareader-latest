@@ -22,11 +22,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.viewmodel.ReaderViewModel
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +47,7 @@ fun SettingsScreen(
     val isFallback by viewModel.isFirebaseFallback.collectAsState()
 
     var showResetConfirmation by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = modifier
@@ -99,7 +104,8 @@ fun SettingsScreen(
                     var showDeleteDialog by remember { mutableStateOf(false) }
                     var deleteConfirmText by remember { mutableStateOf("") }
 
-                    val isVerified = user.isVerified || viewModel.authRepository.isEmailVerified()
+                    val isGuest = user.email.contains("guest") || user.uid == "guest_user_uid" || user.uid.startsWith("simulated_")
+                    val isVerified = !isGuest && (user.isVerified || viewModel.authRepository.isEmailVerified())
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
@@ -317,6 +323,35 @@ fun SettingsScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Immediate Cloud Sync Action Button
+                        var isSyncingNow by remember { mutableStateOf(false) }
+                        Button(
+                            onClick = {
+                                isSyncingNow = true
+                                scope.launch {
+                                    viewModel.syncCloudUserData(user.uid)
+                                    kotlinx.coroutines.delay(1200)
+                                    isSyncingNow = false
+                                    Toast.makeText(context, "Cloud sync complete! Your progress and library are up to date.", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            enabled = !isSyncingNow,
+                            modifier = Modifier.fillMaxWidth().testTag("sync_cloud_now_button"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            if (isSyncingNow) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Syncing...", fontWeight = FontWeight.Bold)
+                            } else {
+                                Icon(imageVector = Icons.Default.Sync, contentDescription = "Sync Now")
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Sync Cloud Library & Progress", fontWeight = FontWeight.Bold)
                             }
                         }
 

@@ -264,56 +264,58 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                 .padding(bottom = innerPadding.calculateBottomPadding())
                 .background(if (com.example.ui.theme.LocalAppThemeStyle.current == "glassy") Color.Transparent else MaterialTheme.colorScheme.background)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(top = 18.dp, bottom = 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (currentScreen == ReaderScreenType.FEED) {
-                    IconButton(
-                        onClick = { currentScreen = ReaderScreenType.DISCOVER },
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Go Home",
-                            tint = MaterialTheme.colorScheme.onBackground
+            if (currentScreen != ReaderScreenType.DISCOVER) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(top = 18.dp, bottom = 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (currentScreen == ReaderScreenType.FEED) {
+                        IconButton(
+                            onClick = { currentScreen = ReaderScreenType.DISCOVER },
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = "Go Home",
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                    }
+                    Column {
+                        Text(
+                            text = when (currentScreen) {
+                                ReaderScreenType.DISCOVER -> ""
+                                ReaderScreenType.LIBRARY -> "MY STORIES HOME"
+                                ReaderScreenType.FEED -> activeStory?.let { "READING: ${it.title.uppercase()}" } ?: "BILINGUAL STORY FEED"
+                                ReaderScreenType.SAVED -> "STARRED VOCABULARY REVIEWS"
+                                ReaderScreenType.SETTINGS -> "APPLICATION CONTROL PANEL"
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.8.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = when (currentScreen) {
+                                ReaderScreenType.DISCOVER -> ""
+                                ReaderScreenType.LIBRARY -> "Collections Deck"
+                                ReaderScreenType.FEED -> activeStory?.title ?: "No story selected"
+                                ReaderScreenType.SAVED -> "Saved Reads"
+                                ReaderScreenType.SETTINGS -> "System Settings"
+                            },
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                     }
-                }
-                Column {
-                    Text(
-                        text = when (currentScreen) {
-                            ReaderScreenType.DISCOVER -> "DISCOVER BILINGUAL STORIES"
-                            ReaderScreenType.LIBRARY -> "MY STORIES HOME"
-                            ReaderScreenType.FEED -> activeStory?.let { "READING: ${it.title.uppercase()}" } ?: "BILINGUAL STORY FEED"
-                            ReaderScreenType.SAVED -> "STARRED VOCABULARY REVIEWS"
-                            ReaderScreenType.SETTINGS -> "APPLICATION CONTROL PANEL"
-                        },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.8.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = when (currentScreen) {
-                            ReaderScreenType.DISCOVER -> "Cloud Library Explorer"
-                            ReaderScreenType.LIBRARY -> "Collections Deck"
-                            ReaderScreenType.FEED -> activeStory?.title ?: "No story selected"
-                            ReaderScreenType.SAVED -> "Saved Reads"
-                            ReaderScreenType.SETTINGS -> "System Settings"
-                        },
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
                 }
             }
 

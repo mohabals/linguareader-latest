@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Per-user profile, learning preferences, progress metrics, and reader settings.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "User Google account email" },
+        "displayName": { "type": "string", "description": "Display name shown in profile and greeting" },
+        "photoUrl": { "type": "string", "description": "Optional Google profile photo URL" },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether onboarding setup finished" },
+        "nativeLanguage": { "type": "string", "description": "User native language name" },
+        "targetLanguage": { "type": "string", "description": "Primary target learning language name" },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily reading goal in minutes" },
+        "dailySentencesTarget": { "type": "integer", "description": "Daily sentences read target" },
+        "difficultyLevel": { "type": "string", "description": "Beginner, Elementary, Intermediate, or Advanced" },
+        "totalXp": { "type": "integer", "description": "Accumulated experience points" },
+        "currentStreak": { "type": "integer", "description": "Current active day streak" },
+        "longestStreak": { "type": "integer", "description": "Longest historical day streak" },
+        "shields": { "type": "integer", "description": "Streak freeze shields" },
+        "themeMode": { "type": "string", "description": "Light, Dark, or System" },
+        "appThemeStyle": { "type": "string", "description": "natural or glassy" },
+        "fontSizeScale": { "type": "number", "description": "Reader font scale multiplier (0.5 to 2.5)" },
+        "showTranslationAlways": { "type": "boolean", "description": "Whether card translations start expanded" },
+        "activeStoryCloudId": { "type": "string", "description": "Optional cloud ID of active reading story" },
+        "preferredWikiSourceLang": { "type": "string", "description": "ISO code for Wikipedia source language" },
+        "preferredWikiTargetLang": { "type": "string", "description": "ISO code for Wikipedia translation language" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "onboardingCompleted",
+        "nativeLanguage",
+        "targetLanguage",
+        "dailyGoalMinutes",
+        "dailySentencesTarget",
+        "difficultyLevel",
+        "totalXp",
+        "currentStreak",
+        "longestStreak",
+        "shields",
+        "themeMode",
+        "appThemeStyle",
+        "fontSizeScale",
+        "showTranslationAlways",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserStoryGroup": {
+      "title": "UserStoryGroup",
+      "description": "User-owned folder/collection for organizing stories.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdAt", "updatedAt"]
+    },
+    "UserStory": {
+      "title": "UserStory",
+      "description": "User story entry with synchronized reading bookmark position.",
+      "type": "object",
+      "properties": {
+        "groupCloudId": { "type": "string" },
+        "title": { "type": "string" },
+        "language": { "type": "string" },
+        "lastReadIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupCloudId", "title", "lastReadIndex", "createdAt", "updatedAt"]
+    },
+    "UserSentence": {
+      "title": "UserSentence",
+      "description": "Bilingual sentence card and saved vocabulary bookmark status.",
+      "type": "object",
+      "properties": {
+        "storyCloudId": { "type": "string" },
+        "originalText": { "type": "string" },
+        "translatedText": { "type": "string" },
+        "saved": { "type": "boolean" },
+        "orderIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storyCloudId", "originalText", "translatedText", "saved", "orderIndex", "createdAt", "updatedAt"]
+    },
+    "UserActivityLog": {
+      "title": "UserActivityLog",
+      "description": "Daily activity metrics keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "sentencesRead": { "type": "integer" },
+        "cardsReviewed": { "type": "integer" },
+        "minutesSpent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "sentencesRead", "cardsReviewed", "minutesSpent", "createdAt", "updatedAt"]
+    },
+    "UserAchievement": {
+      "title": "UserAchievement",
+      "description": "Per-user achievement unlock progress.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "iconName": { "type": "string" },
+        "unlocked": { "type": "boolean" },
+        "unlockDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "iconName", "unlocked", "createdAt", "updatedAt"]
+    },
+    "CatalogStory": {
+      "title": "CatalogStory",
+      "description": "Public read-only curated bilingual story in the Discover catalog.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "language": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "coverImageUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "sentences": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "popularityScore": { "type": "integer" },
+        "readingTimeMinutes": { "type": "integer" }
+      },
+      "required": ["title", "category", "language", "difficulty"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only user profile, progress, and settings document."
+    },
+    "/users/{userId}/storyGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/UserStoryGroup" },
+      "description": "User story groups/folders."
+    },
+    "/users/{userId}/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/UserStory" },
+      "description": "User stories and reading positions."
+    },
+    "/users/{userId}/sentences/{sentenceId}": {
+      "schema": { "$ref": "#/entities/UserSentence" },
+      "description": "Bilingual sentence pairs and starred vocabulary items."
+    },
+    "/users/{userId}/activityLogs/{date}": {
+      "schema": { "$ref": "#/entities/UserActivityLog" },
+      "description": "Daily reading activity counters."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/UserAchievement" },
+      "description": "Unlocked user milestones."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/CatalogStory" },
+      "description": "Read-only public Discover story catalog."
+    }
+  }
+}

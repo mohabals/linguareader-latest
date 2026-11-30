@@ -1,77 +1,41 @@
 package com.example.api
 
-import android.content.Context
-import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 
 object GeminiClient {
-    private const val TAG = "GeminiClient"
-
     fun launchOnDeviceAnalysis(context: Context, sentenceText: String) {
         val prompt = """
-            Explain this sentence.
+            Explain this sentence for a language learner.
             Include:
-            Natural translation
-            Word breakdown
-            Grammar notes
-            Common usage
-            Alternative expressions
-            
+            1. Natural translation
+            2. Word-by-word breakdown
+            3. Grammar notes
+            4. Common usage & alternative expressions
+
             Sentence: "$sentenceText"
         """.trimIndent()
 
         try {
-            // 1. Copy the formatted prompt to the Clipboard so the user has it ready
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Gemini Russian Analysis", prompt)
+            val clip = ClipData.newPlainText("Gemini Language Analysis", prompt)
             clipboard.setPrimaryClip(clip)
 
-            // 2. Build standard Plain Text Share Intent to hand content to Gemini
-            val sendIntent = Intent().apply {
-                action = Intent.ACTION_SEND
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 putExtra(Intent.EXTRA_TEXT, prompt)
                 type = "text/plain"
             }
 
-            val packageManager = context.packageManager
-            val resolveInfos = packageManager.queryIntentActivities(sendIntent, 0)
-            var launchedDirectly = false
-
-            // Attempt to locate Gemini App or Google Assistant directly for direct launch
-            for (info in resolveInfos) {
-                val pkgName = info.activityInfo.packageName
-                if (pkgName.contains("com.google.android.apps.bard") || 
-                    pkgName.contains("com.google.android.apps.googleassistant")
-                ) {
-                    sendIntent.setPackage(pkgName)
-                    context.startActivity(sendIntent)
-                    launchedDirectly = true
-                    break
-                }
+            val chooser = Intent.createChooser(sendIntent, "Analyze Sentence with Gemini").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-
-            if (launchedDirectly) {
-                Toast.makeText(context, "Prompt copied! Opening Gemini Assistant...", Toast.LENGTH_SHORT).show()
-            } else {
-                // If not found, use a system-styled share chooser so they can select Gemini or Google
-                val chooser = Intent.createChooser(sendIntent, "Analyze Sentence with Gemini")
-                // Flags to start in new task from Compose standard LocalContext if required
-                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(chooser)
-            }
+            context.startActivity(chooser)
+            Toast.makeText(context, "Analysis prompt copied to clipboard", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            // Ultimate fallback to standard System ACTION_ASSIST overlay
-            try {
-                Toast.makeText(context, "Prompt copied! Sourcing Assistant...", Toast.LENGTH_SHORT).show()
-                val assistIntent = Intent(Intent.ACTION_ASSIST).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(assistIntent)
-            } catch (ex: Exception) {
-                Toast.makeText(context, "Please open Gemini manually and paste the copied prompt.", Toast.LENGTH_LONG).show()
-            }
+            Toast.makeText(context, "Prompt copied. Paste it into your AI assistant.", Toast.LENGTH_LONG).show()
         }
     }
 }

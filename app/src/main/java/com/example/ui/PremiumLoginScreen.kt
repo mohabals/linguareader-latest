@@ -27,6 +27,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.example.R
@@ -60,6 +64,15 @@ fun PremiumLoginScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
 
+    var resetEmailSent by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = activeMode != LoginScreenMode.SIGN_IN) {
+        activeMode = LoginScreenMode.SIGN_IN
+        resetEmailSent = false
+        errorMessage = null
+        successMessage = null
+    }
+
     // Text field states
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
@@ -75,27 +88,8 @@ fun PremiumLoginScreen(
     // Terms agreement
     var agreeToTerms by remember { mutableStateOf(false) }
 
-    // Forgot password cooldown
-    var resetCooldown by remember { mutableStateOf(0) }
-
-    // Forgot Password custom step flow states
-    var forgotStep by remember { mutableStateOf(1) } // 1 = Enter Email, 2 = Enter Verification Code, 3 = Create New Password
-    var systemSentCode by remember { mutableStateOf("") }
-    var userEnteredCode by remember { mutableStateOf("") }
-    var newPassword by remember { mutableStateOf("") }
-    var confirmNewPassword by remember { mutableStateOf("") }
-    var newPasswordVisible by remember { mutableStateOf(false) }
-    var showMockEmailNotification by remember { mutableStateOf(false) } // For local OTP display/testing
-
     // Show Terms dialog
     var showTermsDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(resetCooldown) {
-        if (resetCooldown > 0) {
-            delay(1000)
-            resetCooldown -= 1
-        }
-    }
 
     // Password strength evaluator
     val passwordStrength = remember(passwordInput) {
@@ -134,6 +128,7 @@ fun PremiumLoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .padding(24.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -379,10 +374,11 @@ fun PremiumLoginScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     OutlinedTextField(
                                         value = emailInput,
-                                        onValueChange = { emailInput = it },
+                                        onValueChange = { emailInput = it; errorMessage = null },
                                         label = { Text("Email Address") },
                                         placeholder = { Text("you@example.com") },
                                         leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth().testTag("login_email_input"),
                                         shape = RoundedCornerShape(14.dp)
@@ -390,10 +386,11 @@ fun PremiumLoginScreen(
 
                                     OutlinedTextField(
                                         value = passwordInput,
-                                        onValueChange = { passwordInput = it },
+                                        onValueChange = { passwordInput = it; errorMessage = null },
                                         label = { Text("Password") },
                                         placeholder = { Text("Enter your password") },
                                         leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                                         trailingIcon = {
                                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                                 val image = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
@@ -432,14 +429,9 @@ fun PremiumLoginScreen(
                                             modifier = Modifier
                                                 .clickable {
                                                     activeMode = LoginScreenMode.FORGOT_PASSWORD
+                                                    resetEmailSent = false
                                                     errorMessage = null
                                                     successMessage = null
-                                                    forgotStep = 1
-                                                    systemSentCode = ""
-                                                    userEnteredCode = ""
-                                                    newPassword = ""
-                                                    confirmNewPassword = ""
-                                                    showMockEmailNotification = false
                                                 }
                                                 .testTag("forgot_password_trigger")
                                         )
@@ -499,6 +491,7 @@ fun PremiumLoginScreen(
                                             onValueChange = { firstName = it },
                                             label = { Text("First Name") },
                                             placeholder = { Text("Jane") },
+                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                             singleLine = true,
                                             modifier = Modifier.weight(1f).testTag("register_first_name_input"),
                                             shape = RoundedCornerShape(14.dp)
@@ -508,6 +501,7 @@ fun PremiumLoginScreen(
                                             onValueChange = { lastName = it },
                                             label = { Text("Last Name") },
                                             placeholder = { Text("Doe") },
+                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                             singleLine = true,
                                             modifier = Modifier.weight(1f).testTag("register_last_name_input"),
                                             shape = RoundedCornerShape(14.dp)
@@ -516,10 +510,16 @@ fun PremiumLoginScreen(
 
                                     OutlinedTextField(
                                         value = emailInput,
-                                        onValueChange = { emailInput = it },
+                                        onValueChange = {
+                                            emailInput = it
+                                            if (errorMessage == "Please enter a valid format for email address." && android.util.Patterns.EMAIL_ADDRESS.matcher(it.trim()).matches()) {
+                                                errorMessage = null
+                                            }
+                                        },
                                         label = { Text("Email Address") },
                                         placeholder = { Text("jane@example.com") },
                                         leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth().testTag("register_email_input"),
                                         shape = RoundedCornerShape(14.dp)
@@ -531,6 +531,7 @@ fun PremiumLoginScreen(
                                         label = { Text("Secure Password (Min 8 chars)") },
                                         placeholder = { Text("At least 8 chars") },
                                         leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                                         trailingIcon = {
                                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                                 val image = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
@@ -554,6 +555,7 @@ fun PremiumLoginScreen(
                                         label = { Text("Confirm Password") },
                                         placeholder = { Text("Repeat password exactly") },
                                         leadingIcon = { Icon(Icons.Default.LockReset, contentDescription = null) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth().testTag("register_confirm_password_input"),
@@ -678,404 +680,149 @@ fun PremiumLoginScreen(
                                 val isEmailInputValid = remember(emailInput) {
                                     android.util.Patterns.EMAIL_ADDRESS.matcher(emailInput.trim()).matches()
                                 }
-                                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    // Simulated high-fidelity email delivery notification
-                                    if (showMockEmailNotification && systemSentCode.isNotEmpty()) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            shape = RoundedCornerShape(16.dp),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                                            modifier = Modifier.fillMaxWidth().animateContentSize()
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    if (resetEmailSent) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(64.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                                            contentAlignment = Alignment.Center
                                         ) {
-                                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Email,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    Text(
-                                                        text = "Simulated Reset Code Delivery",
-                                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                                    )
-                                                    Spacer(modifier = Modifier.weight(1f))
-                                                    IconButton(
-                                                        onClick = { showMockEmailNotification = false },
-                                                        modifier = Modifier.size(24.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Close,
-                                                            contentDescription = "Close Simulated Banner",
-                                                            modifier = Modifier.size(16.dp)
-                                                        )
-                                                    }
-                                                }
-                                                Text(
-                                                    text = "To: $emailInput",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                                                )
-                                                Text(
-                                                    text = "Subject: Verification code to reset password",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                                                )
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    Text(
-                                                        text = systemSentCode,
-                                                        style = MaterialTheme.typography.headlineMedium.copy(
-                                                            fontWeight = FontWeight.Black,
-                                                            letterSpacing = 4.sp
-                                                        ),
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
-                                                    Button(
-                                                        onClick = {
-                                                            userEnteredCode = systemSentCode
-                                                            Toast.makeText(context, "Code filled!", Toast.LENGTH_SHORT).show()
-                                                        },
-                                                        colors = ButtonDefaults.buttonColors(
-                                                            containerColor = MaterialTheme.colorScheme.primary,
-                                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                                        ),
-                                                        shape = RoundedCornerShape(8.dp),
-                                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                                                    ) {
-                                                        Text("Auto-Fill", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Render steps
-                                    when (forgotStep) {
-                                        1 -> { // ENTER EMAIL
-                                            Text(
-                                                text = "Please enter your registered email. We will send you a 6-digit verification security code.",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            Icon(
+                                                imageVector = Icons.Default.MarkEmailRead,
+                                                contentDescription = "Reset email sent",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(34.dp)
                                             )
-
-                                            OutlinedTextField(
-                                                value = emailInput,
-                                                onValueChange = { emailInput = it },
-                                                label = { Text(stringResource(R.string.forgot_email_label)) },
-                                                placeholder = { Text(stringResource(R.string.forgot_email_placeholder)) },
-                                                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-                                                singleLine = true,
-                                                isError = emailInput.isNotEmpty() && !isEmailInputValid,
-                                                supportingText = {
-                                                    if (emailInput.isNotEmpty() && !isEmailInputValid) {
-                                                        Text(
-                                                            text = stringResource(R.string.forgot_invalid_email_error),
-                                                            color = MaterialTheme.colorScheme.error,
-                                                            style = MaterialTheme.typography.bodySmall
-                                                        )
-                                                    }
-                                                },
-                                                modifier = Modifier.fillMaxWidth().testTag("forgot_email_input"),
-                                                shape = RoundedCornerShape(14.dp)
-                                            )
-
-                                            Button(
-                                                onClick = {
-                                                    val normEmail = emailInput.trim().lowercase()
-                                                    if (normEmail.isEmpty()) {
-                                                        errorMessage = context.getString(R.string.forgot_empty_email_error)
-                                                        return@Button
-                                                    }
-                                                    if (!android.util.Patterns.EMAIL_ADDRESS.matcher(normEmail).matches()) {
-                                                        errorMessage = context.getString(R.string.forgot_invalid_email_error)
-                                                        return@Button
-                                                    }
-
-                                                    // Network check
-                                                    val connManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
-                                                    val activeNetwork = connManager?.activeNetworkInfo
-                                                    val isConnected = activeNetwork != null && activeNetwork.isConnectedOrConnecting
-                                                    if (!isConnected) {
-                                                        errorMessage = context.getString(R.string.forgot_no_network_error)
-                                                        return@Button
-                                                    }
-
-                                                    isLoading = true
-                                                    errorMessage = null
-                                                    successMessage = null
-
-                                                    viewModel.generateAndStoreResetCode(normEmail) { result ->
-                                                        isLoading = false
-                                                        if (result.isSuccess) {
-                                                            val otp = result.getOrNull() ?: ""
-                                                            systemSentCode = otp
-                                                            forgotStep = 2
-                                                            resetCooldown = 60
-                                                            showMockEmailNotification = true
-                                                            successMessage = context.getString(R.string.forgot_success_message, normEmail)
-                                                        } else {
-                                                            val rawMsg = result.exceptionOrNull()?.localizedMessage ?: "Failed to generate code."
-                                                            errorMessage = cleanFirebaseAuthError(rawMsg)
-                                                        }
-                                                    }
-                                                },
-                                                modifier = Modifier.fillMaxWidth().height(52.dp).testTag("forgot_reset_button"),
-                                                shape = RoundedCornerShape(14.dp),
-                                                enabled = resetCooldown == 0 && isEmailInputValid
-                                            ) {
-                                                Icon(Icons.Default.Send, contentDescription = null)
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text(
-                                                    text = if (resetCooldown > 0) {
-                                                        stringResource(R.string.forgot_resend_cooldown, resetCooldown)
-                                                    } else {
-                                                        stringResource(R.string.forgot_send_reset_button)
-                                                    },
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
                                         }
 
-                                        2 -> { // ENTER CODE
-                                            Text(
-                                                text = stringResource(R.string.forgot_code_sent_success, emailInput),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                        Text(
+                                            text = stringResource(R.string.forgot_reset_email_sent_title),
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textAlign = TextAlign.Center
+                                        )
 
-                                            OutlinedTextField(
-                                                value = userEnteredCode,
-                                                onValueChange = {
-                                                    // Only allow numbers, max length 6
-                                                    if (it.length <= 6 && it.all { char -> char.isDigit() }) {
-                                                        userEnteredCode = it
-                                                    }
-                                                },
-                                                label = { Text("6-Digit Code") },
-                                                placeholder = { Text("Enter Code") },
-                                                leadingIcon = { Icon(Icons.Default.LockReset, contentDescription = null) },
-                                                singleLine = true,
-                                                modifier = Modifier.fillMaxWidth().testTag("forgot_code_input"),
-                                                shape = RoundedCornerShape(14.dp)
-                                            )
+                                        Text(
+                                            text = stringResource(R.string.forgot_reset_email_sent_desc, emailInput.trim()),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
 
-                                            Button(
-                                                onClick = {
-                                                    isLoading = true
-                                                    errorMessage = null
-                                                    successMessage = null
-                                                    viewModel.verifyResetCode(emailInput.trim().lowercase(), userEnteredCode) { result ->
-                                                        isLoading = false
-                                                        if (result.isSuccess) {
-                                                            errorMessage = null
-                                                            successMessage = null
-                                                            forgotStep = 3
-                                                        } else {
-                                                            val exception = result.exceptionOrNull()
-                                                            val message = exception?.message ?: ""
-                                                            if (message == "LOCKOUT_ERROR") {
-                                                                errorMessage = context.getString(R.string.forgot_lockout_error)
-                                                            } else if (message.startsWith("ATTEMPTS_REMAINING:")) {
-                                                                val remaining = message.substringAfter("ATTEMPTS_REMAINING:").toIntOrNull() ?: 0
-                                                                errorMessage = context.getString(R.string.forgot_attempts_remaining, remaining)
-                                                            } else {
-                                                                errorMessage = exception?.localizedMessage ?: context.getString(R.string.forgot_invalid_code_error)
-                                                            }
-                                                        }
-                                                    }
-                                                },
-                                                modifier = Modifier.fillMaxWidth().height(52.dp).testTag("forgot_verify_code_button"),
-                                                shape = RoundedCornerShape(14.dp),
-                                                enabled = userEnteredCode.length == 6
-                                            ) {
-                                                Icon(Icons.Default.CheckCircle, contentDescription = null)
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text("Verify Verification Code", fontWeight = FontWeight.Bold)
-                                            }
+                                        Spacer(modifier = Modifier.height(4.dp))
 
-                                            // Resend option inside step 2
-                                            TextButton(
-                                                onClick = {
-                                                    isLoading = true
-                                                    errorMessage = null
-                                                    successMessage = null
-                                                    viewModel.generateAndStoreResetCode(emailInput.trim().lowercase()) { result ->
-                                                        isLoading = false
-                                                        if (result.isSuccess) {
-                                                            val otp = result.getOrNull() ?: ""
-                                                            systemSentCode = otp
-                                                            resetCooldown = 60
-                                                            showMockEmailNotification = true
-                                                            successMessage = "New security verification code sent successfully."
-                                                            Toast.makeText(context, "New code generated!", Toast.LENGTH_SHORT).show()
-                                                        } else {
-                                                            errorMessage = result.exceptionOrNull()?.localizedMessage ?: "Failed to generate new code."
-                                                        }
-                                                    }
-                                                },
-                                                enabled = resetCooldown == 0,
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Text(
-                                                    text = if (resetCooldown > 0) {
-                                                        stringResource(R.string.forgot_resend_cooldown, resetCooldown)
-                                                    } else {
-                                                        "Re-send Code"
-                                                    },
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                        }
-
-                                        3 -> { // CREATE NEW PASSWORD
-                                            Text(
-                                                text = "Create a secure new password for your account.",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-
-                                            OutlinedTextField(
-                                                value = newPassword,
-                                                onValueChange = { newPassword = it },
-                                                label = { Text(stringResource(R.string.forgot_new_password_label)) },
-                                                visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                                                trailingIcon = {
-                                                    IconButton(onClick = { newPasswordVisible = !newPasswordVisible }) {
-                                                        Icon(
-                                                            imageVector = if (newPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                                            contentDescription = "Toggle visibility"
-                                                        )
-                                                    }
-                                                },
-                                                singleLine = true,
-                                                modifier = Modifier.fillMaxWidth().testTag("forgot_new_password_input"),
-                                                shape = RoundedCornerShape(14.dp)
-                                            )
-
-                                            OutlinedTextField(
-                                                value = confirmNewPassword,
-                                                onValueChange = { confirmNewPassword = it },
-                                                label = { Text(stringResource(R.string.forgot_confirm_password_label)) },
-                                                visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                                                singleLine = true,
-                                                modifier = Modifier.fillMaxWidth().testTag("forgot_confirm_password_input"),
-                                                shape = RoundedCornerShape(14.dp)
-                                            )
-
-                                            Button(
-                                                onClick = {
-                                                    if (newPassword.length < 6) {
-                                                        errorMessage = context.getString(R.string.forgot_password_short_error)
-                                                        return@Button
-                                                    }
-                                                    if (newPassword != confirmNewPassword) {
-                                                        errorMessage = context.getString(R.string.forgot_password_mismatch_error)
-                                                        return@Button
-                                                    }
-
-                                                    isLoading = true
-                                                    errorMessage = null
-                                                    successMessage = null
-
-                                                    viewModel.resetPasswordWithCode(emailInput.trim().lowercase(), newPassword) { result ->
-                                                        isLoading = false
-                                                        if (result.isSuccess) {
-                                                            forgotStep = 4
-                                                            successMessage = null
-                                                        } else {
-                                                            errorMessage = result.exceptionOrNull()?.localizedMessage ?: "Failed to reset password."
-                                                        }
-                                                    }
-                                                },
-                                                modifier = Modifier.fillMaxWidth().height(52.dp).testTag("forgot_save_password_button"),
-                                                shape = RoundedCornerShape(14.dp),
-                                                enabled = newPassword.isNotEmpty() && confirmNewPassword.isNotEmpty()
-                                            ) {
-                                                Icon(Icons.Default.Save, contentDescription = null)
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text("Update Password", fontWeight = FontWeight.Bold)
-                                            }
-                                        }
-
-                                        4 -> { // SUCCESS VIEW
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(14.dp),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(64.dp)
-                                                        .clip(CircleShape)
-                                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Check,
-                                                        contentDescription = "Success",
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(36.dp)
-                                                    )
-                                                }
-
-                                                Text(
-                                                    text = "Password Reset Completed!",
-                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    textAlign = TextAlign.Center
-                                                )
-
-                                                Text(
-                                                    text = stringResource(R.string.forgot_reset_success_desc),
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    textAlign = TextAlign.Center
-                                                )
-
-                                                Button(
-                                                    onClick = {
-                                                        activeMode = LoginScreenMode.SIGN_IN
-                                                        forgotStep = 1
-                                                        systemSentCode = ""
-                                                        userEnteredCode = ""
-                                                        newPassword = ""
-                                                        confirmNewPassword = ""
-                                                        errorMessage = null
-                                                        successMessage = null
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("forgot_final_login_button"),
-                                                    shape = RoundedCornerShape(14.dp)
-                                                ) {
-                                                    Icon(Icons.Default.Login, contentDescription = null)
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    Text("Login Now", fontWeight = FontWeight.Bold)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Main return to login trigger
-                                    if (forgotStep < 4) {
-                                        TextButton(
+                                        Button(
                                             onClick = {
                                                 activeMode = LoginScreenMode.SIGN_IN
-                                                forgotStep = 1
-                                                systemSentCode = ""
-                                                userEnteredCode = ""
-                                                newPassword = ""
-                                                confirmNewPassword = ""
+                                                resetEmailSent = false
                                                 errorMessage = null
                                                 successMessage = null
                                             },
-                                            modifier = Modifier.fillMaxWidth().testTag("forgot_back_button")
+                                            modifier = Modifier.fillMaxWidth().height(52.dp).testTag("forgot_final_login_button"),
+                                            shape = RoundedCornerShape(14.dp)
+                                        ) {
+                                            Icon(Icons.Default.Login, contentDescription = null)
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(stringResource(R.string.forgot_back_button), fontWeight = FontWeight.Bold)
+                                        }
+                                    } else {
+                                        Text(
+                                            text = "Enter your registered email address and we will send you a password reset link.",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
+
+                                        OutlinedTextField(
+                                            value = emailInput,
+                                            onValueChange = {
+                                                emailInput = it
+                                                if (errorMessage != null) {
+                                                    errorMessage = null
+                                                }
+                                            },
+                                            label = { Text(stringResource(R.string.forgot_email_label)) },
+                                            placeholder = { Text(stringResource(R.string.forgot_email_placeholder)) },
+                                            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                                            singleLine = true,
+                                            isError = emailInput.isNotEmpty() && !isEmailInputValid,
+                                            supportingText = {
+                                                if (emailInput.isNotEmpty() && !isEmailInputValid) {
+                                                    Text(
+                                                        text = stringResource(R.string.forgot_invalid_email_error),
+                                                        color = MaterialTheme.colorScheme.error,
+                                                        style = MaterialTheme.typography.bodySmall
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth().testTag("forgot_email_input"),
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+
+                                        Button(
+                                            onClick = {
+                                                val normEmail = emailInput.trim().lowercase()
+                                                if (normEmail.isEmpty()) {
+                                                    errorMessage = context.getString(R.string.forgot_empty_email_error)
+                                                    return@Button
+                                                }
+                                                if (!android.util.Patterns.EMAIL_ADDRESS.matcher(normEmail).matches()) {
+                                                    errorMessage = context.getString(R.string.forgot_invalid_email_error)
+                                                    return@Button
+                                                }
+
+                                                val connManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                                                val activeNet = connManager?.activeNetwork
+                                                val caps = activeNet?.let { connManager.getNetworkCapabilities(it) }
+                                                val isConnected = caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+                                                if (!isConnected) {
+                                                    errorMessage = context.getString(R.string.forgot_no_network_error)
+                                                    return@Button
+                                                }
+
+                                                isLoading = true
+                                                errorMessage = null
+                                                successMessage = null
+
+                                                viewModel.sendPasswordResetEmail(normEmail) { result ->
+                                                    isLoading = false
+                                                    if (result.isSuccess) {
+                                                        resetEmailSent = true
+                                                        errorMessage = null
+                                                        successMessage = null
+                                                    } else {
+                                                        val rawMsg = result.exceptionOrNull()?.localizedMessage ?: "Failed to send reset email."
+                                                        errorMessage = cleanFirebaseAuthError(rawMsg)
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth().height(52.dp).testTag("forgot_reset_button"),
+                                            shape = RoundedCornerShape(14.dp),
+                                            enabled = isEmailInputValid && !isLoading
+                                        ) {
+                                            Icon(Icons.Default.Send, contentDescription = null)
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = stringResource(R.string.forgot_send_reset_button),
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+
+                                        TextButton(
+                                            onClick = {
+                                                activeMode = LoginScreenMode.SIGN_IN
+                                                resetEmailSent = false
+                                                errorMessage = null
+                                                successMessage = null
+                                            },
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("forgot_back_button")
                                         ) {
                                             Icon(Icons.Default.ArrowBack, contentDescription = null)
                                             Spacer(modifier = Modifier.width(6.dp))

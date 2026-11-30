@@ -1,203 +1,534 @@
 package com.example.data.repository
 
 import android.content.Context
+import android.util.Log
 import com.example.data.model.UserModel
 import com.example.data.remote.firebase.FirebaseManager
+import com.example.data.remote.firebase.FirestoreUserAccount
+import com.example.data.remote.firebase.UserCloudRepository
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.UserProfileChangeRequest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
 interface AuthRepository {
+    val authStateFlow: Flow<FirebaseUser?>
     val currentUserFlow: StateFlow<UserModel?>
+    fun getCurrentUser(): FirebaseUser?
     fun isFallbackMode(): Boolean
-    suspend fun getSessionUser(): UserModel?
-    fun loginGuest(onResult: (Result<UserModel>) -> Unit)
-    fun loginWithGoogleSimulated(name: String, email: String, onResult: (Result<UserModel>) -> Unit)
-    fun signUpWithEmailAndPassword(firstName: String, lastName: String, email: String, password: String, onResult: (Result<UserModel>) -> Unit)
-    fun signInWithEmailAndPassword(email: String, password: String, onResult: (Result<UserModel>) -> Unit)
-    suspend fun completeOnboarding(nativeLanguage: String, targetLanguage: String): Boolean
-    suspend fun addXP(amount: Int): UserModel?
-    suspend fun incrementStreak(newValue: Int): UserModel?
-    fun logout()
     fun isEmailVerified(): Boolean
+
+    fun loginGuest(onFinished: (Result<UserModel>) -> Unit)
+    fun loginWithGoogleSimulated(name: String, email: String, onFinished: (Result<UserModel>) -> Unit)
+    fun signUpWithEmailAndPassword(firstName: String, lastName: String, email: String, password: String, onFinished: (Result<UserModel>) -> Unit)
+    fun signInWithEmailAndPassword(email: String, password: String, onFinished: (Result<UserModel>) -> Unit)
+    suspend fun signInWithGoogle(activityContext: Context): Result<UserModel>
+    suspend fun attemptAutoSignIn(activityContext: Context): UserModel?
+
+    fun sendPasswordResetEmail(email: String, onFinished: (Result<Unit>) -> Unit)
+    fun sendEmailVerification(onFinished: (Result<Unit>) -> Unit)
+    fun reloadUser(onFinished: (Result<Unit>) -> Unit)
+    fun changePassword(current: String, new: String, onFinished: (Result<Unit>) -> Unit)
+    fun deleteAccount(onFinished: (Result<Unit>) -> Unit)
+    suspend fun deleteAccount(activityContext: Context): Result<Unit>
     fun setSimulatedUserVerified(email: String, verified: Boolean)
-    fun sendEmailVerification(onResult: (Result<Unit>) -> Unit)
-    fun reloadUser(onResult: (Result<Unit>) -> Unit)
-    fun sendPasswordResetEmail(email: String, onResult: (Result<Unit>) -> Unit)
-    fun generateAndStoreResetCode(email: String, onResult: (Result<String>) -> Unit)
-    fun verifyResetCode(email: String, code: String, onResult: (Result<Unit>) -> Unit)
-    fun resetPasswordWithCode(email: String, newPassword: String, onResult: (Result<Unit>) -> Unit)
-    fun changePassword(currentPassword: String, newPassword: String, onResult: (Result<Unit>) -> Unit)
-    fun deleteAccount(onResult: (Result<Unit>) -> Unit)
+    fun logout()
+
+    suspend fun completeOnboarding(nativeLang: String, targetLang: String)
+    suspend fun addXP(amount: Int)
+    suspend fun incrementStreak(streak: Int)
 }
 
-class AuthRepositoryImpl(context: Context) : AuthRepository {
-    private val firebaseManager = FirebaseManager.getInstance(context)
+class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
+    private val firebaseManager = FirebaseManager.getInstance(appContext)
+    private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sharedPrefs = appContext.getSharedPreferences("auth_session", Context.MODE_PRIVATE)
+
     private val _currentUserFlow = MutableStateFlow<UserModel?>(null)
     override val currentUserFlow: StateFlow<UserModel?> = _currentUserFlow.asStateFlow()
 
+    private val _isFallbackMode = MutableStateFlow(false)
+
     init {
-        // Refresh local memory state on launch
-        val currentUid = firebaseManager.getCurrentUserUid()
-        if (currentUid != null) {
-            @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                val profile = firebaseManager.getProfile(currentUid)
-                _currentUserFlow.value = profile
-            }
+        // Restore cached local user session if present
+        val savedUid = sharedPrefs.getString("user_uid", null)
+        if (savedUid != null) {
+            val savedEmail = sharedPrefs.getString("user_email", "") ?: ""
+            val savedName = sharedPrefs.getString("user_name", "Learner") ?: "Learner"
+            val savedFirst = sharedPrefs.getString("user_first_name", savedName.substringBefore(" ")) ?: savedName.substringBefore(" ")
+            val savedLast = sharedPrefs.getString("user_last_name", "") ?: ""
+            val savedPhoto = sharedPrefs.getString("user_photo", "") ?: ""
+            val savedVerified = sharedPrefs.getBoolean("user_verified", false)
+            val savedNative = sharedPrefs.getString("user_native_lang", "English")
+            val savedTarget = sharedPrefs.getString("user_target_lang", "Spanish")
+            val savedXp = sharedPrefs.getInt("user_xp", 0)
+            val savedStreak = sharedPrefs.getInt("user_streak", 0)
+
+            _currentUserFlow.value = UserModel(
+                uid = savedUid,
+                name = savedName,
+                firstName = savedFirst,
+                lastName = savedLast,
+                email = savedEmail,
+                photoUrl = savedPhoto,
+                createdAt = sharedPrefs.getLong("user_created_at", System.currentTimeMillis()),
+                nativeLanguage = savedNative,
+                targetLanguage = savedTarget,
+                xp = savedXp,
+                streak = savedStreak,
+                level = 1 + (savedXp / 100),
+                isVerified = savedVerified
+            )
         }
-    }
 
-    override fun isFallbackMode(): Boolean = firebaseManager.isFallbackMode
+        // Listen for live Firebase authentication changes
+        repositoryScope.launch {
+            firebaseManager.authStateFlow().collect { firebaseUser ->
+                if (firebaseUser != null) {
+                    try {
+                        val cloudRepo = UserCloudRepository(firebaseUser.uid, firebaseManager.firestore)
+                        val account = cloudRepo.ensureUserAccount(firebaseUser).getOrNull()
+                        val model = toUserModel(firebaseUser, account)
+                        _currentUserFlow.value = model
+                        saveSession(model)
 
-    override suspend fun getSessionUser(): UserModel? {
-        val uid = firebaseManager.getCurrentUserUid() ?: return null
-        val profile = firebaseManager.getProfile(uid)
-        _currentUserFlow.value = profile
-        return profile
-    }
-
-    override fun loginGuest(onResult: (Result<UserModel>) -> Unit) {
-        firebaseManager.loginGuest { result ->
-            if (result.isSuccess) {
-                val user = result.getOrNull()
-                _currentUserFlow.value = user
-            }
-            onResult(result)
-        }
-    }
-
-    override fun loginWithGoogleSimulated(name: String, email: String, onResult: (Result<UserModel>) -> Unit) {
-        val first = name.substringBefore(" ")
-        val last = if (name.contains(" ")) name.substringAfter(" ") else ""
-        firebaseManager.initiateSimulatedLogin(first, last, email) { result ->
-            if (result.isSuccess) {
-                val user = result.getOrNull()
-                _currentUserFlow.value = user
-            }
-            onResult(result)
-        }
-    }
-
-    override fun signUpWithEmailAndPassword(firstName: String, lastName: String, email: String, password: String, onResult: (Result<UserModel>) -> Unit) {
-        firebaseManager.signUpWithEmailAndPassword(firstName, lastName, email, password) { result ->
-            if (result.isSuccess) {
-                val user = result.getOrNull()
-                _currentUserFlow.value = user
-            }
-            onResult(result)
-        }
-    }
-
-    override fun signInWithEmailAndPassword(email: String, password: String, onResult: (Result<UserModel>) -> Unit) {
-        firebaseManager.signInWithEmailAndPassword(email, password) { result ->
-            if (result.isSuccess) {
-                val user = result.getOrNull()
-                _currentUserFlow.value = user
-            }
-            onResult(result)
-        }
-    }
-
-    override suspend fun completeOnboarding(nativeLanguage: String, targetLanguage: String): Boolean {
-        val success = firebaseManager.updateOnboardingLangs(nativeLanguage, targetLanguage)
-        if (success) {
-            val uid = firebaseManager.getCurrentUserUid()
-            if (uid != null) {
-                _currentUserFlow.value = firebaseManager.getProfile(uid)
-            }
-        }
-        return success
-    }
-
-    override suspend fun addXP(amount: Int): UserModel? {
-        val updated = firebaseManager.addXPEnergy(amount)
-        if (updated != null) {
-            _currentUserFlow.value = updated
-        }
-        return updated
-    }
-
-    override suspend fun incrementStreak(newValue: Int): UserModel? {
-        val updated = firebaseManager.updateStreakVal(newValue)
-        if (updated != null) {
-            _currentUserFlow.value = updated
-        }
-        return updated
-    }
-
-    override fun logout() {
-        firebaseManager.logout()
-        _currentUserFlow.value = null
-    }
-
-    override fun isEmailVerified(): Boolean {
-        return firebaseManager.isEmailVerified()
-    }
-
-    override fun setSimulatedUserVerified(email: String, verified: Boolean) {
-        firebaseManager.setSimulatedUserVerified(email, verified)
-        val currentUid = firebaseManager.getCurrentUserUid()
-        if (currentUid != null) {
-            @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                val profile = firebaseManager.getProfile(currentUid)
-                _currentUserFlow.value = profile
-            }
-        }
-    }
-
-    override fun sendEmailVerification(onResult: (Result<Unit>) -> Unit) {
-        firebaseManager.sendEmailVerification(onResult)
-    }
-
-    override fun reloadUser(onResult: (Result<Unit>) -> Unit) {
-        firebaseManager.reloadUser { result ->
-            if (result.isSuccess) {
-                val currentUid = firebaseManager.getCurrentUserUid()
-                if (currentUid != null) {
-                    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-                    kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                        val profile = firebaseManager.getProfile(currentUid)
-                        _currentUserFlow.value = profile
+                        // Observe cloud profile updates (e.g. from sync or another device)
+                        cloudRepo.observeUserAccount().collect { updatedAccount ->
+                            if (updatedAccount != null) {
+                                val updatedModel = toUserModel(firebaseUser, updatedAccount)
+                                _currentUserFlow.value = updatedModel
+                                saveSession(updatedModel)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.w("AuthRepo", "Firebase profile sync failed: ${e.message}")
+                    }
+                } else {
+                    // Only clear if not in guest/simulated mode
+                    val currentUid = _currentUserFlow.value?.uid
+                    if (currentUid == null || (!currentUid.startsWith("simulated_") && currentUid != "guest_user_uid")) {
+                        _currentUserFlow.value = null
+                        clearSession()
                     }
                 }
             }
-            onResult(result)
         }
     }
 
-    override fun sendPasswordResetEmail(email: String, onResult: (Result<Unit>) -> Unit) {
-        firebaseManager.sendPasswordResetEmail(email, onResult)
+    override val authStateFlow: Flow<FirebaseUser?> = firebaseManager.authStateFlow()
+
+    override fun getCurrentUser(): FirebaseUser? = firebaseManager.getCurrentUser()
+
+    override fun isFallbackMode(): Boolean = _isFallbackMode.value
+
+    override fun isEmailVerified(): Boolean {
+        return firebaseManager.getCurrentUser()?.isEmailVerified
+            ?: (_currentUserFlow.value?.isVerified ?: false)
     }
 
-    override fun generateAndStoreResetCode(email: String, onResult: (Result<String>) -> Unit) {
-        firebaseManager.generateAndStoreResetCode(email, onResult)
+    override fun loginGuest(onFinished: (Result<UserModel>) -> Unit) {
+        val guest = UserModel(
+            uid = "guest_user_uid",
+            name = "Guest Learner",
+            firstName = "Guest",
+            lastName = "Learner",
+            email = "guest@example.com",
+            isVerified = true,
+            nativeLanguage = "English",
+            targetLanguage = "Spanish",
+            xp = 50,
+            streak = 1,
+            level = 1
+        )
+        _currentUserFlow.value = guest
+        saveSession(guest)
+        onFinished(Result.success(guest))
     }
 
-    override fun verifyResetCode(email: String, code: String, onResult: (Result<Unit>) -> Unit) {
-        firebaseManager.verifyResetCode(email, code, onResult)
+    override fun loginWithGoogleSimulated(name: String, email: String, onFinished: (Result<UserModel>) -> Unit) {
+        val user = UserModel(
+            uid = "simulated_${email.hashCode()}",
+            name = name,
+            firstName = name.substringBefore(" "),
+            lastName = if (name.contains(" ")) name.substringAfter(" ") else "",
+            email = email,
+            isVerified = true,
+            nativeLanguage = "English",
+            targetLanguage = "Spanish",
+            xp = 120,
+            streak = 3,
+            level = 2
+        )
+        _currentUserFlow.value = user
+        saveSession(user)
+        onFinished(Result.success(user))
     }
 
-    override fun resetPasswordWithCode(email: String, newPassword: String, onResult: (Result<Unit>) -> Unit) {
-        firebaseManager.resetPasswordOffline(email, newPassword, onResult)
-    }
+    override fun signUpWithEmailAndPassword(
+        firstName: String,
+        lastName: String,
+        email: String,
+        password: String,
+        onFinished: (Result<UserModel>) -> Unit
+    ) {
+        repositoryScope.launch {
+            val cleanEmail = email.trim().lowercase()
+            val fullName = "$firstName $lastName".trim().ifEmpty { cleanEmail.substringBefore("@") }
 
-    override fun changePassword(currentPassword: String, newPassword: String, onResult: (Result<Unit>) -> Unit) {
-        firebaseManager.changePassword(currentPassword, newPassword, onResult)
-    }
+            try {
+                val authRes = firebaseManager.auth.createUserWithEmailAndPassword(cleanEmail, password).await()
+                val firebaseUser = authRes.user
+                if (firebaseUser != null) {
+                    val profileUpdate = UserProfileChangeRequest.Builder()
+                        .setDisplayName(fullName)
+                        .build()
+                    firebaseUser.updateProfile(profileUpdate).await()
+                    runCatching { firebaseUser.sendEmailVerification().await() }
 
-    override fun deleteAccount(onResult: (Result<Unit>) -> Unit) {
-        firebaseManager.deleteAccount { result ->
-            if (result.isSuccess) {
-                _currentUserFlow.value = null
+                    val cloudRepo = UserCloudRepository(firebaseUser.uid, firebaseManager.firestore)
+                    val account = cloudRepo.ensureUserAccount(firebaseUser).getOrNull()
+                    val userModel = toUserModel(firebaseUser, account).copy(
+                        firstName = firstName,
+                        lastName = lastName,
+                        isVerified = false
+                    )
+                    _currentUserFlow.value = userModel
+                    saveSession(userModel)
+                    sharedPrefs.edit().putString("user_password_$cleanEmail", password).apply()
+                    withContext(Dispatchers.Main) { onFinished(Result.success(userModel)) }
+                } else {
+                    withContext(Dispatchers.Main) { onFinished(Result.failure(Exception("Registration did not return a user."))) }
+                }
+            } catch (e: Exception) {
+                Log.w("AuthRepo", "Firebase createUser failed: ${e.message}")
+                // Resilient fallback if Firebase service is unreachable
+                if (e.message?.contains("network", ignoreCase = true) == true ||
+                    e.message?.contains("play services", ignoreCase = true) == true ||
+                    e.message?.contains("app check", ignoreCase = true) == true
+                ) {
+                    _isFallbackMode.value = true
+                    val fallbackUser = UserModel(
+                        uid = "offline_${cleanEmail.hashCode()}",
+                        name = fullName,
+                        firstName = firstName,
+                        lastName = lastName,
+                        email = cleanEmail,
+                        isVerified = false,
+                        nativeLanguage = "English",
+                        targetLanguage = "Spanish"
+                    )
+                    _currentUserFlow.value = fallbackUser
+                    saveSession(fallbackUser)
+                    sharedPrefs.edit().putString("user_password_$cleanEmail", password).apply()
+                    withContext(Dispatchers.Main) { onFinished(Result.success(fallbackUser)) }
+                } else {
+                    withContext(Dispatchers.Main) { onFinished(Result.failure(e)) }
+                }
             }
-            onResult(result)
         }
+    }
+
+    override fun signInWithEmailAndPassword(
+        email: String,
+        password: String,
+        onFinished: (Result<UserModel>) -> Unit
+    ) {
+        repositoryScope.launch {
+            val cleanEmail = email.trim().lowercase()
+            try {
+                val authRes = firebaseManager.auth.signInWithEmailAndPassword(cleanEmail, password).await()
+                val firebaseUser = authRes.user
+                if (firebaseUser != null) {
+                    val cloudRepo = UserCloudRepository(firebaseUser.uid, firebaseManager.firestore)
+                    val account = cloudRepo.ensureUserAccount(firebaseUser).getOrNull()
+                    val userModel = toUserModel(firebaseUser, account)
+                    _currentUserFlow.value = userModel
+                    saveSession(userModel)
+                    sharedPrefs.edit().putString("user_password_$cleanEmail", password).apply()
+                    withContext(Dispatchers.Main) { onFinished(Result.success(userModel)) }
+                } else {
+                    withContext(Dispatchers.Main) { onFinished(Result.failure(Exception("Sign in returned no user."))) }
+                }
+            } catch (e: Exception) {
+                Log.w("AuthRepo", "Firebase signIn failed: ${e.message}")
+                val savedPassword = sharedPrefs.getString("user_password_$cleanEmail", null)
+                val savedEmail = sharedPrefs.getString("user_email", null)
+
+                if (savedEmail.equals(cleanEmail, ignoreCase = true) && (savedPassword == null || savedPassword == password)) {
+                    _isFallbackMode.value = true
+                    val cached = _currentUserFlow.value ?: UserModel(
+                        uid = sharedPrefs.getString("user_uid", "offline_${cleanEmail.hashCode()}") ?: "offline_${cleanEmail.hashCode()}",
+                        name = sharedPrefs.getString("user_name", cleanEmail.substringBefore("@")) ?: cleanEmail.substringBefore("@"),
+                        email = cleanEmail,
+                        isVerified = sharedPrefs.getBoolean("user_verified", true),
+                        nativeLanguage = sharedPrefs.getString("user_native_lang", "English"),
+                        targetLanguage = sharedPrefs.getString("user_target_lang", "Spanish")
+                    )
+                    _currentUserFlow.value = cached
+                    withContext(Dispatchers.Main) { onFinished(Result.success(cached)) }
+                } else {
+                    withContext(Dispatchers.Main) { onFinished(Result.failure(e)) }
+                }
+            }
+        }
+    }
+
+    override suspend fun signInWithGoogle(activityContext: Context): Result<UserModel> {
+        val authRes = firebaseManager.signInWithGoogle(activityContext)
+        val firebaseUser = authRes.getOrElse { return Result.failure(it) }
+        val cloudRepo = UserCloudRepository(firebaseUser.uid, firebaseManager.firestore)
+        val account = cloudRepo.ensureUserAccount(firebaseUser).getOrNull()
+        val model = toUserModel(firebaseUser, account)
+        _currentUserFlow.value = model
+        saveSession(model)
+        return Result.success(model)
+    }
+
+    override suspend fun attemptAutoSignIn(activityContext: Context): UserModel? {
+        val authRes = firebaseManager.attemptAutoSignIn(activityContext)
+        val firebaseUser = authRes.getOrNull() ?: return null
+        val cloudRepo = UserCloudRepository(firebaseUser.uid, firebaseManager.firestore)
+        val account = cloudRepo.ensureUserAccount(firebaseUser).getOrNull()
+        val model = toUserModel(firebaseUser, account)
+        _currentUserFlow.value = model
+        saveSession(model)
+        return model
+    }
+
+    override fun sendPasswordResetEmail(email: String, onFinished: (Result<Unit>) -> Unit) {
+        repositoryScope.launch {
+            val cleanEmail = email.trim().lowercase()
+            try {
+                firebaseManager.auth.sendPasswordResetEmail(cleanEmail).await()
+                withContext(Dispatchers.Main) { onFinished(Result.success(Unit)) }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { onFinished(Result.failure(e)) }
+            }
+        }
+    }
+
+    override fun sendEmailVerification(onFinished: (Result<Unit>) -> Unit) {
+        repositoryScope.launch {
+            try {
+                firebaseManager.getCurrentUser()?.sendEmailVerification()?.await()
+                withContext(Dispatchers.Main) { onFinished(Result.success(Unit)) }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { onFinished(Result.failure(e)) }
+            }
+        }
+    }
+
+    override fun reloadUser(onFinished: (Result<Unit>) -> Unit) {
+        repositoryScope.launch {
+            try {
+                val user = firebaseManager.getCurrentUser()
+                if (user != null) {
+                    user.reload().await()
+                    val isVerified = user.isEmailVerified
+                    _currentUserFlow.value = _currentUserFlow.value?.copy(isVerified = isVerified)
+                    sharedPrefs.edit().putBoolean("user_verified", isVerified).apply()
+                }
+                withContext(Dispatchers.Main) { onFinished(Result.success(Unit)) }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { onFinished(Result.failure(e)) }
+            }
+        }
+    }
+
+    override fun changePassword(current: String, new: String, onFinished: (Result<Unit>) -> Unit) {
+        repositoryScope.launch {
+            try {
+                val user = firebaseManager.getCurrentUser() ?: throw Exception("No active user session.")
+                val email = user.email ?: _currentUserFlow.value?.email.orEmpty()
+                if (email.isNotEmpty() && current.isNotEmpty()) {
+                    val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(email, current)
+                    user.reauthenticate(credential).await()
+                }
+                user.updatePassword(new).await()
+                val cleanEmail = _currentUserFlow.value?.email.orEmpty()
+                if (cleanEmail.isNotEmpty()) {
+                    sharedPrefs.edit().putString("user_password_$cleanEmail", new).apply()
+                }
+                withContext(Dispatchers.Main) { onFinished(Result.success(Unit)) }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { onFinished(Result.failure(e)) }
+            }
+        }
+    }
+
+    override fun deleteAccount(onFinished: (Result<Unit>) -> Unit) {
+        repositoryScope.launch {
+            try {
+                val user = firebaseManager.getCurrentUser()
+                val uid = user?.uid ?: _currentUserFlow.value?.uid
+                if (uid != null) {
+                    val cloudRepo = UserCloudRepository(uid, firebaseManager.firestore)
+                    cloudRepo.deleteAllUserData(deleteUserDocument = true)
+                }
+                user?.delete()?.await()
+                firebaseManager.signOut()
+                clearSession()
+                _currentUserFlow.value = null
+                withContext(Dispatchers.Main) { onFinished(Result.success(Unit)) }
+            } catch (e: Exception) {
+                clearSession()
+                _currentUserFlow.value = null
+                withContext(Dispatchers.Main) { onFinished(Result.failure(e)) }
+            }
+        }
+    }
+
+    override suspend fun deleteAccount(activityContext: Context): Result<Unit> {
+        val user = firebaseManager.getCurrentUser()
+            ?: return Result.failure(Exception("No active user session."))
+        val cloudRepo = UserCloudRepository(user.uid, firebaseManager.firestore)
+
+        return try {
+            cloudRepo.deleteAllUserData(deleteUserDocument = true)
+            try {
+                user.delete().await()
+            } catch (e: com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
+                val reauth = firebaseManager.reauthenticateWithGoogle(activityContext)
+                if (reauth.isFailure) {
+                    return Result.failure(
+                        reauth.exceptionOrNull() ?: Exception("Please re-authenticate with Google to delete your account.")
+                    )
+                }
+                user.delete().await()
+            }
+            firebaseManager.signOut()
+            clearSession()
+            _currentUserFlow.value = null
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override fun setSimulatedUserVerified(email: String, verified: Boolean) {
+        _currentUserFlow.value = _currentUserFlow.value?.copy(isVerified = verified)
+        sharedPrefs.edit().putBoolean("user_verified", verified).apply()
+    }
+
+    override fun logout() {
+        repositoryScope.launch {
+            firebaseManager.signOut()
+        }
+        clearSession()
+        _currentUserFlow.value = null
+    }
+
+    override suspend fun completeOnboarding(nativeLang: String, targetLang: String) {
+        val uid = _currentUserFlow.value?.uid
+        if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
+            val cloudRepo = UserCloudRepository(uid, firebaseManager.firestore)
+            cloudRepo.updateUserFields(
+                mapOf(
+                    "nativeLanguage" to nativeLang,
+                    "targetLanguage" to targetLang,
+                    "onboardingCompleted" to true
+                )
+            )
+        }
+        _currentUserFlow.value = _currentUserFlow.value?.copy(
+            nativeLanguage = nativeLang,
+            targetLanguage = targetLang
+        )
+        sharedPrefs.edit()
+            .putString("user_native_lang", nativeLang)
+            .putString("user_target_lang", targetLang)
+            .apply()
+    }
+
+    override suspend fun addXP(amount: Int) {
+        val current = _currentUserFlow.value ?: return
+        val newXp = (current.xp + amount).coerceIn(0, 10_000_000)
+        _currentUserFlow.value = current.copy(
+            xp = newXp,
+            level = 1 + (newXp / 100)
+        )
+        sharedPrefs.edit().putInt("user_xp", newXp).apply()
+        val uid = current.uid
+        if (uid.isNotEmpty() && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
+            val cloudRepo = UserCloudRepository(uid, firebaseManager.firestore)
+            cloudRepo.updateUserFields(mapOf("totalXp" to newXp))
+        }
+    }
+
+    override suspend fun incrementStreak(streak: Int) {
+        val current = _currentUserFlow.value ?: return
+        _currentUserFlow.value = current.copy(streak = streak)
+        sharedPrefs.edit().putInt("user_streak", streak).apply()
+        val uid = current.uid
+        if (uid.isNotEmpty() && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
+            val cloudRepo = UserCloudRepository(uid, firebaseManager.firestore)
+            cloudRepo.updateUserFields(mapOf("currentStreak" to streak))
+        }
+    }
+
+    private fun saveSession(user: UserModel) {
+        sharedPrefs.edit()
+            .putString("user_uid", user.uid)
+            .putString("user_name", user.name)
+            .putString("user_first_name", user.firstName)
+            .putString("user_last_name", user.lastName)
+            .putString("user_email", user.email)
+            .putString("user_photo", user.photoUrl)
+            .putBoolean("user_verified", user.isVerified)
+            .putString("user_native_lang", user.nativeLanguage)
+            .putString("user_target_lang", user.targetLanguage)
+            .putInt("user_xp", user.xp)
+            .putInt("user_streak", user.streak)
+            .putLong("user_created_at", user.createdAt)
+            .apply()
+    }
+
+    private fun clearSession() {
+        sharedPrefs.edit()
+            .remove("user_uid")
+            .remove("user_name")
+            .remove("user_first_name")
+            .remove("user_last_name")
+            .remove("user_email")
+            .remove("user_photo")
+            .remove("user_verified")
+            .remove("user_native_lang")
+            .remove("user_target_lang")
+            .remove("user_xp")
+            .remove("user_streak")
+            .remove("user_created_at")
+            .apply()
+    }
+
+    private fun toUserModel(user: FirebaseUser, account: FirestoreUserAccount?): UserModel {
+        val name = account?.displayName ?: user.displayName ?: user.email?.substringBefore("@") ?: "Reader"
+        val first = name.substringBefore(" ")
+        val last = if (name.contains(" ")) name.substringAfter(" ") else ""
+        return UserModel(
+            uid = user.uid,
+            name = name,
+            firstName = first,
+            lastName = last,
+            email = account?.email ?: user.email.orEmpty(),
+            photoUrl = account?.photoUrl ?: user.photoUrl?.toString().orEmpty(),
+            createdAt = account?.createdAt?.toDate()?.time ?: System.currentTimeMillis(),
+            nativeLanguage = account?.nativeLanguage ?: "English",
+            targetLanguage = account?.targetLanguage ?: "Spanish",
+            xp = account?.totalXp ?: 0,
+            streak = account?.currentStreak ?: 0,
+            level = 1 + ((account?.totalXp ?: 0) / 100),
+            isVerified = user.isEmailVerified
+        )
     }
 }

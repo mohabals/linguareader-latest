@@ -9,10 +9,15 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,47 +25,56 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SentenceItemView(
     sentence: SentenceCard,
@@ -72,11 +86,14 @@ fun SentenceItemView(
     modifier: Modifier = Modifier,
     fontSizeScale: Float = 1.0f,
     alwaysShowTranslation: Boolean = false,
+    translationLanguage: String = "",
+    onWordSelected: ((String) -> Unit)? = null,
+    isGlassy: Boolean = false,
     onAnalyze: (() -> Unit)? = null,
     onRevealTranslation: () -> Unit = {},
     onSpeak: ((String) -> Unit)? = null
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
+    var isExpanded by remember(sentence.id) { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -86,6 +103,18 @@ fun SentenceItemView(
         if (isExpanded) {
             currentOnReveal.value()
         }
+    }
+
+    val isRtlOriginal = remember(sentence.originalText) {
+        sentence.originalText.any { it in '\u0600'..'\u06FF' || it in '\u0590'..'\u05FF' }
+    }
+    val isRtlTranslated = remember(sentence.translatedText, translationLanguage) {
+        translationLanguage.equals("Arabic", ignoreCase = true) ||
+            sentence.translatedText.any { it in '\u0600'..'\u06FF' || it in '\u0590'..'\u05FF' }
+    }
+    val translationHeader = remember(translationLanguage) {
+        val trimmed = translationLanguage.trim()
+        if (trimmed.isNotEmpty()) "${trimmed.uppercase()} TRANSLATION" else "TRANSLATION"
     }
 
     // Spring interpolation for save star micro-interaction
@@ -98,159 +127,266 @@ fun SentenceItemView(
         label = "star_scale"
     )
 
+    val containerColor = if (isExpanded) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isGlassy) 0.18f else 0.22f)
+    } else {
+        if (isGlassy) Color(0x0AFFFFFF) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    }
+
+    val borderStroke = if (isExpanded) {
+        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp, horizontal = 16.dp)
+            .testTag("sentence_card_$index")
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioLowBouncy,
                     stiffness = Spring.StiffnessMediumLow
                 )
             ),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isExpanded) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-            }
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
-        border = if (isExpanded) {
-            CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-            )
-        } else {
-            null
-        }
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = RoundedCornerShape(20.dp),
+        border = borderStroke
     ) {
         Column(
             modifier = Modifier
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
-                    indication = null, // No distracting full-card gray flash, clean tap
+                    indication = null,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         isExpanded = !isExpanded
                     }
                 )
-                .padding(24.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .fillMaxWidth()
         ) {
-            // Top Header: Card index & stopped here badge
+            // Top Header: Card index, stopped-here badge, quick star & expand chevron
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "CARD #${index + 1}",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "CARD #${index + 1}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                        )
                     )
-                )
 
-                if (isStoppedHere) {
-                    Surface(
-                        color = Color(0x334CAF50),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    if (isStoppedHere) {
+                        Surface(
+                            color = Color(0x334CAF50),
+                            shape = RoundedCornerShape(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "Stopped Here",
-                                tint = Color(0xFF4CAF50),
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Last stopped here",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF4CAF50),
-                                    fontSize = 9.sp
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = "Stopped Here",
+                                    tint = Color(0xFF4CAF50),
+                                    modifier = Modifier.size(12.dp)
                                 )
-                            )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Last stopped here",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF4CAF50),
+                                        fontSize = 9.sp
+                                    )
+                                )
+                            }
                         }
                     }
                 }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onToggleSaved()
+                        },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .scale(scaleFactor)
+                            .testTag("save_sentence_button_$index")
+                    ) {
+                        Icon(
+                            imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                            contentDescription = "Save sentence",
+                            tint = if (sentence.isSaved) {
+                                Color(0xFFFFB300)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Icon(
+                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (isExpanded) "Collapse translation" else "Expand translation",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
-            // Original Text (Main focus)
-            Text(
-                text = sentence.originalText,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = (20 * fontSizeScale).sp,
-                    lineHeight = (28 * fontSizeScale).sp,
-                    textAlign = TextAlign.Center
-                ),
-                color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth()
-            )
+            // Original Text (Language being learned - only text visible when collapsed)
+            CompositionLocalProvider(
+                LocalLayoutDirection provides if (isRtlOriginal) LayoutDirection.Rtl else LayoutDirection.Ltr
+            ) {
+                if (onWordSelected != null) {
+                    val words = remember(sentence.originalText) {
+                        sentence.originalText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        words.forEach { word ->
+                            val cleanWord = word.replace("[.,!?;:|()\"“”؟،]".toRegex(), "").trim()
+                            val chipTarget = cleanWord.ifEmpty { word }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (isExpanded) {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                        }
+                                    )
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onWordSelected(chipTarget)
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = word,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = (18 * fontSizeScale).sp,
+                                        lineHeight = (26 * fontSizeScale).sp,
+                                        textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Content
+                                    ),
+                                    color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        text = sentence.originalText,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = (19 * fontSizeScale).sp,
+                            lineHeight = (28 * fontSizeScale).sp,
+                            textAlign = if (isRtlOriginal) TextAlign.Right else TextAlign.Start,
+                            textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Content
+                        ),
+                        color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
 
-            // If alwaysShowTranslation is true, show translation inline
+            // Optional inline translation if explicitly enabled by caller
             if (alwaysShowTranslation && !isExpanded) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = sentence.translatedText,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Normal,
-                        fontSize = (15 * fontSizeScale).sp,
-                        lineHeight = (20 * fontSizeScale).sp,
-                        textAlign = TextAlign.Center
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
+                ) {
+                    Text(
+                        text = sentence.translatedText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Normal,
+                            fontSize = (15 * fontSizeScale).sp,
+                            lineHeight = (22 * fontSizeScale).sp,
+                            textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start,
+                            textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Content
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
-            // Animated Translation Reveal
+            // Animated Translation Reveal inside the same card
             AnimatedVisibility(
                 visible = isExpanded,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
                 Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    // Simple thin elegant divider
-                    Spacer(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .height(1.dp)
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
+                        thickness = 1.dp
                     )
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = sentence.translatedText,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Normal,
-                            fontSize = (16 * fontSizeScale).sp,
-                            lineHeight = (24 * fontSizeScale).sp,
-                            textAlign = TextAlign.Center
+                        text = translationHeader,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            letterSpacing = 1.sp,
+                            textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    // Minimal non-intrusive action buttons
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
+                    ) {
+                        Text(
+                            text = sentence.translatedText,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontWeight = FontWeight.Normal,
+                                fontSize = (16 * fontSizeScale).sp,
+                                lineHeight = (24 * fontSizeScale).sp,
+                                textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start,
+                                textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Content
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Card action controls (Gemini AI, TTS, Google Translate, Stopped Here, Copy)
                     Row(
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -260,7 +396,7 @@ fun SentenceItemView(
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onAnalyze()
                                 },
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.AutoAwesome,
@@ -269,7 +405,6 @@ fun SentenceItemView(
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(16.dp))
                         }
 
                         if (onSpeak != null) {
@@ -278,7 +413,7 @@ fun SentenceItemView(
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onSpeak(sentence.originalText)
                                 },
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,
@@ -287,10 +422,8 @@ fun SentenceItemView(
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(16.dp))
                         }
 
-                        // 1. Google Translate Button
                         IconButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -310,7 +443,7 @@ fun SentenceItemView(
                                     context.startActivity(webIntent)
                                 }
                             },
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Translate,
@@ -320,27 +453,21 @@ fun SentenceItemView(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        // 2. Bookmark Check Mark Button
                         IconButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onMarkStopped()
                             },
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = if (isStoppedHere) Icons.Default.CheckCircle else Icons.Default.Check,
                                 contentDescription = "Mark as stopped here",
-                                tint = if (isStoppedHere) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                tint = if (isStoppedHere) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 modifier = Modifier.size(22.dp)
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        // 3. Copy Button
                         IconButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -348,37 +475,13 @@ fun SentenceItemView(
                                 clipboardManager.setText(AnnotatedString(textToCopy))
                                 onCopy("Copied sentence to clipboard!")
                             },
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,
                                 contentDescription = "Copy sentence",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                 modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        // 4. Save Star Button
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onToggleSaved()
-                            },
-                            modifier = Modifier
-                                .size(44.dp)
-                                .scale(scaleFactor)
-                        ) {
-                            Icon(
-                                imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                contentDescription = "Save sentence",
-                                tint = if (sentence.isSaved) {
-                                    Color(0xFFFFB300) // Beautiful warm amber star
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                },
-                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
@@ -388,8 +491,3 @@ fun SentenceItemView(
     }
 }
 
-// Inline drawing helper since background Modifier wasn't fully checked, making background extension bulletproof.
-@Composable
-private fun Modifier.background(color: Color): Modifier {
-    return this.then(Modifier.drawBehind { drawRect(color) })
-}
