@@ -78,13 +78,6 @@ jobs:
         with:
           name: app-debug-apk
           path: apk
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 9.3.1
       - name: Create debug keystore
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Enable KVM
@@ -198,7 +191,9 @@ jobs:
                           status = "BUILD FAILED: clone " + o[-200:].replace(TOK, "***")
                       else:
                           shutil.copy(f"{WS}/debug.keystore", "/tmp/bw/debug.keystore")
-                          o = sh("cd /tmp/bw && gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false 2>&1 | tail -400", t=1500)
+                          if not os.path.isdir("/tmp/gradle-9.3.1"):
+                              sh("curl -sL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/g.zip && unzip -q /tmp/g.zip -d /tmp", t=300)
+                          o = sh("cd /tmp/bw && JAVA_HOME=$JAVA_HOME_17_X64 /tmp/gradle-9.3.1/bin/gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false 2>&1 | tail -400", t=1500)
                           apks = sh("find /tmp/bw/app/build/outputs/apk/debug -name '*.apk'").split()
                           if not apks:
                               errs = [l for l in o.splitlines() if re.search(r'(^|\s)e: |error:|What went wrong|Unresolved', l)]
