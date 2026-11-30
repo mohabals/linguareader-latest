@@ -1,4 +1,4 @@
-batch a7
-tap 838 1129
-wait 15
-shot imported
+batch a8
+swipe 540 1800 540 600
+wait 2
+shot imp2
