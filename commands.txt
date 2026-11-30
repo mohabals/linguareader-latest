@@ -1,7 +1,4 @@
-batch v8
-tap 892 2156
-wait 2
-shot settings
+batch v9
 swipe 540 1800 540 800
 wait 2
-shot settings2
+shot settings3
