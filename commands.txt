@@ -1,15 +1,10 @@
-batch a4
-tap 540 2156
+batch a5
+tap 188 2156
 wait 2
-tap 933 2169
-wait 2
-shot importdlg
-tap 494 1897
-wait 2
-tap 95 238
-wait 2
-tap 241 1160
-wait 2
-shot delgroup
-tap 600 1380
+tap 369 233
 wait 1
+text Arte
+wait 1
+tap 964 234
+wait 5
+shot searcharte
