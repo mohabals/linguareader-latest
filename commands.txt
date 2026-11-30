@@ -1,4 +1,6 @@
-batch w2
-tap 382 1087
+batch w3
+tap 74 212
+wait 2
+tap 838 1087
 wait 5
-shot readlive
+shot import
