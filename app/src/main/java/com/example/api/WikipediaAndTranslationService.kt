@@ -26,8 +26,8 @@ data class TranslatedPair(
 
 object WikipediaAndTranslationService {
     private const val TAG = "WikiTransService"
-    /** Generous sanity cap: import at most this many sentences from one article. */
-    const val MAX_TRANSLATE_SENTENCES = 200
+    /** No cap: the whole article is imported, however many sentences it has. */
+    const val MAX_TRANSLATE_SENTENCES = Int.MAX_VALUE
     /** Sentences per Google Translate request: keeps each GET URL well under length limits. */
     private const val TRANSLATE_CHUNK_SIZE = 50
     private val client = OkHttpClient.Builder()
@@ -204,6 +204,6 @@ object WikipediaAndTranslationService {
                 kotlinx.coroutines.delay(250)
             }
         }
-        emptyList()
+        return emptyList()
     }
 }
