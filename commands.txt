@@ -1,8 +1,2 @@
-batch v4
-tap 922 1850
-wait 2
-tap 95 238
-wait 2
-tap 188 2156
-wait 10
-shot discover2
+batch b3
+build muse-review-2
