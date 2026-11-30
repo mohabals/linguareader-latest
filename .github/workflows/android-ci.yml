@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -72,42 +72,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Write e2e script
-        run: |
-          mkdir -p shots
-          cat > e2e.sh <<'EOS'
-          #!/usr/bin/env bash
-          PKG=com.aistudio.storyreader.fklpwq
-          shot() { adb exec-out screencap -p > "shots/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
-          tap_text() {
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-            adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-            python3 - "$1" <<'PY' > /tmp/xy
-          import re,sys
-          t=sys.argv[1].lower(); x=open('/tmp/ui.xml',encoding='utf8').read()
-          for m in re.finditer(r'<node[^>]*>',x):
-              n=m.group(0)
-              txt=(re.search(r'text="([^"]*)"',n) or [0,''])[1]+' '+(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1]
-              if t in txt.lower():
-                  b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
-                  if b:
-                      a=list(map(int,b.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
-          PY
-            if [ -s /tmp/xy ]; then adb shell input tap $(cat /tmp/xy); sleep 3; return 0; fi
-            echo "no element: $1"; return 1
-          }
-          adb install -r apk/*.apk
-          adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
-          adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
-          shot 01-launch
-          for step in "Guest:02-after-guest" "Continue:03-next" "Skip:04-skip"; do
-            tap_text "${step%%:*}" && shot "${step##*:}"
-          done
-          sleep 5; shot 05-final
-          adb logcat -d -s AndroidRuntime:E > shots/crash.log
-          sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
-          EOS
-          chmod +x e2e.sh
+      - name: Prepare e2e script
+        run: cp scripts/e2e.sh e2e.sh && chmod +x e2e.sh && mkdir -p shots
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
