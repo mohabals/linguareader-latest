@@ -1,11 +1,12 @@
 name: Muse emulator run
 
-# Muse edits .muse-ref (which branch to build) and muse-steps.txt (what to tap/type)
-# on branch muse-run and pushes. This workflow builds that ref, boots an Android
-# emulator, runs the steps, and publishes screenshots + UI dumps to branch muse-results.
+# Session start: push any change (e.g. edit .muse-start or .muse-ref) to branch muse-run.
+# The job builds .muse-ref, boots an emulator and then POLLS branch muse-cmd (commands.txt)
+# every ~3s, runs each new batch and pushes results to branch muse-results.
 on:
   push:
     branches: [muse-run]
+    paths: ['.muse-start', '.muse-ref']
 
 concurrency:
   group: muse-run
@@ -67,13 +68,25 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    timeout-minutes: 45
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: app-debug-apk
           path: apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -82,14 +95,19 @@ jobs:
       - name: Write runner
         run: |
           find apk -name '*.apk' -exec cp {} /tmp/app.apk \;
-          cp muse-steps.txt /tmp/steps.txt 2>/dev/null || printf 'wait 5\ntapt Continue as Guest\nwait 4\nshot 01-after-guest\n' > /tmp/steps.txt
           cp apk/ref-name.txt /tmp/ref-name.txt 2>/dev/null || echo unknown > /tmp/ref-name.txt
           cp apk/ref-sha.txt /tmp/ref-sha.txt 2>/dev/null || echo unknown > /tmp/ref-sha.txt
           cat > /tmp/runner.py <<'PY'
-          import subprocess, time, re, os, sys
+          import subprocess, time, re, os, sys, shutil
           PKG = "com.aistudio.storyreader.fklpwq"
           OUT = "/tmp/out"
+          WS = os.environ.get("GITHUB_WORKSPACE", ".")
+          REPO = os.environ["REPO"]
+          TOK = os.environ["GH_TOKEN"]
           os.makedirs(OUT, exist_ok=True)
+          def sh(cmd, t=120, cwd=None):
+              r = subprocess.run(cmd, shell=True, capture_output=True, timeout=t, cwd=cwd)
+              return (r.stdout + r.stderr).decode(errors="ignore")
           def adb(*a, out=False, t=60):
               r = subprocess.run(["adb"] + list(a), capture_output=True, timeout=t)
               return r.stdout if out else (r.stdout + r.stderr).decode(errors="ignore")
@@ -123,40 +141,39 @@ jobs:
                           time.sleep(3)
                           return True
               return False
-          def tap(x, y):
-              adb("shell", "input", "tap", str(x), str(y))
-          log = []
-          steps = [l.strip() for l in open("/tmp/steps.txt") if l.strip() and not l.strip().startswith("#")]
-          adb("install", "-r", "/tmp/app.apk")
-          adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-          time.sleep(6)
-          for i, line in enumerate(steps, 1):
+          def snap(name):
+              open(f"{OUT}/{name}.png", "wb").write(adb("exec-out", "screencap", "-p", out=True))
+              x = dump()
+              with open(f"{OUT}/{name}.txt", "w") as f:
+                  for label, cx, cy, b in nodes(x):
+                      if label.strip():
+                          f.write(f"{label!r} center=({cx},{cy}) bounds={b}\n")
+          def push():
+              sh("git init -q -b muse-results 2>/dev/null; git config user.name ci; git config user.email ci@users.noreply.github.com; git add -A; (git commit -q --amend -m results 2>/dev/null || git commit -q -m results); git push -q -f https://x-access-token:%s@github.com/%s.git muse-results" % (TOK, REPO), cwd=OUT)
+          def launch():
+              adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+          def run_cmd(line, batch, log):
               cmd, _, arg = line.partition(" ")
-              cmd = cmd.lower()
+              cmd = cmd.lower(); arg = arg.strip()
               status = "ok"
               try:
-                  handle_anr()
+                  if cmd != "build" and cmd != "wait":
+                      handle_anr()
                   if cmd == "wait":
                       time.sleep(min(float(arg or 1), 60))
                   elif cmd == "tap":
-                      x, y = arg.split()[:2]
-                      tap(int(x), int(y))
+                      x, y = arg.split()[:2]; adb("shell", "input", "tap", x, y)
                   elif cmd == "tapt":
                       found = False
-                      for _ in range(4):
+                      for _ in range(3):
                           for label, cx, cy, _b in nodes(dump()):
                               if arg.lower() in label.lower() and label.strip():
-                                  tap(cx, cy)
-                                  found = True
-                                  break
-                          if found:
-                              break
-                          time.sleep(3)
-                      if not found:
-                          status = "NOT FOUND: " + arg
+                                  adb("shell", "input", "tap", str(cx), str(cy)); found = True; break
+                          if found: break
+                          time.sleep(2)
+                      if not found: status = "NOT FOUND: " + arg
                   elif cmd == "swipe":
-                      p = arg.split()
-                      adb("shell", "input", "swipe", *p[:4], *(p[4:5] or ["300"]))
+                      p = arg.split(); adb("shell", "input", "swipe", *p[:4], *(p[4:5] or ["300"]))
                   elif cmd == "text":
                       t = "".join(c for c in arg.replace(" ", "%s") if c.isalnum() or c in "%@._-+,:/")
                       adb("shell", "input", "text", t)
@@ -164,38 +181,75 @@ jobs:
                       k = "".join(c for c in arg.upper() if c.isalnum() or c == "_")
                       adb("shell", "input", "keyevent", "KEYCODE_" + k)
                   elif cmd == "launch":
-                      adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+                      launch()
                   elif cmd == "clear":
-                      adb("shell", "pm", "clear", PKG)
-                      adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+                      adb("shell", "pm", "clear", PKG); launch()
                   elif cmd == "rotate":
                       adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
-                      adb("shell", "settings", "put", "system", "user_rotation", "1" if arg.strip().lower().startswith("land") else "0")
+                      adb("shell", "settings", "put", "system", "user_rotation", "1" if arg.lower().startswith("land") else "0")
                   elif cmd == "shot":
                       name = "".join(c for c in (arg or "shot") if c.isalnum() or c in "-_") or "shot"
-                      open(f"{OUT}/{name}.png", "wb").write(adb("exec-out", "screencap", "-p", out=True))
-                      x = dump()
-                      open(f"{OUT}/{name}.xml", "w").write(x)
-                      with open(f"{OUT}/{name}.txt", "w") as f:
-                          for label, cx, cy, b in nodes(x):
-                              if label.strip():
-                                  f.write(f"{label!r} center=({cx},{cy}) bounds={b}\n")
+                      snap(f"{batch}-{name}")
+                  elif cmd == "build":
+                      ref = "".join(c for c in arg if c.isalnum() or c in "-_./") or "main"
+                      sh("rm -rf /tmp/bw", t=60)
+                      o = sh("git clone -q --depth 1 -b %s https://x-access-token:%s@github.com/%s.git /tmp/bw" % (ref, TOK, REPO), t=120)
+                      if not os.path.isdir("/tmp/bw/app"):
+                          status = "BUILD FAILED: clone " + o[-200:].replace(TOK, "***")
+                      else:
+                          shutil.copy(f"{WS}/debug.keystore", "/tmp/bw/debug.keystore")
+                          o = sh("cd /tmp/bw && gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false 2>&1 | tail -400", t=1500)
+                          apks = sh("find /tmp/bw/app/build/outputs/apk/debug -name '*.apk'").split()
+                          if not apks:
+                              errs = [l for l in o.splitlines() if re.search(r'(^|\s)e: |error:|What went wrong|Unresolved', l)]
+                              open(f"{OUT}/{batch}-BUILD-FAILED.txt", "w").write("\n".join(errs[:80]) or o[-3000:])
+                              status = "BUILD FAILED (see %s-BUILD-FAILED.txt)" % batch
+                          else:
+                              adb("install", "-r", apks[0], t=120); launch(); time.sleep(6)
+                              status = "built+installed " + ref
+                  elif cmd == "stop":
+                      status = "stopping"
                   else:
                       status = "UNKNOWN COMMAND"
               except Exception as e:
                   status = "ERROR: " + str(e)[:150]
-              log.append(f"{i}. {line} -> {status}")
-              time.sleep(1.5)
-          with open(f"{OUT}/logcat-errors.txt", "w") as f:
-              f.write(adb("logcat", "-d", "*:E")[-20000:])
-          with open(f"{OUT}/summary.txt", "w") as f:
-              f.write("ref: " + open("/tmp/ref-name.txt").read().strip() + " sha: " + open("/tmp/ref-sha.txt").read().strip() + "\n")
-              f.write("\n".join(log) + "\n")
+              log.append(f"{line} -> {status}")
+              return status
+          # initial
+          adb("install", "-r", "/tmp/app.apk"); launch(); time.sleep(8)
+          open(f"{OUT}/status.txt", "w").write("READY. session started. ref=%s\n" % open("/tmp/ref-name.txt").read().strip())
+          snap("start"); push()
+          last = None
+          deadline = time.time() + 120 * 60
+          sh("git config --global --add safe.directory '*'")
+          while time.time() < deadline:
+              time.sleep(2)
+              o = sh("git fetch -q --depth 1 origin muse-cmd && git show FETCH_HEAD:commands.txt", cwd=WS)
+              lines = [l.rstrip() for l in o.splitlines()]
+              if not lines or not lines[0].lower().startswith("batch "):
+                  continue
+              batch = "".join(c for c in lines[0][6:].strip() if c.isalnum() or c in "-_")[:40] or "b"
+              if batch == last:
+                  continue
+              last = batch
+              t0 = time.time()
+              for f in os.listdir(OUT):
+                  if f != ".git": os.remove(f"{OUT}/{f}")
+              adb("logcat", "-c")
+              log = []; stop = False
+              for l in lines[1:]:
+                  if not l.strip() or l.strip().startswith("#"): continue
+                  if run_cmd(l.strip(), batch, log) == "stopping": stop = True; break
+                  time.sleep(0.8)
+              snap(f"{batch}-final")
+              open(f"{OUT}/{batch}-logcat.txt", "w").write(adb("logcat", "-d", "*:E")[-15000:])
+              open(f"{OUT}/status.txt", "w").write("DONE batch=%s seconds=%d\n" % (batch, time.time() - t0) + "\n".join(log) + "\n")
+              push()
+              if stop: break
+          open(f"{OUT}/status.txt", "a").write("SESSION ENDED. push to muse-run again to start a new one.\n")
+          push()
           PY
-          cat > /tmp/run.sh <<'SH'
-          set -x
-          python3 /tmp/runner.py
-          SH
+          printf 'python3 /tmp/runner.py\n' > /tmp/run.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -204,14 +258,3 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash /tmp/run.sh
-      - name: Publish results to branch muse-results
-        if: always()
-        run: |
-          mkdir -p /tmp/out
-          cd /tmp/out
-          git init -q -b muse-results
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git add -A
-          git commit -q -m "muse run results for ${GITHUB_SHA}" || true
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" muse-results
