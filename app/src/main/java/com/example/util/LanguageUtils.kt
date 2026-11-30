@@ -26,9 +26,13 @@ object LanguageUtils {
     fun toIsoCode(nameOrCode: String?): String {
         val normalized = nameOrCode?.trim()?.lowercase().orEmpty()
         if (normalized.isEmpty()) return "en"
-        if (normalized.length in 2..5 && normalized.all { it.isLetter() || it == '-' }) {
-            return normalized.substringBefore('-')
-        }
+        // A known ISO code wins first ("es", "pt-BR", "fa", ...). The old code
+        // returned any 2-5 letter string verbatim, so "farsi" -> "farsi",
+        // "urdu" -> "urdu" and "eng" -> "eng", which are not valid codes and
+        // broke Wikipedia/Translate URLs and RTL detection.
+        val code = normalized.substringBefore('-')
+        val knownCodes = supportedLanguages.map { it.isoCode } + listOf("he", "fa", "ur", "iw")
+        if (code in knownCodes) return code
         return when {
             normalized.contains("english") -> "en"
             normalized.contains("spanish") || normalized.contains("español") -> "es"

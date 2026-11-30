@@ -56,17 +56,18 @@ object WikipediaCacheManager {
                 val typeName = item.optString("type", WikiElementType.PARAGRAPH.name)
                 val parsedType = WikiElementType.entries.firstOrNull { it.name == typeName }
                     ?: WikiElementType.PARAGRAPH
-                if (parsedType == WikiElementType.PARAGRAPH) {
-                    elements.add(
-                        WikiElement(
-                            id = item.getString("id"),
-                            type = parsedType,
-                            originalText = item.getString("originalText"),
-                            translatedText = item.optString("translatedText", ""),
-                            metaValue = item.optString("metaValue", "")
-                        )
+                // Restore every element type (headings, lists, tables, ...), not
+                // just paragraphs: saveArticleToCache writes all types, and the
+                // reader renders the same list for fresh articles.
+                elements.add(
+                    WikiElement(
+                        id = item.getString("id"),
+                        type = parsedType,
+                        originalText = item.getString("originalText"),
+                        translatedText = item.optString("translatedText", ""),
+                        metaValue = item.optString("metaValue", "")
                     )
-                }
+                )
             }
 
             WikipediaArticle(

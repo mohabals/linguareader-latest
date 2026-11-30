@@ -127,7 +127,7 @@ fun PremiumOnboardingScreen(
     )
 
     // Base color pallet
-    val isDark = MaterialTheme.colorScheme.onBackground == Color(0xFFFCFAF7)
+    val isDark = LocalIsDarkTheme.current
     val startGradientBgColor = if (isDark) Color(0xFF100F11) else Color(0xFFFAF9F6)
     val endGradientBgColor = if (isDark) Color(0xFF1E1C22) else Color(0xFFEFF1ED)
     

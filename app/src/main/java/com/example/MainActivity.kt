@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,7 @@ import com.example.ui.ReaderScreen
 import com.example.ui.SavedScreen
 import com.example.ui.SettingsScreen
 import com.example.ui.VerificationPendingScreen
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.ReaderViewModel
 
@@ -112,14 +114,18 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         return
     }
 
-    var currentScreen by remember { mutableStateOf(ReaderScreenType.DISCOVER) }
-    
+    // Keep the selected tab across rotation/process death (enums are Serializable).
+    var currentScreen by rememberSaveable { mutableStateOf(ReaderScreenType.DISCOVER) }
+
     BackHandler(enabled = currentScreen != ReaderScreenType.DISCOVER) {
         currentScreen = ReaderScreenType.DISCOVER
     }
 
     var isScrolling by remember { mutableStateOf(false) }
-    
+    // The dock hides while scrolling in Feed/Saved; reset it on every tab
+    // change so it never stays hidden on a tab that never scrolls.
+    LaunchedEffect(currentScreen) { isScrolling = false }
+
     var isDockRevealed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         isDockRevealed = true
@@ -143,7 +149,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         animationSpec = tween(durationMillis = 250)
                     ) + fadeOut(animationSpec = tween(150))
                 ) {
-                    val isDark = MaterialTheme.colorScheme.onBackground == Color(0xFFFCFAF7)
+                    val isDark = LocalIsDarkTheme.current
                     
                     val entranceYOffset by animateDpAsState(
                         targetValue = if (isDockRevealed) 0.dp else 24.dp,
@@ -336,7 +342,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                 when (screen) {
                     ReaderScreenType.DISCOVER -> com.example.ui.DiscoverScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.LIBRARY -> LibraryScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
-                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.DISCOVER }, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SETTINGS -> SettingsScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
                 }
@@ -354,7 +360,7 @@ fun RowScope.GlassyNavItem(
     icon: @Composable () -> Unit,
     label: String
 ) {
-    val isDark = MaterialTheme.colorScheme.onBackground == Color(0xFFFCFAF7)
+    val isDark = LocalIsDarkTheme.current
     val liftOffset by animateDpAsState(targetValue = if (selected) (-10).dp else 0.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "NavItemLift")
     val scale by animateFloatAsState(targetValue = if (selected) 1.18f else 1.0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "DockIconScale")
     val pocketShadowElevation by animateDpAsState(targetValue = if (selected) 6.dp else 1.5.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow), label = "PocketShadow")

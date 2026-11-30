@@ -65,6 +65,9 @@ fun LibraryScreen(
     var showCreateGroupDialog by remember { mutableStateOf(false) }
     var showCreateStoryDialog by remember { mutableStateOf<StoryGroup?>(null) }
     var showGTranslateShortcutDialog by remember { mutableStateOf<String?>(null) }
+    // Pending deletes: deleting is destructive, so both ask first (was one tap).
+    var groupPendingDelete by remember { mutableStateOf<StoryGroup?>(null) }
+    var storyPendingDelete by remember { mutableStateOf<Story?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (groups.isEmpty()) {
@@ -340,7 +343,7 @@ fun LibraryScreen(
                                                             )
                                                         }
                                                         IconButton(
-                                                            onClick = { viewModel.deleteGroup(group) },
+                                                            onClick = { groupPendingDelete = group },
                                                             colors = IconButtonDefaults.iconButtonColors(
                                                                 containerColor = Color.White.copy(alpha = 0.08f)
                                                             ),
@@ -520,7 +523,7 @@ fun LibraryScreen(
                                                                 modifier = Modifier.size(18.dp)
                                                             )
                                                             IconButton(
-                                                                onClick = { viewModel.deleteStory(story) },
+                                                                onClick = { storyPendingDelete = story },
                                                                 modifier = Modifier.size(32.dp)
                                                             ) {
                                                                 Icon(
@@ -1014,6 +1017,48 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+
+    // Confirm before deleting a group (and all its stories).
+    groupPendingDelete?.let { group ->
+        AlertDialog(
+            onDismissRequest = { groupPendingDelete = null },
+            title = { Text("Delete group?") },
+            text = { Text("“${group.name}” and all its stories will be permanently deleted.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteGroup(group)
+                        groupPendingDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { groupPendingDelete = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Confirm before deleting a story.
+    storyPendingDelete?.let { story ->
+        AlertDialog(
+            onDismissRequest = { storyPendingDelete = null },
+            title = { Text("Delete story?") },
+            text = { Text("“${story.title}” and its sentences will be permanently deleted.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteStory(story)
+                        storyPendingDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { storyPendingDelete = null }) { Text("Cancel") }
+            }
+        )
     }
 
     // Google Translate Shortcut App Launcher overlay dialog (Premium Add-On)

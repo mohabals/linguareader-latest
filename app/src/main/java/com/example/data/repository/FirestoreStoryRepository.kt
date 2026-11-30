@@ -258,7 +258,7 @@ class FirestoreStoryRepository(private val context: Context) {
         if (firestoreDb != null && isSignedIn()) {
             try {
                 val snapshot = firestoreDb.collection("stories")
-                    .orderBy("popularityScore", Query.Direction.DESCENDING)
+                    .orderBy("trendingScore", Query.Direction.DESCENDING)
                     .limit(limit.toLong())
                     .get()
                     .await()
