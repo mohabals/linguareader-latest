@@ -153,7 +153,7 @@ fun SettingsScreen(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = if (isVerified) "Verified Account" else "Email Verification Pending",
+                                        text = if (isGuest) "Guest Mode (not synced)" else if (isVerified) "Verified Account" else "Email Verification Pending",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
@@ -165,7 +165,7 @@ fun SettingsScreen(
                         }
 
                         // Cooldown verification resend option if unverified
-                        if (!isVerified) {
+                        if (!isVerified && !isGuest) {
                             OutlinedButton(
                                 onClick = {
                                     viewModel.sendEmailVerification { res ->
