@@ -1,10 +1,4 @@
-batch w1
-tap 188 2156
-wait 2
-tap 369 233
-wait 1
-text Paris
-wait 1
-tap 964 234
+batch w2
+tap 382 1087
 wait 5
-shot search
+shot readlive
