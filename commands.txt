@@ -1,8 +1,4 @@
-batch w4
-tap 881 1112
+batch w5
+tap 753 919
 wait 2
-tap 95 238
-wait 2
-tap 716 2156
-wait 2
-shot saved
+shot saved2
