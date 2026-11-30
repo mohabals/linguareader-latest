@@ -1,6 +1,8 @@
-batch f8
-tap 838 1129
-wait 20
-shot arte5
-wait 15
-shot arte6
+batch f9
+swipe 540 2100 540 300 200
+swipe 540 2100 540 300 200
+swipe 540 2100 540 300 200
+swipe 540 2100 540 300 200
+swipe 540 2100 540 300 200
+wait 2
+shot arte7
