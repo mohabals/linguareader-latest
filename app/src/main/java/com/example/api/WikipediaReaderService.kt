@@ -2,19 +2,17 @@ package com.example.api
 
 import android.content.Context
 import android.util.Log
-import androidx.core.text.HtmlCompat
-import com.example.BuildConfig
 import com.example.model.WikiElement
 import com.example.model.WikiElementType
 import com.example.model.WikipediaArticle
 import com.example.model.WikipediaSearchSuggestion
 import com.example.util.LanguageUtils
+import com.example.util.WikiTextCleaner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
@@ -25,6 +23,7 @@ import java.util.concurrent.TimeUnit
 object WikipediaReaderService {
     private const val TAG = "WikiReaderService"
     private const val USER_AGENT = "BilingualReader/1.0 (Android; language-learning)"
+    private const val MEMORY_PREFS = "wiki_translation_memory_v3"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -36,7 +35,7 @@ object WikipediaReaderService {
 
     fun initTranslationMemory(context: Context) {
         try {
-            val prefs = context.getSharedPreferences("wiki_translation_memory_v2", Context.MODE_PRIVATE)
+            val prefs = context.getSharedPreferences(MEMORY_PREFS, Context.MODE_PRIVATE)
             prefs.all.forEach { (k, v) ->
                 if (v is String) {
                     translationMemory[k] = v
@@ -61,7 +60,7 @@ object WikipediaReaderService {
         val key = memoryKey(lang, targetLang, original)
         translationMemory[key] = translated
         try {
-            val prefs = context.getSharedPreferences("wiki_translation_memory_v2", Context.MODE_PRIVATE)
+            val prefs = context.getSharedPreferences(MEMORY_PREFS, Context.MODE_PRIVATE)
             prefs.edit().putString(key, translated).apply()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save translation memory", e)
@@ -160,9 +159,9 @@ object WikipediaReaderService {
                 val results = mutableListOf<WikipediaSearchSuggestion>()
                 for (i in 0 until searchArr.length()) {
                     val item = searchArr.getJSONObject(i)
-                    val cleanSnippet = HtmlCompat.fromHtml(
+                    val cleanSnippet = androidx.core.text.HtmlCompat.fromHtml(
                         item.optString("snippet", ""),
-                        HtmlCompat.FROM_HTML_MODE_LEGACY
+                        androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY
                     ).toString().trim()
                     results.add(
                         WikipediaSearchSuggestion(
@@ -210,7 +209,10 @@ object WikipediaReaderService {
                 ?: throw Exception("Unable to load article '$title'")
 
             val rawDisplayTitle = parseObj.optString("displaytitle", title)
-            val cleanDisplayTitle = HtmlCompat.fromHtml(rawDisplayTitle, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trim()
+            val cleanDisplayTitle = androidx.core.text.HtmlCompat.fromHtml(
+                rawDisplayTitle,
+                androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY
+            ).toString().trim()
             val revId = parseObj.optLong("revid", 1L)
             val pageId = parseObj.optLong("pageid", 1L)
             val html = parseObj.getJSONObject("text").optString("*", "")
@@ -235,122 +237,39 @@ object WikipediaReaderService {
         val doc = Jsoup.parse(html, "https://$lang.wikipedia.org/")
         val container = doc.selectFirst(".mw-parser-output") ?: doc.body()
 
-        // Strip scripts, styles, edit links, navboxes, and empty clutter
+        // Strip all infoboxes, tables, sidebars, navboxes, images, captions, references, and non-prose clutter
         container.select(
-            ".mw-empty-elt, .mw-editsection, table.ambox, .navbox, .metadata, style, script, noscript, iframe, object, embed, .noprint, .sistersitebox"
+            ".mw-empty-elt, .mw-editsection, table, .infobox, .infobox_v2, .infobox_v3, .vcard, " +
+                ".sidebar, .navbox, .vertical-navbox, .metadata, .hatnote, .dablink, .shortdescription, " +
+                ".toc, #toc, #coordinates, .geo-inline, .geo-dms, .mw-references-wrap, .reflist, .references, " +
+                ".refbegin, figure, .thumb, .gallery, .box-More_citations_needed, .ambox, .ombox, .tmbox, " +
+                "sup.reference, .reference, .mw-ext-cite-error, .noprint, .sistersitebox, .portal, " +
+                ".ext-phonos, .haudio, style, script, noscript, iframe, object, embed, audio, video"
         ).remove()
 
         var elementIdCounter = 0
+        val maxSentences = 60
 
-        for (el in container.children()) {
-            val textValue = el.text().trim()
-            val tagName = el.tagName().lowercase()
+        for (p in container.select("p")) {
+            if (elementsList.size >= maxSentences) break
+            val rawParagraph = p.text().replace(Regex("\\s+"), " ").trim()
+            val paragraphText = WikiTextCleaner.cleanProse(rawParagraph, lang)
+            if (paragraphText.length < 10 || !paragraphText.any { it.isLetter() }) continue
 
-            when {
-                tagName in listOf("h1", "h2", "h3", "h4", "h5", "h6") -> {
-                    if (textValue.isNotEmpty()) {
-                        elementsList.add(
-                            WikiElement(
-                                id = "elem_${elementIdCounter++}",
-                                type = WikiElementType.HEADING,
-                                originalText = textValue,
-                                metaValue = tagName
-                            )
-                        )
-                    }
-                }
-                tagName == "p" -> {
-                    if (textValue.length > 5) {
-                        elementsList.add(
-                            WikiElement(
-                                id = "elem_${elementIdCounter++}",
-                                type = WikiElementType.PARAGRAPH,
-                                originalText = sanitizeInlineHtml(el.html().trim())
-                            )
-                        )
-                    }
-                }
-                tagName == "ul" || tagName == "ol" -> {
-                    for (li in el.select("li")) {
-                        val liText = li.text().trim()
-                        if (liText.isNotEmpty()) {
-                            elementsList.add(
-                                WikiElement(
-                                    id = "elem_${elementIdCounter++}",
-                                    type = WikiElementType.LIST_ITEM,
-                                    originalText = sanitizeInlineHtml(li.html().trim())
-                                )
-                            )
-                        }
-                    }
-                }
-                tagName == "table" -> {
-                    val tableBuilder = StringBuilder()
-                    for (row in el.select("tr").take(14)) {
-                        val colsList = row.select("td, th").map { it.text().trim() }.filter { it.isNotEmpty() }
-                        if (colsList.isNotEmpty()) {
-                            tableBuilder.append(colsList.joinToString(" | ")).append("\n")
-                        }
-                    }
-                    val tableContent = tableBuilder.toString().trim()
-                    if (tableContent.isNotEmpty()) {
-                        elementsList.add(
-                            WikiElement(
-                                id = "elem_${elementIdCounter++}",
-                                type = WikiElementType.TABLE_GRID,
-                                originalText = tableContent
-                            )
-                        )
-                    }
-                }
-                tagName == "div" && (el.hasClass("reflist") || el.hasClass("references")) -> {
-                    for ((idx, ref) in el.select("li").take(15).withIndex()) {
-                        val refText = ref.text().trim()
-                        if (refText.isNotEmpty()) {
-                            elementsList.add(
-                                WikiElement(
-                                    id = "elem_${elementIdCounter++}",
-                                    type = WikiElementType.REFERENCE_CITATION,
-                                    originalText = "[${idx + 1}] $refText"
-                                )
-                            )
-                        }
-                    }
-                }
-                else -> {
-                    val img = el.selectFirst("img")
-                    if (img != null) {
-                        val src = img.absUrl("src").ifEmpty { img.attr("src") }
-                        val finalSrc = normalizeHttpsUrl(src)
-                        val caption = el.selectFirst("figcaption, .thumbcaption")?.text()?.trim()
-                            ?: img.attr("alt").orEmpty()
+            val sentences = paragraphText
+                .split(Regex("(?<=[.!?؟۔])\\s+"))
+                .map { WikiTextCleaner.cleanProse(it, lang) }
+                .filter { it.length > 3 && it.any { ch -> ch.isLetter() } }
 
-                        if (finalSrc.startsWith("https://")) {
-                            elementsList.add(
-                                WikiElement(
-                                    id = "elem_${elementIdCounter++}",
-                                    type = WikiElementType.IMAGE_CAPTION,
-                                    originalText = caption,
-                                    metaValue = finalSrc
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (elementsList.isEmpty()) {
-            for (p in doc.select("p")) {
-                if (p.text().trim().length > 10) {
-                    elementsList.add(
-                        WikiElement(
-                            id = "elem_${elementIdCounter++}",
-                            type = WikiElementType.PARAGRAPH,
-                            originalText = sanitizeInlineHtml(p.html().trim())
-                        )
+            for (sentence in sentences) {
+                if (elementsList.size >= maxSentences) break
+                elementsList.add(
+                    WikiElement(
+                        id = "elem_${elementIdCounter++}",
+                        type = WikiElementType.PARAGRAPH,
+                        originalText = sentence
                     )
-                }
+                )
             }
         }
 
@@ -364,13 +283,6 @@ object WikipediaReaderService {
             trimmed.startsWith("http://") -> "https://" + trimmed.removePrefix("http://")
             else -> trimmed
         }
-    }
-
-    private fun sanitizeInlineHtml(rawHtml: String): String {
-        val safelist = org.jsoup.safety.Safelist.basic()
-            .addAttributes("a", "href", "title")
-            .addTags("sup", "sub", "code")
-        return Jsoup.clean(rawHtml, safelist)
     }
 
     suspend fun translateElement(
@@ -392,100 +304,36 @@ object WikipediaReaderService {
             return@withContext original
         }
 
-        val apiKey = BuildConfig.GEMINI_API_KEY
-        val hasGeminiKey = apiKey.isNotEmpty() && !apiKey.contains("GEMINI_API_KEY")
-
-        if (hasGeminiKey) {
+        // Free Google Translate endpoint only, retrying once if a request fails
+        for (attempt in 0..1) {
             try {
-                val translation = translateWithGemini(apiKey, isoSource, isoTarget, original)
-                if (translation.isNotEmpty() && !translation.startsWith("Error")) {
-                    saveToTranslationMemory(context, isoSource, isoTarget, original, translation)
-                    return@withContext translation
+                val translated = translateWithGoogle(isoSource, isoTarget, original)
+                if (translated.isNotBlank()) {
+                    saveToTranslationMemory(context, isoSource, isoTarget, original, translated)
+                    return@withContext translated
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Gemini translation failed (${e::class.java.simpleName}), falling back")
+                Log.w(TAG, "Google Translate attempt ${attempt + 1} failed", e)
+            }
+            if (attempt == 0) {
+                delay(250)
             }
         }
 
-        try {
-            val fallback = translateWithGoogle(isoSource, isoTarget, original)
-            if (fallback.isNotEmpty()) {
-                saveToTranslationMemory(context, isoSource, isoTarget, original, fallback)
-                return@withContext fallback
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Google Translate fallback failed", e)
-        }
-
-        original
-    }
-
-    private fun translateWithGemini(apiKey: String, sl: String, tl: String, text: String): String {
-        val systemInstructionText = """
-            You are a professional bilingual e-book translator. Translate the input from language code [$sl] to [$tl].
-            Rules:
-            - Translate ONLY human-readable text.
-            - Preserve HTML tags (such as <b>, <i>, <a>, <sup>, <code>) accurately.
-            - Preserve numbers, chemical formulas, names, scientific notation, and URLs untouched.
-            - Never summarize, omit text, or add commentary. Return ONLY the translated text.
-        """.trimIndent()
-
-        val requestBodyJson = JSONObject().apply {
-            put("contents", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("parts", JSONArray().apply {
-                        put(JSONObject().apply {
-                            put("text", text)
-                        })
-                    })
-                })
-            })
-            put("systemInstruction", JSONObject().apply {
-                put("parts", JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("text", systemInstructionText)
-                    })
-                })
-            })
-            put("generationConfig", JSONObject().apply {
-                put("temperature", 0.1)
-            })
-        }
-
-        val mediaType = "application/json; charset=utf-8".toMediaType()
-        val body = requestBodyJson.toString().toRequestBody(mediaType)
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey"
-        val request = Request.Builder().url(url).post(body).build()
-
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw Exception("HTTP ${response.code}")
-            val resStr = response.body?.string() ?: ""
-            return JSONObject(resStr)
-                .optJSONArray("candidates")
-                ?.optJSONObject(0)
-                ?.optJSONObject("content")
-                ?.optJSONArray("parts")
-                ?.optJSONObject(0)
-                ?.optString("text")
-                ?.trim()
-                .orEmpty()
-        }
+        ""
     }
 
     private fun translateWithGoogle(sl: String, tl: String, text: String): String {
-        val plainOrClean = if (text.contains("<a ") || text.contains("<b>") || text.contains("<i>")) {
-            text
-        } else {
-            text
-        }
-        val encodedText = URLEncoder.encode(plainOrClean, "UTF-8")
+        val encodedText = URLEncoder.encode(text, "UTF-8")
         val url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=$sl&tl=$tl&dt=t&q=$encodedText"
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", USER_AGENT)
             .build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return ""
+            if (!response.isSuccessful) {
+                throw Exception("Translate HTTP ${response.code}")
+            }
             val bodyString = response.body?.string() ?: return ""
             val segments = JSONArray(bodyString).optJSONArray(0) ?: return ""
             val builder = StringBuilder()
@@ -497,3 +345,4 @@ object WikipediaReaderService {
         }
     }
 }
+

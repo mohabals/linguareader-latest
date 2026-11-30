@@ -359,72 +359,77 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             isWikiLoading.value = true
-            wikiMessage.value = "Consulting Wikipedia..."
+            wikiTranslationProgress.value = 0f
+            wikiMessage.value = "Loading Wikipedia..."
             val context = getApplication<Application>()
             try {
                 // First check if cached and matches revision id
                 val cached = com.example.api.WikipediaCacheManager.getCachedArticle(context, isoSource, isoTarget, title)
                 val latestRev = if (cached != null) com.example.api.WikipediaCacheManager.fetchLatestRevisionId(isoSource, title) else -1L
                 
-                if (cached != null && (latestRev == -1L || latestRev == cached.revId)) {
-                    // Instantly load from cache
+                if (cached != null && cached.elements.isNotEmpty() && (latestRev == -1L || latestRev == cached.revId)) {
                     activeWikipediaArticle.value = cached
-                    wikiMessage.value = "Loaded offline cached copy!"
+                    wikiTranslationProgress.value = 1f
+                    wikiMessage.value = null
                     return@launch
                 }
                 
-                // If cache mismatch or does not exist, fetch live!
-                wikiMessage.value = "Fetching live Wikipedia structure..."
+                // Fetch live prose sentences
                 val article = com.example.api.WikipediaReaderService.fetchAndParseArticle(isoSource, isoTarget, title)
-                
-                // Progressive rendering: Show original content immediately
                 activeWikipediaArticle.value = article
-                wikiMessage.value = "Translating content progressively..."
+                if (article.elements.isEmpty()) {
+                    wikiTranslationProgress.value = 1f
+                    wikiMessage.value = null
+                    return@launch
+                }
+                wikiMessage.value = null
                 
                 // Periodically trigger background sync condition checks
                 com.example.api.WikipediaBackgroundSync.triggerBackgroundSyncIfNeeded(context, viewModelScope)
                 
-                // Translate blocks incrementally
+                // Translate sentences incrementally via Google Translate
                 val elements = article.elements.toMutableList()
-                var translatedCount = 0
+                var processedCount = 0
                 
                 for (i in elements.indices) {
                     val elem = elements[i]
                     if (elem.originalText.isNotEmpty() && elem.translatedText.isEmpty()) {
                         val translation = com.example.api.WikipediaReaderService.translateElement(context, isoSource, isoTarget, elem)
-                        elements[i] = elem.copy(translatedText = translation)
-                        translatedCount++
+                        elements[i] = if (translation.isNotBlank()) {
+                            elem.copy(translatedText = translation, metaValue = "")
+                        } else {
+                            elem.copy(translatedText = "", metaValue = "translation_unavailable")
+                        }
+                        processedCount++
                         
                         // Emit progressive update so UI updates immediately
                         activeWikipediaArticle.value = article.copy(elements = elements.toList())
-                        wikiTranslationProgress.value = (translatedCount.toFloat() / elements.size)
+                        wikiTranslationProgress.value = (processedCount.toFloat() / elements.size)
                     }
                 }
+                wikiTranslationProgress.value = 1f
                 
-                // Save to cache only when real translations were produced
+                // Cache only when sentences translated cleanly without failures
                 val hasRealTranslation = elements.any {
                     it.originalText.isNotBlank() &&
                         it.translatedText.isNotBlank() &&
                         it.translatedText != it.originalText
                 }
-                if (hasRealTranslation) {
+                val hasUnavailable = elements.any { it.metaValue == "translation_unavailable" }
+                if (hasRealTranslation && !hasUnavailable) {
                     val fullyTranslated = article.copy(elements = elements.toList())
                     com.example.api.WikipediaCacheManager.saveArticleToCache(context, fullyTranslated)
-                    wikiMessage.value = "Article fully translated and cached!"
-                    loadOfflineArticlesIndex() // refresh local cache list
-                } else {
-                    wikiMessage.value = "Translation unavailable right now. Showing original article."
+                    loadOfflineArticlesIndex()
                 }
             } catch (e: Exception) {
-                wikiMessage.value = "Error: ${e.message}"
                 Log.e("ReaderVM", "Wikipedia article translation failed", e)
-                // If offline or network fails, try to load any available cached copy as fallback
                 val anyCached = com.example.api.WikipediaCacheManager.getCachedArticle(context, isoSource, isoTarget, title)
-                if (anyCached != null) {
+                if (anyCached != null && anyCached.elements.isNotEmpty()) {
                     activeWikipediaArticle.value = anyCached
-                    wikiMessage.value = "Offline access fallback (Using cached version)."
+                    wikiTranslationProgress.value = 1f
+                    wikiMessage.value = null
                 } else {
-                    wikiMessage.value = "Network failure: Unable to fetch Wikipedia. Check connection."
+                    wikiMessage.value = "Unable to load Wikipedia article. Check connection."
                 }
             } finally {
                 isWikiLoading.value = false

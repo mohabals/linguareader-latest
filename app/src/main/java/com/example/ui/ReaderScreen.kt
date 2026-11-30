@@ -287,6 +287,7 @@ fun ReaderScreen(
                             fontSizeScale = fontSizeScale,
                             alwaysShowTranslation = false,
                             translationLanguage = activeStory?.translationLanguage.orEmpty(),
+                            originalLanguage = activeStory?.language.orEmpty(),
                             isGlassy = isGlassy,
                             onAnalyze = {
                                 com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)

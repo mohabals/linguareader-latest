@@ -411,6 +411,7 @@ fun SavedScreen(
                                 fontSizeScale = fontSizeScale,
                                 alwaysShowTranslation = showTranslationAlways,
                                 translationLanguage = selectedStoryForReview?.translationLanguage.orEmpty(),
+                                originalLanguage = selectedStoryForReview?.language.orEmpty(),
                                 onAnalyze = {
                                     com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
                                 },

@@ -3,6 +3,7 @@ package com.example.api
 import android.util.Log
 import androidx.core.text.HtmlCompat
 import com.example.util.LanguageUtils
+import com.example.util.WikiTextCleaner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -116,9 +117,11 @@ object WikipediaAndTranslationService {
         val isoTarget = LanguageUtils.toIsoCode(targetLang)
         if (isoSource == isoTarget) return@withContext emptyList()
 
-        val cleanSentences = text.split(Regex("(?<=[.!?؟])\\s+|\\n+"))
-            .map { it.trim() }
-            .filter { it.length > 3 }
+        val cleanedText = text.lines()
+            .joinToString("\n") { line -> WikiTextCleaner.cleanProse(line, isoSource) }
+        val cleanSentences = cleanedText.split(Regex("(?<=[.!?؟])\\s+|\\n+"))
+            .map { WikiTextCleaner.cleanProse(it, isoSource) }
+            .filter { it.length > 3 && it.any { ch -> ch.isLetter() } }
             .take(30)
 
         if (cleanSentences.isEmpty()) return@withContext emptyList()
@@ -127,49 +130,57 @@ object WikipediaAndTranslationService {
         val encodedText = URLEncoder.encode(combinedText, "UTF-8")
         val url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=$isoSource&tl=$isoTarget&dt=t&q=$encodedText"
 
-        try {
-            val request = Request.Builder()
-                .url(url)
-                .header("User-Agent", "BilingualReader/1.0 (Android)")
-                .build()
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return@withContext emptyList()
-                }
-                val bodyString = response.body?.string() ?: return@withContext emptyList()
-                val outerArray = JSONArray(bodyString).optJSONArray(0)
-                    ?: return@withContext emptyList()
-
-                val fullTranslated = StringBuilder()
-                for (i in 0 until outerArray.length()) {
-                    val translatedSeg = outerArray.optJSONArray(i)?.optString(0).orEmpty()
-                    fullTranslated.append(translatedSeg)
-                }
-                val translatedLines = fullTranslated.toString()
-                    .split("\n")
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-
-                if (translatedLines.size == cleanSentences.size) {
-                    cleanSentences.zip(translatedLines).map { (orig, trans) ->
-                        TranslatedPair(orig, trans)
+        for (attempt in 0..1) {
+            try {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "BilingualReader/1.0 (Android)")
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw Exception("Translate HTTP ${response.code}")
                     }
-                } else {
-                    val pairs = mutableListOf<TranslatedPair>()
+                    val bodyString = response.body?.string() ?: return@withContext emptyList()
+                    val outerArray = JSONArray(bodyString).optJSONArray(0)
+                        ?: return@withContext emptyList()
+
+                    val fullTranslated = StringBuilder()
                     for (i in 0 until outerArray.length()) {
-                        val inner = outerArray.optJSONArray(i)
-                        val translatedSeg = inner?.optString(0)?.trim().orEmpty()
-                        val originalSeg = inner?.optString(1)?.trim().orEmpty()
-                        if (originalSeg.isNotEmpty() && translatedSeg.isNotEmpty()) {
-                            pairs.add(TranslatedPair(originalSeg, translatedSeg))
-                        }
+                        val translatedSeg = outerArray.optJSONArray(i)?.optString(0).orEmpty()
+                        fullTranslated.append(translatedSeg)
                     }
-                    pairs
+                    val translatedLines = fullTranslated.toString()
+                        .split("\n")
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+
+                    val pairs = if (translatedLines.size == cleanSentences.size) {
+                        cleanSentences.zip(translatedLines).map { (orig, trans) ->
+                            TranslatedPair(orig, trans)
+                        }
+                    } else {
+                        val fallbackPairs = mutableListOf<TranslatedPair>()
+                        for (i in 0 until outerArray.length()) {
+                            val inner = outerArray.optJSONArray(i)
+                            val translatedSeg = inner?.optString(0)?.trim().orEmpty()
+                            val originalSeg = inner?.optString(1)?.trim().orEmpty()
+                            if (originalSeg.isNotEmpty() && translatedSeg.isNotEmpty()) {
+                                fallbackPairs.add(TranslatedPair(originalSeg, translatedSeg))
+                            }
+                        }
+                        fallbackPairs
+                    }
+                    if (pairs.isNotEmpty()) {
+                        return@withContext pairs
+                    }
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "Translation attempt ${attempt + 1} failed", e)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Translation failed", e)
-            emptyList()
+            if (attempt == 0) {
+                kotlinx.coroutines.delay(250)
+            }
         }
+        emptyList()
     }
 }

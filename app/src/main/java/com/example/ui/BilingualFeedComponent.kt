@@ -293,6 +293,7 @@ fun BilingualFeedComponent(
                                 fontSizeScale = fontSizeScale,
                                 alwaysShowTranslation = false,
                                 translationLanguage = activeStory?.translationLanguage.orEmpty(),
+                                originalLanguage = activeStory?.language.orEmpty(),
                                 onWordSelected = { word ->
                                     selectedWordInfo = getParserInfo(word) ?: WordParsingInfo(
                                         word = word,
@@ -330,136 +331,154 @@ fun BilingualFeedComponent(
                 .zIndex(10f)
         ) {
             selectedWordInfo?.let { parseDetails ->
-                GlassyCard(
-                    shape = RoundedCornerShape(24.dp),
-                    depth = 6.dp,
-                    isClearVariant = false,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(16.dp, shape = RoundedCornerShape(24.dp))
-                ) {
-                    Column(
+                WordParserHudOverlay(
+                    parseDetails = parseDetails,
+                    onSpeak = { viewModel.speakText(parseDetails.word) },
+                    onAnalyze = {
+                        com.example.api.GeminiClient.launchOnDeviceAnalysis(context, parseDetails.word)
+                    },
+                    onDismiss = { selectedWordInfo = null }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun WordParserHudOverlay(
+    parseDetails: WordParsingInfo,
+    onSpeak: () -> Unit,
+    onDismiss: () -> Unit,
+    onAnalyze: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    GlassyCard(
+        shape = RoundedCornerShape(24.dp),
+        depth = 6.dp,
+        isClearVariant = false,
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(16.dp, shape = RoundedCornerShape(24.dp))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp)
+        ) {
+            // Word title & quick TTS row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = parseDetails.word,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                textDirection = TextDirection.Content
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = parseDetails.phonetic,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = parseDetails.partOfSpeech.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(
+                        onClick = onSpeak,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp)
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), CircleShape)
+                            .size(40.dp)
                     ) {
-                        // Word title & quick TTS row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = parseDetails.word,
-                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = parseDetails.phonetic,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                    )
-                                }
-                                Text(
-                                    text = parseDetails.partOfSpeech.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                                )
-                            }
+                        Icon(
+                            imageVector = Icons.Default.VolumeUp,
+                            contentDescription = "Speak Tapped Word",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                // Text to Speech (TTS) Speak Button
-                                IconButton(
-                                    onClick = { viewModel.speakText(parseDetails.word) },
-                                    modifier = Modifier
-                                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), CircleShape)
-                                        .size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.VolumeUp,
-                                        contentDescription = "Speak Tapped Word",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                // Interactive Gemini AI Breakdown trigger or fallback analysis option
-                                IconButton(
-                                    onClick = {
-                                        com.example.api.GeminiClient.launchOnDeviceAnalysis(context, parseDetails.word)
-                                    },
-                                    modifier = Modifier
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
-                                        .size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.AutoAwesome,
-                                        contentDescription = "AI Analyze with Gemini",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                // Close HUD button
-                                IconButton(
-                                    onClick = { selectedWordInfo = null },
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Dismiss Parser",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                        
-                        Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Translation breakdown
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
+                    if (onAnalyze != null) {
+                        IconButton(
+                            onClick = onAnalyze,
+                            modifier = Modifier
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
+                                .size(40.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Translate,
-                                contentDescription = "Translation Symbol",
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = parseDetails.translation,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                             )
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        // Linguistic context details fables notes
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = parseDetails.contextNotes,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = "AI Analyze with Gemini",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
+
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Dismiss Parser",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Translate,
+                    contentDescription = "Translation Symbol",
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = parseDetails.translation,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = parseDetails.contextNotes,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

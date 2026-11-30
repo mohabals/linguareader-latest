@@ -38,6 +38,9 @@ object LanguageUtils {
             normalized.contains("portuguese") || normalized.contains("português") -> "pt"
             normalized.contains("russian") || normalized.contains("русский") -> "ru"
             normalized.contains("arabic") || normalized.contains("العربية") -> "ar"
+            normalized.contains("hebrew") || normalized.contains("עברית") -> "he"
+            normalized.contains("persian") || normalized.contains("farsi") || normalized.contains("فارسی") -> "fa"
+            normalized.contains("urdu") || normalized.contains("اردو") -> "ur"
             normalized.contains("japanese") || normalized.contains("日本語") -> "ja"
             normalized.contains("korean") || normalized.contains("한국어") -> "ko"
             normalized.contains("chinese") || normalized.contains("mandarin") -> "zh"
@@ -45,6 +48,13 @@ object LanguageUtils {
             normalized.contains("dutch") || normalized.contains("nederlands") -> "nl"
             else -> "en"
         }
+    }
+
+    fun isRtlLanguage(nameOrCode: String?): Boolean {
+        val normalized = nameOrCode?.trim()?.lowercase().orEmpty()
+        if (normalized.isEmpty()) return false
+        val iso = toIsoCode(normalized)
+        return iso == "ar" || iso == "he" || iso == "iw" || iso == "fa" || iso == "pes" || iso == "ur"
     }
 
     fun toDisplayName(nameOrCode: String?): String {

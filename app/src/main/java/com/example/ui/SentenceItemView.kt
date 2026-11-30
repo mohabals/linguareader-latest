@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
+import com.example.util.LanguageUtils
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -87,11 +88,17 @@ fun SentenceItemView(
     fontSizeScale: Float = 1.0f,
     alwaysShowTranslation: Boolean = false,
     translationLanguage: String = "",
+    originalLanguage: String = "",
     onWordSelected: ((String) -> Unit)? = null,
     isGlassy: Boolean = false,
     onAnalyze: (() -> Unit)? = null,
     onRevealTranslation: () -> Unit = {},
-    onSpeak: ((String) -> Unit)? = null
+    onSpeak: ((String) -> Unit)? = null,
+    showMarkStoppedButton: Boolean = true,
+    showBookmarkStar: Boolean = true,
+    showExternalTranslateButton: Boolean = true,
+    translationUnavailable: Boolean = false,
+    isTranslationLoading: Boolean = false
 ) {
     var isExpanded by remember(sentence.id) { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
@@ -105,12 +112,11 @@ fun SentenceItemView(
         }
     }
 
-    val isRtlOriginal = remember(sentence.originalText) {
-        sentence.originalText.any { it in '\u0600'..'\u06FF' || it in '\u0590'..'\u05FF' }
+    val isRtlOriginal = remember(originalLanguage) {
+        LanguageUtils.isRtlLanguage(originalLanguage)
     }
-    val isRtlTranslated = remember(sentence.translatedText, translationLanguage) {
-        translationLanguage.equals("Arabic", ignoreCase = true) ||
-            sentence.translatedText.any { it in '\u0600'..'\u06FF' || it in '\u0590'..'\u05FF' }
+    val isRtlTranslated = remember(translationLanguage) {
+        LanguageUtils.isRtlLanguage(translationLanguage)
     }
     val translationHeader = remember(translationLanguage) {
         val trimmed = translationLanguage.trim()
@@ -220,26 +226,28 @@ fun SentenceItemView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onToggleSaved()
-                        },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .scale(scaleFactor)
-                            .testTag("save_sentence_button_$index")
-                    ) {
-                        Icon(
-                            imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                            contentDescription = "Save sentence",
-                            tint = if (sentence.isSaved) {
-                                Color(0xFFFFB300)
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                    if (showBookmarkStar) {
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onToggleSaved()
                             },
-                            modifier = Modifier.size(20.dp)
-                        )
+                            modifier = Modifier
+                                .size(40.dp)
+                                .scale(scaleFactor)
+                                .testTag("save_sentence_button_$index")
+                        ) {
+                            Icon(
+                                imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = "Save sentence",
+                                tint = if (sentence.isSaved) {
+                                    Color(0xFFFFB300)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                },
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
                     Icon(
@@ -289,7 +297,7 @@ fun SentenceItemView(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = (18 * fontSizeScale).sp,
                                         lineHeight = (26 * fontSizeScale).sp,
-                                        textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Content
+                                        textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                                     ),
                                     color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
@@ -304,7 +312,7 @@ fun SentenceItemView(
                             fontSize = (19 * fontSizeScale).sp,
                             lineHeight = (28 * fontSizeScale).sp,
                             textAlign = if (isRtlOriginal) TextAlign.Right else TextAlign.Start,
-                            textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Content
+                            textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                         ),
                         color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth()
@@ -325,7 +333,7 @@ fun SentenceItemView(
                             fontSize = (15 * fontSizeScale).sp,
                             lineHeight = (22 * fontSizeScale).sp,
                             textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start,
-                            textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Content
+                            textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Ltr
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         modifier = Modifier.fillMaxWidth()
@@ -365,19 +373,35 @@ fun SentenceItemView(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    CompositionLocalProvider(
-                        LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
-                    ) {
+                    if (sentence.translatedText.isNotBlank()) {
+                        CompositionLocalProvider(
+                            LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
+                        ) {
+                            Text(
+                                text = sentence.translatedText,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = FontWeight.Normal,
+                                    fontSize = (16 * fontSizeScale).sp,
+                                    lineHeight = (24 * fontSizeScale).sp,
+                                    textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start,
+                                    textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Ltr
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else if (isTranslationLoading) {
                         Text(
-                            text = sentence.translatedText,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = FontWeight.Normal,
-                                fontSize = (16 * fontSizeScale).sp,
-                                lineHeight = (24 * fontSizeScale).sp,
-                                textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start,
-                                textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Content
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = "Translating...",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else if (translationUnavailable || sentence.translatedText.isBlank()) {
+                        Text(
+                            text = "translation unavailable",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -424,54 +448,62 @@ fun SentenceItemView(
                             }
                         }
 
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                try {
-                                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(android.content.Intent.EXTRA_TEXT, sentence.originalText)
-                                        `package` = "com.google.android.apps.translate"
+                        if (showExternalTranslateButton) {
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    try {
+                                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(android.content.Intent.EXTRA_TEXT, sentence.originalText)
+                                            `package` = "com.google.android.apps.translate"
+                                        }
+                                        context.startActivity(intent)
+                                    } catch (e: Exception) {
+                                        val encodedText = java.net.URLEncoder.encode(sentence.originalText, "UTF-8")
+                                        val webIntent = android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse("https://translate.google.com/?sl=auto&tl=en&text=$encodedText&op=translate")
+                                        )
+                                        context.startActivity(webIntent)
                                     }
-                                    context.startActivity(intent)
-                                } catch (e: Exception) {
-                                    val encodedText = java.net.URLEncoder.encode(sentence.originalText, "UTF-8")
-                                    val webIntent = android.content.Intent(
-                                        android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse("https://translate.google.com/?sl=auto&tl=en&text=$encodedText&op=translate")
-                                    )
-                                    context.startActivity(webIntent)
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Translate,
+                                    contentDescription = "Google Translate",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        if (showMarkStoppedButton) {
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onMarkStopped()
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isStoppedHere) Icons.Default.CheckCircle else Icons.Default.Check,
+                                    contentDescription = "Mark as stopped here",
+                                    tint = if (isStoppedHere) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val textToCopy = if (sentence.translatedText.isNotBlank()) {
+                                    "${sentence.originalText}\n${sentence.translatedText}"
+                                } else {
+                                    sentence.originalText
                                 }
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Translate,
-                                contentDescription = "Google Translate",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onMarkStopped()
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isStoppedHere) Icons.Default.CheckCircle else Icons.Default.Check,
-                                contentDescription = "Mark as stopped here",
-                                tint = if (isStoppedHere) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val textToCopy = "${sentence.originalText}\n${sentence.translatedText}"
                                 clipboardManager.setText(AnnotatedString(textToCopy))
                                 onCopy("Copied sentence to clipboard!")
                             },

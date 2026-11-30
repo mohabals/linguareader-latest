@@ -41,6 +41,9 @@ object WikipediaCacheManager {
 
         try {
             val json = JSONObject(targetFile.readText())
+            if (json.optInt("cacheVersion", 1) < 3) {
+                return@withContext null
+            }
             val cachedTargetLang = LanguageUtils.toIsoCode(json.optString("targetLang", "en"))
             if (!cachedTargetLang.equals(isoTarget, ignoreCase = true)) {
                 return@withContext null
@@ -53,15 +56,17 @@ object WikipediaCacheManager {
                 val typeName = item.optString("type", WikiElementType.PARAGRAPH.name)
                 val parsedType = WikiElementType.entries.firstOrNull { it.name == typeName }
                     ?: WikiElementType.PARAGRAPH
-                elements.add(
-                    WikiElement(
-                        id = item.getString("id"),
-                        type = parsedType,
-                        originalText = item.getString("originalText"),
-                        translatedText = item.optString("translatedText", ""),
-                        metaValue = item.optString("metaValue", "")
+                if (parsedType == WikiElementType.PARAGRAPH) {
+                    elements.add(
+                        WikiElement(
+                            id = item.getString("id"),
+                            type = parsedType,
+                            originalText = item.getString("originalText"),
+                            translatedText = item.optString("translatedText", ""),
+                            metaValue = item.optString("metaValue", "")
+                        )
                     )
-                )
+                }
             }
 
             WikipediaArticle(
@@ -85,6 +90,7 @@ object WikipediaCacheManager {
         val file = File(context.filesDir, getSafeFileName(isoSource, isoTarget, article.title))
         try {
             val json = JSONObject().apply {
+                put("cacheVersion", 3)
                 put("title", article.title)
                 put("pageId", article.pageId)
                 put("revId", article.revId)
