@@ -1,6 +1,4 @@
-batch f19
-swipe 540 1800 540 900
-wait 2
-swipe 540 1800 540 900
-wait 2
-shot hist5
+batch f20
+tap 838 1456
+wait 30
+shot hist6
