@@ -1,11 +1,7 @@
-batch f4
-clear
-wait 10
-tapt Continue as Guest
-wait 3
-tap 188 2156
-wait 2
+batch f5
+tap 838 234
+wait 1
 tap 369 233
 text Arte
 wait 3
-shot arte1
+shot arte2
