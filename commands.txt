@@ -1,10 +1,4 @@
-batch a6
-tap 838 234
-wait 1
-tap 369 233
-wait 1
-text Arte
-wait 1
-tap 964 234
-wait 5
-shot searcharte2
+batch a7
+tap 838 1129
+wait 15
+shot imported
