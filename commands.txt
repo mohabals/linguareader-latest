@@ -1,8 +1,8 @@
-batch f16
+batch f17
 tap 369 233
 wait 2
-text Historia de España
+text Historia de Espana
 wait 2
 tap 964 234
 wait 3
-shot hist2
+shot hist3
