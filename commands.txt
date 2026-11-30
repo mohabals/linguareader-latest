@@ -1,4 +1,4 @@
-batch v12
-swipe 540 1800 540 800
+batch v13
+tap 582 1724
 wait 2
-shot settings6
+shot resetdialog
