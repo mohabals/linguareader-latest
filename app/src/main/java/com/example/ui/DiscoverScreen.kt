@@ -71,6 +71,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import coil.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.BackHandler
 import com.example.ui.theme.LocalAppThemeStyle
 import com.example.util.LanguageUtils
 import com.example.viewmodel.ReaderViewModel
@@ -496,8 +500,14 @@ fun DiscoverScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     if (article.imageUrl != null) {
+                                        val thumbUrl = article.imageUrl.let { u -> if (u.startsWith("//")) "https:" + u else u.replace("http://", "https://") }
                                         AsyncImage(
-                                            model = article.imageUrl,
+                                            model = ImageRequest.Builder(LocalContext.current)
+                                                .data(thumbUrl)
+                                                .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
+                                                .crossfade(true)
+                                                .build(),
+                                            error = rememberVectorPainter(Icons.Default.AutoStories),
                                             contentDescription = article.title,
                                             modifier = Modifier
                                                 .size(54.dp)
@@ -618,6 +628,7 @@ fun DiscoverScreen(
 
         // Live Wikipedia Reader Overlay
         val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsState()
+        BackHandler(enabled = activeWikiArticle != null) { viewModel.closeWikipediaArticle() }
         activeWikiArticle?.let { article ->
             WikipediaReaderComponent(
                 viewModel = viewModel,

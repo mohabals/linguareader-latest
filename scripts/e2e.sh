@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+PKG=com.aistudio.storyreader.fklpwq
+mkdir -p shots
+shot() { adb exec-out screencap -p > "shots/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
+find_xy() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  python3 - "$1" <<'PY'
+import re,sys
+t=sys.argv[1].lower(); x=open('/tmp/ui.xml',encoding='utf8').read()
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    txt=(re.search(r' text="([^"]*)"',n) or [0,''])[1]+' '+(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1]
+    if t in txt.lower():
+        b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+        if b:
+            a=list(map(int,b.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+PY
+}
+tap_text() { xy=$(find_xy "$1"); if [ -n "$xy" ]; then adb shell input tap $xy; sleep ${2:-3}; return 0; fi; echo "NO ELEMENT: $1" >> shots/notes.log; return 1; }
+swipe_up() { adb shell input swipe 540 1700 540 600 400; sleep 1.5; }
+step() { tap_text "$1" "$3" && shot "$2"; }
+adb install -r apk/*.apk
+adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
+shot 01-login
+tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
+NAVY=2155
+nav_discover() { tap 188 $NAVY 3; }
+nav_home() { tap 366 $NAVY 3; }
+nav_feed() { tap 543 $NAVY 3; }
+nav_saved() { tap 721 $NAVY 3; }
+nav_settings() { tap 895 $NAVY 3; }
+tap_text "Guest" 12 || tap 540 2160 12; shot 02-discover
+tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15; shot 04-results
+adb shell input keyevent 111; sleep 1
+tap_text "Read Live" 18 || tap 353 1087 18; shot 06-reader-open
+tap 335 493 3; shot 08-reader-tap-word
+tap 969 397 3; shot 09-reader-expand
+tap 1013 210 3; shot 10-reader-settings
+adb shell input keyevent 4; sleep 2; shot 11-after-back-1
+nav_feed; shot 13-feed
+swipe_up; shot 14-feed-scrolled; tap 97 240 2; shot 14b-after-feed-back
+nav_saved; shot 15-saved
+nav_home; shot 16-home
+swipe_up; shot 17-home-scrolled
+nav_settings; shot 18-settings
+swipe_up; shot 19-settings-scrolled
+swipe_up; shot 20-settings-scrolled2
+swipe_up; shot 21-settings-bottom
+nav_discover; shot 22-discover
+tap 439 453 3; tap 443 233 2; adb shell input text "Egipto"; adb shell input keyevent 66; sleep 10; shot 23-arabic-results
+adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
+adb logcat -d -s AndroidRuntime:E > shots/crash.log
+sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
