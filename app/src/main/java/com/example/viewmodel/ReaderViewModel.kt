@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.LocalDatabase
 import com.example.data.SentenceRepository
 import com.example.model.*
+import com.example.util.StreakCalculator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -207,9 +208,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun resetDatabase() {
         viewModelScope.launch {
-            repository.deleteAll()
-            repository.deleteAllStories()
-            repository.deleteAllGroups()
+            // Clear every local table — sentences, stories, groups, activity
+            // logs, progress, achievements and monthly challenges — so the
+            // "factory defaults" message is actually true.
+            repository.clearAllUserTables()
             loadInitialFablesData()
             simulateSignOut()
             _importResult.emit(ImportResult.Success(0, "App completely reset to factory defaults!"))
@@ -913,6 +915,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val newSaved = !sentence.isSaved
             repository.update(sentence.copy(isSaved = newSaved))
+            // Saving a sentence can unlock the "starred_10" achievement.
+            val prog = repository.getUserProgress() ?: UserProgress()
+            val todayCount = repository.getActivityLog(getCurrentDateStr())?.sentencesRead ?: 0
+            checkAndUnlockAchievements(prog, todayCount)
             val uid = currentUserFlow.value?.uid
             if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
                 val firebaseManager = com.example.data.remote.firebase.FirebaseManager.getInstance(getApplication())
@@ -1037,9 +1043,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         currentStreak = 0,
                         longestStreak = 0,
                         lastReadDate = "",
-                        shieldsCount = 1, // Start with 1 shield of welcome!
+                        shieldsCount = 0, // Real empty start: no starter shields or XP.
                         levelTitle = "Reader",
-                        levelXP = 50,
+                        levelXP = 0,
                         currentGoalSentences = 10,
                         difficulty = "Intermediate"
                     )
@@ -1075,36 +1081,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 repository.insertAchievements(catalog)
             }
 
-            // Prefill some historic logs to show a beautiful GitHub heatmap calendar on start!
-            val logs = repository.allActivityLogs.first()
-            if (logs.isEmpty()) {
-                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                
-                // Seed 38-day streak: Dec 20, 2025 to Jan 26, 2026
-                val cal = java.util.Calendar.getInstance()
-                cal.set(2025, java.util.Calendar.DECEMBER, 20)
-                val endCal = java.util.Calendar.getInstance()
-                endCal.set(2026, java.util.Calendar.JANUARY, 26)
-                while (!cal.after(endCal)) {
-                    val dateStr = sdf.format(cal.time)
-                    repository.insertActivityLog(ActivityLog(date = dateStr, sentencesRead = 12, cardsReviewed = 3, minutesSpent = 15))
-                    cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
-                }
-                
-                // Seed 2-day streak: Jan 29 to Jan 30, 2026
-                repository.insertActivityLog(ActivityLog(date = "2026-01-29", sentencesRead = 10, cardsReviewed = 2, minutesSpent = 12))
-                repository.insertActivityLog(ActivityLog(date = "2026-01-30", sentencesRead = 11, cardsReviewed = 4, minutesSpent = 14))
-                
-                // Seed 1-day streak: Feb 1, 2026
-                repository.insertActivityLog(ActivityLog(date = "2026-02-01", sentencesRead = 8, cardsReviewed = 1, minutesSpent = 10))
-                
-                // Seed 1-day streak: May 9, 2026
-                repository.insertActivityLog(ActivityLog(date = "2026-05-09", sentencesRead = 15, cardsReviewed = 1, minutesSpent = 8))
-                
-                // Seed 2-day streak: May 31 to Jun 1, 2026
-                repository.insertActivityLog(ActivityLog(date = "2026-05-31", sentencesRead = 14, cardsReviewed = 2, minutesSpent = 15))
-                repository.insertActivityLog(ActivityLog(date = "2026-06-01", sentencesRead = 10, cardsReviewed = 3, minutesSpent = 11))
-            }
         }
     }
 
@@ -1133,11 +1109,28 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             val updatedLog = currentLog.copy(sentencesRead = currentLog.sentencesRead + 1)
             repository.insertActivityLog(updatedLog)
 
+            // Streak and XP are computed from real activity only: consecutive
+            // reading days ending today, and +10 XP per sentence read.
+            val allLogs = repository.allActivityLogs.first()
+            val activeDates = allLogs.filter { it.sentencesRead > 0 }.map { it.date }.toSet()
             val currentProg = repository.getUserProgress() ?: UserProgress()
+            val currentStreak = StreakCalculator.currentStreak(activeDates, todayStr)
+            val longestStreak = maxOf(
+                currentProg.longestStreak,
+                StreakCalculator.longestStreak(activeDates)
+            )
+            val newXp = (currentProg.levelXP + 10).coerceIn(0, 10_000_000)
             val updatedProg = currentProg.copy(
-                lastReadDate = todayStr
+                currentStreak = currentStreak,
+                longestStreak = longestStreak,
+                lastReadDate = todayStr,
+                levelXP = newXp,
+                levelTitle = getLevelTitleForXP(newXp)
             )
             repository.insertUserProgress(updatedProg)
+
+            // Achievements are checked after every read so they can unlock.
+            checkAndUnlockAchievements(updatedProg, updatedLog.sentencesRead)
         }
     }
 

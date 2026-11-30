@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.ripple.rememberRipple
@@ -71,6 +72,7 @@ data class WordParsingInfo(
 fun BilingualFeedComponent(
     viewModel: ReaderViewModel,
     onScrollStateChanged: (Boolean) -> Unit,
+    onWordPopupOpenChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val stories by viewModel.allStories.collectAsState()
@@ -100,6 +102,12 @@ fun BilingualFeedComponent(
 
     // Interactive parser selected word details panel state
     var selectedWordInfo by remember { mutableStateOf<WordParsingInfo?>(null) }
+
+    // Tell the host (ReaderScreen) when the word popup opens/closes so it can
+    // hide the floating action buttons that would otherwise cover the sheet.
+    LaunchedEffect(selectedWordInfo) {
+        onWordPopupOpenChanged(selectedWordInfo != null)
+    }
 
     val carouselListState = rememberLazyListState()
     val feedListState = rememberLazyListState()
@@ -359,10 +367,17 @@ fun WordParserHudOverlay(
         modifier = modifier
             .fillMaxWidth()
             .shadow(16.dp, shape = RoundedCornerShape(24.dp))
+            // Opaque solid background: GlassyCard is translucent by design in
+            // both themes (liquid-glass surface / 50% surfaceVariant), so feed
+            // text bled through the sheet. This solid layer sits underneath
+            // the glass surface and makes the popup fully opaque.
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = 480.dp)
+                .verticalScroll(rememberScrollState())
                 .padding(4.dp)
         ) {
             // Word title & quick TTS row
