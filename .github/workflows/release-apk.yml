@@ -1,0 +1,37 @@
+name: Release APK (from main)
+
+on:
+  push:
+    branches: [apk-release]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore (it is gitignored)
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
+      - name: Publish private release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          SHORT=${SHA:0:7}
+          cp app/build/outputs/apk/debug/*.apk "BilingualReader-${SHORT}.apk"
+          ls -l BilingualReader-*.apk
+          gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA}"
