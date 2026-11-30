@@ -1,7 +1,10 @@
-batch a1
-clear
-wait 10
-shot login
-tapt Continue as Guest
-wait 5
-shot home
+batch a2
+tap 540 2156
+wait 3
+shot feed
+tap 767 1229
+wait 3
+shot popup
+tap 802 398
+wait 2
+shot singlecards
