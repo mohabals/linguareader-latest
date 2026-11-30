@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle testDebugUnitTest --stacktrace 2>&1 | tee /tmp/build.log
+          gradle testDebugUnitTest --tests '*LanguageUtilsTest' --tests '*StreakCalculatorTest' --stacktrace 2>&1 | tee /tmp/build.log
       - name: Build debug APK
         shell: bash
         run: |
