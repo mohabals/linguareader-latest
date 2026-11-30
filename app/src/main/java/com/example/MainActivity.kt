@@ -114,12 +114,8 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         return
     }
 
-    // Keep the selected tab across rotation/process death. Only the enum name
-    // is saved; it is restored with valueOf (every name is a valid constant).
-    var currentScreenName by rememberSaveable { mutableStateOf(ReaderScreenType.DISCOVER.name) }
-    var currentScreen: ReaderScreenType
-        get() = ReaderScreenType.valueOf(currentScreenName)
-        set(value) { currentScreenName = value.name }
+    // Keep the selected tab across rotation/process death (enums are Serializable).
+    var currentScreen by rememberSaveable { mutableStateOf(ReaderScreenType.DISCOVER) }
 
     BackHandler(enabled = currentScreen != ReaderScreenType.DISCOVER) {
         currentScreen = ReaderScreenType.DISCOVER
