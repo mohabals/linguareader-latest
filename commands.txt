@@ -1,7 +1,7 @@
-batch a15
+batch a16
 swipe 540 2000 540 400
 wait 2
-shot imp9
+shot imp11
 swipe 540 2000 540 400
 wait 2
-shot imp10
+shot imp12
