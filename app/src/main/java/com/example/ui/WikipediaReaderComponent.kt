@@ -58,6 +58,7 @@ import com.example.model.SentenceCard
 import com.example.model.WikiElementType
 import com.example.model.WikipediaArticle
 import com.example.ui.theme.LocalAppThemeStyle
+import com.example.ui.theme.DesignTokens
 import com.example.util.LanguageUtils
 import com.example.viewmodel.ReaderViewModel
 
@@ -104,7 +105,7 @@ fun WikipediaReaderComponent(
                         )
                         Text(
                             text = "${LanguageUtils.toDisplayName(article.lang)} → $targetLanguageName",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

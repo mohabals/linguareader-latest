@@ -424,7 +424,7 @@ fun WelcomeStepView(
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
             Text(
                 text = "Welcome.",
@@ -458,7 +458,7 @@ fun WelcomeStepView(
             )
         }
 
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Space32))
 
         // Moving abstract beautiful canvas decoration
         Box(
@@ -491,7 +491,7 @@ fun WelcomeStepView(
             )
         }
 
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Space32))
 
         Button(
             onClick = onContinue,
@@ -499,7 +499,7 @@ fun WelcomeStepView(
                 .fillMaxWidth()
                 .height(56.dp)
                 .scale(buttonScale),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             ),
@@ -534,11 +534,11 @@ fun UserNameStepView(
             color = MaterialTheme.colorScheme.onBackground
         )
         
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
         // Premium elegant Glassmorphic text field block
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
             border = BorderStroke(
                 width = 1.5.dp,
@@ -552,7 +552,7 @@ fun UserNameStepView(
         ) {
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 20.dp, vertical = 18.dp)
+                    .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space16)
                     .fillMaxWidth(),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -623,7 +623,7 @@ fun UserNameStepView(
             }
         }
 
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Space32))
 
         Button(
             onClick = onContinue,
@@ -631,7 +631,7 @@ fun UserNameStepView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
@@ -773,7 +773,7 @@ fun LanguagePickerStepView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(DesignTokens.CornerLarge),
                 color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
             ) {
@@ -839,7 +839,7 @@ fun LanguagePickerStepView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
@@ -953,7 +953,7 @@ fun JourneyPreviewStepView(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = desc,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.LabelFloor),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                 )
                             }
@@ -963,14 +963,14 @@ fun JourneyPreviewStepView(
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
         Button(
             onClick = onContinue,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             )
@@ -1027,7 +1027,7 @@ fun GoalSelectionStepView(
                 
                 Surface(
                     onClick = { onGoalSelected(count) },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(DesignTokens.CornerLarge),
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                     } else {
@@ -1064,7 +1064,7 @@ fun GoalSelectionStepView(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "$tier: $bio",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.LabelFloor),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -1078,7 +1078,7 @@ fun GoalSelectionStepView(
                             ) {
                                 Text(
                                     text = " POPULAR ",
-                                    fontSize = 9.sp,
+                                    fontSize = DesignTokens.LabelFloor,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -1096,14 +1096,14 @@ fun GoalSelectionStepView(
             }
         }
 
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
         Button(
             onClick = onContinue,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             )
@@ -1127,7 +1127,7 @@ fun CreateAccountStepView(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(bottom = 28.dp)
+            modifier = Modifier.padding(bottom = DesignTokens.Space24)
         ) {
             Box(
                 modifier = Modifier
@@ -1303,7 +1303,7 @@ fun LoadingStepView(
             )
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
         Text(
             text = captionText,
@@ -1344,7 +1344,7 @@ fun FinalWelcomeStepView(
                     modifier = Modifier.size(36.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space16))
             Text(
                 text = "Welcome, $userName.",
                 style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
@@ -1364,12 +1364,12 @@ fun FinalWelcomeStepView(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f),
             border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(DesignTokens.Space16),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -1398,20 +1398,20 @@ fun FinalWelcomeStepView(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Build language mastery through daily reading immersion",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.LabelFloor),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
         Button(
             onClick = onStartReading,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             ),

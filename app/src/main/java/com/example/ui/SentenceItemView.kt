@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 import com.example.util.LanguageUtils
+import com.example.ui.theme.DesignTokens
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -214,7 +215,7 @@ fun SentenceItemView(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF4CAF50),
-                                        fontSize = 9.sp
+                                        fontSize = DesignTokens.LabelFloor
                                     )
                                 )
                             }
@@ -363,7 +364,7 @@ fun SentenceItemView(
                         text = translationHeader,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
+                            fontSize = DesignTokens.LabelFloor,
                             letterSpacing = 1.sp,
                             textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start
                         ),

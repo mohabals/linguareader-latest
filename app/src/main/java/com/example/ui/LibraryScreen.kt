@@ -48,6 +48,7 @@ import com.example.R
 import com.example.model.Story
 import com.example.model.StoryGroup
 import com.example.viewmodel.ReaderViewModel
+import com.example.ui.theme.DesignTokens
 import coil.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -233,9 +234,9 @@ fun LibraryScreen(
                                             .height(172.dp)
                                             .shadow(
                                                 elevation = if (isExpanded) 10.dp else 4.dp,
-                                                shape = RoundedCornerShape(24.dp)
+                                                shape = RoundedCornerShape(DesignTokens.CornerLarge)
                                             )
-                                            .clip(RoundedCornerShape(24.dp))
+                                            .clip(RoundedCornerShape(DesignTokens.CornerLarge))
                                             .clickable {
                                                 expandedGroupId = if (isExpanded) null else group.id
                                             },
@@ -249,7 +250,7 @@ fun LibraryScreen(
                                                         colors = gradientColors
                                                     )
                                                 )
-                                                .padding(14.dp)
+                                                .padding(DesignTokens.Space16)
                                         ) {
                                             Column(
                                                 modifier = Modifier.fillMaxSize(),
@@ -265,6 +266,7 @@ fun LibraryScreen(
                                                         Text(
                                                             text = "CATEGORY #${index + 1}",
                                                             style = MaterialTheme.typography.labelSmall.copy(
+                                                                fontSize = DesignTokens.LabelFloor,
                                                                 fontWeight = FontWeight.Bold,
                                                                 letterSpacing = 1.sp,
                                                                 color = Color.White.copy(alpha = 0.65f)
@@ -308,12 +310,13 @@ fun LibraryScreen(
                                                                 groupStories.size
                                                             ),
                                                             style = MaterialTheme.typography.labelSmall.copy(
+                                                                fontSize = DesignTokens.LabelFloor,
                                                                 color = Color.White,
                                                                 fontWeight = FontWeight.Bold
                                                             ),
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                            modifier = Modifier.padding(horizontal = DesignTokens.Space8, vertical = DesignTokens.Space4)
                                                         )
                                                     }
                                                 }
@@ -326,7 +329,7 @@ fun LibraryScreen(
                                                 ) {
                                                     Row(
                                                         verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                                                     ) {
                                                         IconButton(
                                                             onClick = { showCreateStoryDialog = group },
@@ -429,6 +432,7 @@ fun LibraryScreen(
                                                         expStories.size
                                                     ),
                                                     style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontSize = DesignTokens.LabelFloor,
                                                         color = Color.White.copy(alpha = 0.8f),
                                                         fontWeight = FontWeight.Bold
                                                     )
@@ -495,6 +499,7 @@ fun LibraryScreen(
                                                             Text(
                                                                 text = "%02d".format(storyIdx + 1),
                                                                 style = MaterialTheme.typography.labelSmall.copy(
+                                                                    fontSize = DesignTokens.LabelFloor,
                                                                     fontWeight = FontWeight.Bold,
                                                                     color = if (isSelected) Color.Black else Color.White
                                                                 )
@@ -569,6 +574,7 @@ fun LibraryScreen(
                             Text(
                                 text = "WIKIPEDIA SPOTLIGHTS",
                                 style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = DesignTokens.LabelFloor,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.5.sp,
                                     color = MaterialTheme.colorScheme.primary
@@ -731,7 +737,7 @@ fun LibraryScreen(
 
                                                     Text(
                                                         text = if (article.snippet.isNotBlank()) article.snippet else "Press to open live bilingual translation read...",
-                                                        style = MaterialTheme.typography.labelSmall,
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis
@@ -787,7 +793,7 @@ fun LibraryScreen(
                                                 expandedGroupId = grp.id
                                                 showCategoriesDialog = false
                                             }
-                                            .padding(14.dp),
+                                            .padding(DesignTokens.Space16),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
@@ -856,7 +862,7 @@ fun LibraryScreen(
                                                     onNavigateToFeed()
                                                     showStoriesDialog = false
                                                 }
-                                                .padding(14.dp),
+                                                .padding(DesignTokens.Space16),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
@@ -923,7 +929,7 @@ fun LibraryScreen(
                                                     onNavigateToFeed()
                                                     showBookmarksDialog = false
                                                 }
-                                                .padding(14.dp),
+                                                .padding(DesignTokens.Space16),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
@@ -1329,7 +1335,7 @@ fun DashboardStatTile(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

@@ -96,7 +96,7 @@ fun VerificationPendingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(28.dp),
+                .padding(DesignTokens.Space24),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -124,7 +124,7 @@ fun VerificationPendingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
             // Header Texts
             Text(
@@ -152,7 +152,7 @@ fun VerificationPendingScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = DesignTokens.Space12, vertical = DesignTokens.Space8)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -165,7 +165,7 @@ fun VerificationPendingScreen(
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
             // Info Alerts or Fallback Notice
             AnimatedVisibility(visible = isFallback) {
@@ -294,7 +294,7 @@ fun VerificationPendingScreen(
                             .height(52.dp)
                             .testTag("verify_refresh_button"),
                         enabled = !isCheckingStatus,
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                     ) {
                         if (isCheckingStatus) {
                             CircularProgressIndicator(
@@ -326,7 +326,7 @@ fun VerificationPendingScreen(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("open_email_app_button"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                     ) {
                         Icon(imageVector = Icons.Default.Email, contentDescription = "Inbox")
                         Spacer(modifier = Modifier.width(8.dp))
@@ -353,7 +353,7 @@ fun VerificationPendingScreen(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("resend_email_button"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                     ) {
                         Icon(imageVector = Icons.Default.SendToMobile, contentDescription = "Resend")
                         Spacer(modifier = Modifier.width(8.dp))
@@ -381,7 +381,7 @@ fun VerificationPendingScreen(
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.secondary
                     ),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(DesignTokens.CornerMedium),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f))
                 ) {
                     Icon(imageVector = Icons.Default.DeveloperMode, contentDescription = "Dev Mode")
@@ -407,7 +407,7 @@ fun VerificationPendingScreen(
                 Text("Cancel & Back to Log In", fontWeight = FontWeight.Bold)
             }
 
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space24))
         }
     }
 }

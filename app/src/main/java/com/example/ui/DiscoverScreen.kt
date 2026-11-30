@@ -77,6 +77,7 @@ import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import com.example.ui.theme.LocalAppThemeStyle
+import com.example.ui.theme.DesignTokens
 import com.example.util.LanguageUtils
 import com.example.viewmodel.ReaderViewModel
 
@@ -321,7 +322,7 @@ fun DiscoverScreen(
             if (LanguageUtils.toIsoCode(wikiLang) == LanguageUtils.toIsoCode(targetLang)) {
                 Text(
                     text = "Source and translation language are the same (${LanguageUtils.toDisplayName(targetLang)}). Pick a different target language.",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -333,25 +334,25 @@ fun DiscoverScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                     ),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(DesignTokens.CornerMedium),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 6.dp)
+                        .padding(vertical = DesignTokens.Space8)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp)
+                            .padding(DesignTokens.Space16)
                     ) {
                         if (wikiLoading) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(DesignTokens.Space24),
                                 strokeWidth = 2.5.dp,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(DesignTokens.Space8))
                         }
                         Text(
                             text = wikiMsg ?: "Searching Wikipedia...",
@@ -419,7 +420,7 @@ fun DiscoverScreen(
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
                                 TextButton(onClick = { viewModel.clearRecentSearches() }) {
-                                    Text("Clear", style = MaterialTheme.typography.labelSmall)
+                                    Text("Clear", style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor))
                                 }
                             }
                             FlowRow(
@@ -468,7 +469,7 @@ fun DiscoverScreen(
                                     }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(14.dp),
+                                    modifier = Modifier.padding(DesignTokens.Space16),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
@@ -486,7 +487,7 @@ fun DiscoverScreen(
                                         )
                                         Text(
                                             text = "${cached.lang.uppercase()} → ${cached.targetLang.uppercase()}",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -496,7 +497,7 @@ fun DiscoverScreen(
                                     ) {
                                         Text(
                                             text = "Offline",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -527,7 +528,7 @@ fun DiscoverScreen(
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                                 Row(
                                     verticalAlignment = Alignment.Top,
                                     modifier = Modifier.fillMaxWidth()
@@ -625,10 +626,11 @@ fun DiscoverScreen(
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                                         Text(
                                             text = "Read Live",
                                             style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = DesignTokens.LabelFloor,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
@@ -650,7 +652,7 @@ fun DiscoverScreen(
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = "Import",
-                                            style = MaterialTheme.typography.labelSmall
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor)
                                         )
                                     }
                                 }
