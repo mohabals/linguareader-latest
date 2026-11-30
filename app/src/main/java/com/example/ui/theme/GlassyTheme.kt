@@ -262,7 +262,7 @@ fun Modifier.glassySurface(
 @Composable
 fun GlassyCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(DesignTokens.CornerLarge),
     isClearVariant: Boolean = false,
     depth: Dp = 2.dp,
     content: @Composable ColumnScope.() -> Unit
@@ -274,7 +274,7 @@ fun GlassyCard(
             modifier = modifier.glassySurface(shape = shape, isClearVariant = isClearVariant, depth = depth)
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(DesignTokens.Space16),
                 content = content
             )
         }
@@ -289,7 +289,7 @@ fun GlassyCard(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(DesignTokens.Space16),
                 content = content
             )
         }
@@ -367,7 +367,7 @@ fun GlassyButton(
 
     Box(
         modifier = modifier
-            .height(52.dp)
+            .height(DesignTokens.MinTouchTarget)
             .shadow(
                 elevation = if (enabled) 6.dp else 0.dp,
                 shape = CircleShape,

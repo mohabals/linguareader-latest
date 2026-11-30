@@ -52,6 +52,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.res.pluralStringResource
 import com.example.R
+import com.example.ui.theme.DesignTokens
 
 @Composable
 fun SavedScreen(
@@ -190,9 +191,9 @@ fun SavedScreen(
                                     .height(animatedCardHeight)
                                     .shadow(
                                         elevation = if (isExpanded) 12.dp else 4.dp,
-                                        shape = RoundedCornerShape(28.dp)
+                                        shape = RoundedCornerShape(DesignTokens.CornerLarge)
                                     )
-                                    .clip(RoundedCornerShape(28.dp))
+                                    .clip(RoundedCornerShape(DesignTokens.CornerLarge))
                                     .clickable {
                                         expandedGroupId = if (isExpanded) null else group.id
                                         coroutineScope.launch {
@@ -205,7 +206,7 @@ fun SavedScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(brush = Brush.linearGradient(colors = gradientColors))
-                                        .padding(20.dp)
+                                        .padding(DesignTokens.Space16)
                                 ) {
                                     // Background Watermark Index
                                     Text(
@@ -226,8 +227,9 @@ fun SavedScreen(
                                             Text(
                                                 text = "REVIEW CATEGORY",
                                                 style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = DesignTokens.LabelFloor,
                                                     fontWeight = FontWeight.Bold,
-                                                    letterSpacing = 1.5.sp,
+                                                    letterSpacing = 1.sp,
                                                     color = Color.White.copy(alpha = 0.6f)
                                                 )
                                             )
@@ -250,10 +252,11 @@ fun SavedScreen(
                                                 Text(
                                                     text = countText,
                                                     style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontSize = DesignTokens.LabelFloor,
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
                                                     ),
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                    modifier = Modifier.padding(horizontal = DesignTokens.Space8, vertical = DesignTokens.Space4)
                                                 )
                                             }
                                         }
@@ -275,7 +278,7 @@ fun SavedScreen(
                                                             .clickable {
                                                                 selectedStoryForReview = story
                                                             }
-                                                            .padding(10.dp),
+                                                            .padding(DesignTokens.Space12),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
                                                         Icon(
@@ -295,15 +298,16 @@ fun SavedScreen(
                                                         )
                                                         Surface(
                                                             color = Color.White.copy(alpha = 0.15f),
-                                                            shape = RoundedCornerShape(6.dp)
+                                                            shape = RoundedCornerShape(DesignTokens.CornerSmall)
                                                         ) {
                                                             Text(
                                                                 text = " $storySavedCount ",
                                                                 style = MaterialTheme.typography.labelSmall.copy(
+                                                                    fontSize = DesignTokens.LabelFloor,
                                                                     color = Color.White,
                                                                     fontWeight = FontWeight.Bold
                                                                 ),
-                                                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                                                modifier = Modifier.padding(horizontal = DesignTokens.Space8, vertical = DesignTokens.Space4)
                                                             )
                                                         }
                                                     }
@@ -374,8 +378,9 @@ fun SavedScreen(
                             Text(
                                 text = "REVIEWING STORY",
                                 style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = DesignTokens.LabelFloor,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.6.sp
+                                    letterSpacing = 1.sp
                                 ),
                                 color = MaterialTheme.colorScheme.primary
                             )

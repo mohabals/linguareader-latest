@@ -142,7 +142,7 @@ fun PremiumLoginScreen(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(DesignTokens.CornerLarge))
                         .background(
                             Brush.linearGradient(
                                 listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
@@ -221,7 +221,7 @@ fun PremiumLoginScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(DesignTokens.CornerMedium))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                                 .padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -230,7 +230,7 @@ fun PremiumLoginScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                                     .background(
                                         if (activeMode == LoginScreenMode.SIGN_IN) MaterialTheme.colorScheme.primary
                                         else Color.Transparent
@@ -254,7 +254,7 @@ fun PremiumLoginScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                                     .background(
                                         if (activeMode == LoginScreenMode.SIGN_UP) MaterialTheme.colorScheme.primary
                                         else Color.Transparent
@@ -336,7 +336,7 @@ fun PremiumLoginScreen(
                         errorMessage?.let { err ->
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(DesignTokens.CornerSmall),
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.2f))
                             ) {
@@ -344,7 +344,7 @@ fun PremiumLoginScreen(
                                     text = err,
                                     color = MaterialTheme.colorScheme.error,
                                     style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(10.dp),
+                                    modifier = Modifier.padding(DesignTokens.Space8),
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -354,7 +354,7 @@ fun PremiumLoginScreen(
                         successMessage?.let { success ->
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(DesignTokens.CornerSmall),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
                             ) {
@@ -362,7 +362,7 @@ fun PremiumLoginScreen(
                                     text = success,
                                     color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(10.dp),
+                                    modifier = Modifier.padding(DesignTokens.Space8),
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -381,7 +381,7 @@ fun PremiumLoginScreen(
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth().testTag("login_email_input"),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                     )
 
                                     OutlinedTextField(
@@ -400,7 +400,7 @@ fun PremiumLoginScreen(
                                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth().testTag("login_password_input"),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                     )
 
                                     Row(
@@ -461,7 +461,7 @@ fun PremiumLoginScreen(
                                             }
                                         },
                                         modifier = Modifier.fillMaxWidth().height(52.dp).testTag("sign_in_button"),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                     ) {
                                         Icon(Icons.Default.Login, contentDescription = null)
                                         Spacer(modifier = Modifier.width(8.dp))
@@ -473,7 +473,7 @@ fun PremiumLoginScreen(
                                     // One-tap simulator profile access
                                     InstantDemoSection(viewModel, onLoginSuccess)
 
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
                                     // Guest entry access point
                                     GuestEntrySection(viewModel, onLoginSuccess)
@@ -484,7 +484,7 @@ fun PremiumLoginScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                                     ) {
                                         OutlinedTextField(
                                             value = firstName,
@@ -494,7 +494,7 @@ fun PremiumLoginScreen(
                                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                             singleLine = true,
                                             modifier = Modifier.weight(1f).testTag("register_first_name_input"),
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                         )
                                         OutlinedTextField(
                                             value = lastName,
@@ -504,7 +504,7 @@ fun PremiumLoginScreen(
                                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                             singleLine = true,
                                             modifier = Modifier.weight(1f).testTag("register_last_name_input"),
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                         )
                                     }
 
@@ -522,7 +522,7 @@ fun PremiumLoginScreen(
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth().testTag("register_email_input"),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                     )
 
                                     OutlinedTextField(
@@ -541,7 +541,7 @@ fun PremiumLoginScreen(
                                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth().testTag("register_password_input"),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                     )
 
                                     // Password Strength Analyzer Gauge
@@ -559,7 +559,7 @@ fun PremiumLoginScreen(
                                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth().testTag("register_confirm_password_input"),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                     )
 
                                     // Avatar Choice Carousel Selection
@@ -666,7 +666,7 @@ fun PremiumLoginScreen(
                                             }
                                         },
                                         modifier = Modifier.fillMaxWidth().height(52.dp).testTag("sign_up_button"),
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(DesignTokens.CornerMedium),
                                         enabled = agreeToTerms
                                     ) {
                                         Icon(Icons.Default.CloudUpload, contentDescription = null)
@@ -725,7 +725,7 @@ fun PremiumLoginScreen(
                                                 successMessage = null
                                             },
                                             modifier = Modifier.fillMaxWidth().height(52.dp).testTag("forgot_final_login_button"),
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                         ) {
                                             Icon(Icons.Default.Login, contentDescription = null)
                                             Spacer(modifier = Modifier.width(8.dp))
@@ -763,7 +763,7 @@ fun PremiumLoginScreen(
                                                 }
                                             },
                                             modifier = Modifier.fillMaxWidth().testTag("forgot_email_input"),
-                                            shape = RoundedCornerShape(14.dp)
+                                            shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                         )
 
                                         Button(
@@ -804,7 +804,7 @@ fun PremiumLoginScreen(
                                                 }
                                             },
                                             modifier = Modifier.fillMaxWidth().height(52.dp).testTag("forgot_reset_button"),
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(DesignTokens.CornerMedium),
                                             enabled = isEmailInputValid && !isLoading
                                         ) {
                                             Icon(Icons.Default.Send, contentDescription = null)
@@ -838,13 +838,13 @@ fun PremiumLoginScreen(
 
             // Benefits highlight banner
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(DesignTokens.CornerLarge),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.06f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(DesignTokens.Space16),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -870,7 +870,7 @@ fun PremiumLoginScreen(
                         )
                         Text(
                             text = "Get real-time phonology hints, highlighted terminology and adaptive tracking.",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.LabelFloor),
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                         )
                     }
@@ -918,6 +918,7 @@ fun DividerSection() {
         Text(
             text = "OR USE SIMULATOR",
             style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = DesignTokens.LabelFloor,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             ),
@@ -955,7 +956,7 @@ fun InstantDemoSection(viewModel: ReaderViewModel, onLoginSuccess: () -> Unit) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
         ) {
             Box(
                 modifier = Modifier
@@ -1015,7 +1016,7 @@ fun GuestEntrySection(viewModel: ReaderViewModel, onLoginSuccess: () -> Unit) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
         ) {
             Box(
                 modifier = Modifier

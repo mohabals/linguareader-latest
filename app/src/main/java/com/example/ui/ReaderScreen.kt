@@ -43,6 +43,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import com.example.viewmodel.ReaderViewModel
+import com.example.ui.theme.DesignTokens
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 
@@ -114,7 +115,7 @@ fun ReaderScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 6.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(DesignTokens.CornerMedium))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
@@ -123,7 +124,7 @@ fun ReaderScreen(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                         .background(if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { readViewMode = "side-by-side_feed" }
                         .padding(vertical = 10.dp),
@@ -149,7 +150,7 @@ fun ReaderScreen(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                         .background(if (readViewMode == "classic") MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { readViewMode = "classic" }
                         .padding(vertical = 10.dp),

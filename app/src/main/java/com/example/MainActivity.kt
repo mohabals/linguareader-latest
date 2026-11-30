@@ -44,6 +44,7 @@ import com.example.ui.ReaderScreen
 import com.example.ui.SavedScreen
 import com.example.ui.SettingsScreen
 import com.example.ui.VerificationPendingScreen
+import com.example.ui.theme.DesignTokens
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.ReaderViewModel
@@ -275,7 +276,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(top = 18.dp, bottom = 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
+                        .padding(top = DesignTokens.Space16, bottom = 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (currentScreen == ReaderScreenType.FEED) {
@@ -303,7 +304,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.8.sp
+                                letterSpacing = 1.5.sp
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.viewmodel.ReaderViewModel
+import com.example.ui.theme.DesignTokens
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -54,12 +55,12 @@ fun SettingsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Space16)
     ) {
         // --- Cloud Authentication & Session Controls Profile card ---
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
             ),
@@ -73,10 +74,10 @@ fun SettingsScreen(
                 )
             )
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Cloud,
@@ -155,7 +156,7 @@ fun SettingsScreen(
                                     Text(
                                         text = if (isGuest) "Guest Mode (not synced)" else if (isVerified) "Verified Account" else "Email Verification Pending",
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 11.sp,
+                                            fontSize = DesignTokens.LabelFloor,
                                             fontWeight = FontWeight.Bold
                                         ),
                                         color = if (isVerified) Color(0xFF2E7D32) else Color(0xFFC67100)
@@ -228,7 +229,7 @@ fun SettingsScreen(
                                 AnimatedVisibility(visible = showPasswordPanel) {
                                     Column(
                                         modifier = Modifier.padding(top = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                                     ) {
                                         OutlinedTextField(
                                             value = currentPassInput,
@@ -397,7 +398,7 @@ fun SettingsScreen(
                             onDismissRequest = { showDeleteDialog = false; deleteConfirmText = "" },
                             title = { Text("Permanently Delete Account?", fontWeight = FontWeight.Bold) },
                             text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Space8)) {
                                     Text(
                                         text = "Warning: This action is irreversible. All your local and synchronised Firestore history, streak tallies, XP points, and settings profiles will be permanently destroyed.\n\nPlease type \"DELETE\" in the field below to confirm your decision:",
                                         style = MaterialTheme.typography.bodyMedium
@@ -454,7 +455,7 @@ fun SettingsScreen(
         // 1. Text Size Customization Slider (With Preview!)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             ),
@@ -468,10 +469,10 @@ fun SettingsScreen(
                 )
             )
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                 ) {
                     Icon(
                         imageVector = Icons.Default.FormatSize,
@@ -547,7 +548,7 @@ fun SettingsScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             ),
@@ -561,10 +562,10 @@ fun SettingsScreen(
                 )
             )
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                 ) {
                     Icon(
                         imageVector = Icons.Default.VolumeUp,
@@ -619,7 +620,7 @@ fun SettingsScreen(
                     )
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
                 // Rate Setting Row
                 Row(
@@ -664,7 +665,7 @@ fun SettingsScreen(
         // 2. Translation Mode Switch
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             ),
@@ -681,13 +682,13 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(DesignTokens.Space16),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -724,7 +725,7 @@ fun SettingsScreen(
         // 4. Force App Theme overrides (System / Dark / Light)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             ),
@@ -738,10 +739,10 @@ fun SettingsScreen(
                 )
             )
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Palette,
@@ -771,7 +772,7 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(DesignTokens.CornerMedium))
                                 .background(
                                     if (isSelected) MaterialTheme.colorScheme.primaryContainer
                                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -809,7 +810,7 @@ fun SettingsScreen(
         val appThemeStyle by viewModel.appTheme.collectAsState()
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             ),
@@ -823,10 +824,10 @@ fun SettingsScreen(
                 )
             )
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Palette,
@@ -852,7 +853,7 @@ fun SettingsScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                 ) {
                     listOf(
                         Pair("natural", "Natural Tones"),
@@ -862,7 +863,7 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(DesignTokens.CornerMedium))
                                 .background(
                                     if (isSelected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -899,7 +900,7 @@ fun SettingsScreen(
         // 4.5. Onboarding Playback Control Panel
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
             ),
@@ -913,10 +914,10 @@ fun SettingsScreen(
                 )
             )
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Launch,
@@ -931,7 +932,7 @@ fun SettingsScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
                 Text(
                     text = "If you want to modify your avatar name, your mother tongue language translation index, or change target languages, you can re-run the onboarding configuration setup.",
@@ -948,7 +949,7 @@ fun SettingsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(DesignTokens.CornerMedium)
                 ) {
                     Icon(Icons.Default.Celebration, contentDescription = "Rerun")
                     Spacer(modifier = Modifier.width(8.dp))
@@ -960,7 +961,7 @@ fun SettingsScreen(
         // 5. Hard Reset Database Options (With safety latch!)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerLarge),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.15f)
             ),
@@ -974,10 +975,10 @@ fun SettingsScreen(
                 )
             )
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
@@ -992,7 +993,7 @@ fun SettingsScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
                 Text(
                     text = "This will erase all custom added category groups, bilingual story feeds, current bookmarks, and saved cards, restoring the default classic bilingual fables.",
@@ -1006,7 +1007,7 @@ fun SettingsScreen(
                     onClick = { showResetConfirmation = true },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(DesignTokens.CornerMedium)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = "Reset system")
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1046,7 +1047,7 @@ fun SettingsScreen(
                     Text("Cancel")
                 }
             },
-            shape = RoundedCornerShape(28.dp)
+            shape = RoundedCornerShape(DesignTokens.CornerLarge)
         )
     }
 }
