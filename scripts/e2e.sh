@@ -22,7 +22,7 @@ swipe_up() { adb shell input swipe 540 1700 540 600 400; sleep 1.5; }
 step() { tap_text "$1" "$3" && shot "$2"; }
 adb install -r apk/*.apk
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
 shot 01-login
 tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
 NAVY=2155
@@ -31,10 +31,10 @@ nav_home() { tap 366 $NAVY 3; }
 nav_feed() { tap 543 $NAVY 3; }
 nav_saved() { tap 721 $NAVY 3; }
 nav_settings() { tap 895 $NAVY 3; }
-tap_text "Guest" 6; shot 02-discover
-tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 10; shot 04-results
+tap_text "Guest" 12; shot 02-discover
+tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15; shot 04-results
 adb shell input keyevent 111; sleep 1
-tap_text "Read Live" 12; shot 06-reader-open
+tap_text "Read Live" 18; shot 06-reader-open
 tap 335 493 3; shot 08-reader-tap-word
 tap 969 397 3; shot 09-reader-expand
 tap 1013 210 3; shot 10-reader-settings
