@@ -1,8 +1,10 @@
-batch f9
-swipe 540 2100 540 300 200
-swipe 540 2100 540 300 200
-swipe 540 2100 540 300 200
-swipe 540 2100 540 300 200
-swipe 540 2100 540 300 200
+batch f10
+tap 95 238
 wait 2
-shot arte7
+tap 188 2156
+wait 2
+tap 369 233
+text Arte
+tap 964 234
+wait 3
+shot disc2
