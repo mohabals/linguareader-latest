@@ -1,0 +1,2 @@
+batch init
+# Muse: replace this file with a NEW first line "batch <unique-name>" plus commands to run.
