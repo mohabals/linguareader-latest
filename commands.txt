@@ -1,2 +1,19 @@
-batch g2
-build ui-1
+batch g3
+clear
+wait 10
+shot u1-login
+tapt Continue as Guest
+wait 3
+shot u1-home
+tap 188 2156
+wait 2
+shot u1-discover
+tap 716 2156
+wait 2
+shot u1-saved
+tap 892 2156
+wait 2
+shot u1-settings
+tap 540 2156
+wait 2
+shot u1-feed
