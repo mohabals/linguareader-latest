@@ -1,6 +1,2 @@
-batch g5
-tap 95 238
-wait 2
-tap 364 2156
-wait 2
-shot u1-home3
+batch g6
+build ui-2
