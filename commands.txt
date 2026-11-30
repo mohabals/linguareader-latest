@@ -1,5 +1,5 @@
-batch v5
-clear
+batch v6
+launch
 wait 10
 tapt Continue as Guest
 wait 5
