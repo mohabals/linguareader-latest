@@ -684,7 +684,11 @@ fun LibraryScreen(
                                                 ) {
                                                     if (!article.imageUrl.isNullOrEmpty()) {
                                                         AsyncImage(
-                                                            model = article.imageUrl,
+                                                            model = coil.request.ImageRequest.Builder(context)
+                                                                .data(article.imageUrl!!.let { u -> if (u.startsWith("//")) "https:" + u else u.replace("http://", "https://") })
+                                                                .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
+                                                                .crossfade(true)
+                                                                .build(),
                                                             contentDescription = "Spotlight Banner",
                                                             modifier = Modifier.fillMaxSize(),
                                                             contentScale = androidx.compose.ui.layout.ContentScale.Crop
