@@ -1,8 +1,6 @@
-batch f11
-tap 838 234
-wait 1
+batch f12
 tap 369 233
-text Arte
+text e
 tap 964 234
 wait 3
-shot disc3
+shot disc4
