@@ -1,4 +1,4 @@
-batch v11
+batch v12
 swipe 540 1800 540 800
 wait 2
-shot settings5
+shot settings6
