@@ -96,7 +96,7 @@ fun PremiumLoginScreen(
         calculatePasswordStrength(passwordInput)
     }
 
-    val isDark = MaterialTheme.colorScheme.onBackground == Color(0xFFFCFAF7)
+    val isDark = LocalIsDarkTheme.current
     val startBg = if (isDark) Color(0xFF0F0E10) else Color(0xFFF9F9FB)
     val endBg = if (isDark) Color(0xFF161519) else Color(0xFFF1F0F5)
     val appThemeStyle = LocalAppThemeStyle.current

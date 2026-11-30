@@ -580,6 +580,7 @@ fun DiscoverScreen(
                                                 title = article.title
                                             )
                                         },
+                                        enabled = !wikiLoading,
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = MaterialTheme.colorScheme.primary
@@ -604,6 +605,7 @@ fun DiscoverScreen(
                                         onClick = {
                                             viewModel.importWikipediaArticle(article.title, targetLang)
                                         },
+                                        enabled = !wikiLoading,
                                         shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {

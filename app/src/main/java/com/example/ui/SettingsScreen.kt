@@ -394,7 +394,7 @@ fun SettingsScreen(
                     // Delete Confirm Dialog Modal
                     if (showDeleteDialog) {
                         AlertDialog(
-                            onDismissRequest = { showDeleteDialog = false },
+                            onDismissRequest = { showDeleteDialog = false; deleteConfirmText = "" },
                             title = { Text("Permanently Delete Account?", fontWeight = FontWeight.Bold) },
                             text = {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -435,7 +435,7 @@ fun SettingsScreen(
                                 }
                             },
                             dismissButton = {
-                                TextButton(onClick = { showDeleteDialog = false }) {
+                                TextButton(onClick = { showDeleteDialog = false; deleteConfirmText = "" }) {
                                     Text("Dismiss")
                                 }
                             }

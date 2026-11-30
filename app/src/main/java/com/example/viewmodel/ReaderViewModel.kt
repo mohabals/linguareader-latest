@@ -906,18 +906,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     // --- Sentences Operations ---
-    fun toggleSaved(id: Int, isSaved: Boolean) {
-        viewModelScope.launch {
-            repository.setSaved(id, isSaved)
-            val uid = currentUserFlow.value?.uid
-            if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
-                val firebaseManager = com.example.data.remote.firebase.FirebaseManager.getInstance(getApplication())
-                val cloudRepo = com.example.data.remote.firebase.UserCloudRepository(uid, firebaseManager.firestore)
-                cloudRepo.updateSentenceSaved("sent_$id", isSaved)
-            }
-        }
-    }
-
+    // Note: the old toggleSaved(id, isSaved) was removed: it had no callers
+    // (all call sites use toggleSavedDirect) and it synced the wrong cloud
+    // document ("sent_$id" instead of the sentence's real cloudId).
     fun toggleSavedDirect(sentence: SentenceCard) {
         viewModelScope.launch {
             val newSaved = !sentence.isSaved

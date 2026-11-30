@@ -263,7 +263,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
                 val savedPassword = sharedPrefs.getString("user_password_$cleanEmail", null)
                 val savedEmail = sharedPrefs.getString("user_email", null)
 
-                if (savedEmail.equals(cleanEmail, ignoreCase = true) && (savedPassword == null || savedPassword == password)) {
+                if (savedEmail.equals(cleanEmail, ignoreCase = true) && savedPassword != null && savedPassword == password) {
                     _isFallbackMode.value = true
                     val cached = _currentUserFlow.value ?: UserModel(
                         uid = sharedPrefs.getString("user_uid", "offline_${cleanEmail.hashCode()}") ?: "offline_${cleanEmail.hashCode()}",
@@ -495,7 +495,13 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     private fun clearSession() {
-        sharedPrefs.edit()
+        val editor = sharedPrefs.edit()
+        // Also drop any stored plaintext passwords (user_password_<email>),
+        // otherwise they survive logout and account deletion.
+        sharedPrefs.all.keys
+            .filter { it.startsWith("user_password_") }
+            .forEach { editor.remove(it) }
+        editor
             .remove("user_uid")
             .remove("user_name")
             .remove("user_first_name")
