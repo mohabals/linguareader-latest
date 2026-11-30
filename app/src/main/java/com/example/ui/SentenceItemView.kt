@@ -157,7 +157,7 @@ fun SentenceItemView(
                 )
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(DesignTokens.CornerLarge),
         border = borderStroke
     ) {
         Column(
@@ -170,14 +170,14 @@ fun SentenceItemView(
                         isExpanded = !isExpanded
                     }
                 )
-                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space12)
                 .fillMaxWidth()
         ) {
             // Top Header: Card index, stopped-here badge, quick star & expand chevron
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 10.dp),
+                    .padding(bottom = DesignTokens.Space8),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -189,6 +189,7 @@ fun SentenceItemView(
                         text = "CARD #${index + 1}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
+                            fontSize = DesignTokens.LabelFloor,
                             letterSpacing = 1.2.sp,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
                         )
@@ -269,8 +270,8 @@ fun SentenceItemView(
                         sentence.originalText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
                     }
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space4),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Space4),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         words.forEach { word ->
@@ -290,14 +291,14 @@ fun SentenceItemView(
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onWordSelected(chipTarget)
                                     }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    .padding(horizontal = 6.dp, vertical = 3.dp)
                             ) {
                                 Text(
                                     text = word,
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = (18 * fontSizeScale).sp,
-                                        lineHeight = (26 * fontSizeScale).sp,
+                                        fontSize = (16 * fontSizeScale).sp,
+                                        lineHeight = (22 * fontSizeScale).sp,
                                         textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                                     ),
                                     color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -310,8 +311,8 @@ fun SentenceItemView(
                         text = sentence.originalText,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = (19 * fontSizeScale).sp,
-                            lineHeight = (28 * fontSizeScale).sp,
+                            fontSize = (16 * fontSizeScale).sp,
+                            lineHeight = (24 * fontSizeScale).sp,
                             textAlign = if (isRtlOriginal) TextAlign.Right else TextAlign.Start,
                             textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                         ),
@@ -523,4 +524,5 @@ fun SentenceItemView(
         }
     }
 }
+
 
