@@ -1,8 +1,2 @@
-batch f22
-tap 540 2156
-wait 2
-swipe 540 2100 540 300 200
-swipe 540 2100 540 300 200
-swipe 540 2100 540 300 200
-wait 2
-shot hist8
+batch g1
+build ui-1
