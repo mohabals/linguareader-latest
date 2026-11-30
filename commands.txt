@@ -1,7 +1,4 @@
-batch v14
-tap 650 1406
-wait 5
-shot afterreset
+batch v15
 tap 364 2156
 wait 3
-shot homeafter
+shot homeafter2
