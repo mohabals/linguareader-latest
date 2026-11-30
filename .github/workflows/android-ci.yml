@@ -25,7 +25,23 @@ jobs:
         run: echo skip-unit-tests-for-now
         continue-on-error: true
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false 2>&1 | tee /tmp/build.log
+      - name: Publish build errors to branch ci-logs
+        if: failure()
+        run: |
+          mkdir logs
+          grep -nE '(^|[[:space:]])e: |error:|Caused by|What went wrong|Unresolved|Exception:' /tmp/build.log | grep -v '	at ' | head -80 > logs/errors.txt || true
+          tail -60 /tmp/build.log | grep -v '	at ' > logs/tail.txt || true
+          cd logs
+          git init -q -b ci-logs
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "build errors ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-logs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
