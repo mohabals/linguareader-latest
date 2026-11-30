@@ -1,10 +1,12 @@
-batch f14
-tap 838 1129
-wait 10
-shot t1
-wait 4
-shot t2
-wait 4
-shot t3
-wait 4
-shot t4
+batch f15
+tap 95 238
+wait 2
+tap 188 2156
+wait 2
+tap 838 234
+wait 1
+tap 369 233
+text Historia de España
+tap 964 234
+wait 3
+shot hist1
