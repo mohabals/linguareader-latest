@@ -1,2 +1,4 @@
-batch init
-# Muse: replace this file with a NEW first line "batch <unique-name>" plus commands to run.
+batch t1
+tapt Continue as Guest
+wait 2
+shot a
