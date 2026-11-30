@@ -40,7 +40,7 @@ tap 969 397 3; shot 09-reader-expand
 tap 1013 210 3; shot 10-reader-settings
 adb shell input keyevent 4; sleep 2; shot 11-after-back-1
 nav_feed; shot 13-feed
-swipe_up; shot 14-feed-scrolled
+swipe_up; shot 14-feed-scrolled; tap 97 240 2; shot 14b-after-feed-back
 nav_saved; shot 15-saved
 nav_home; shot 16-home
 swipe_up; shot 17-home-scrolled
