@@ -248,7 +248,8 @@ object WikipediaReaderService {
         ).remove()
 
         var elementIdCounter = 0
-        val maxSentences = 60
+        // Generous sanity cap: Read Live shows the whole article, up to 200 sentences.
+        val maxSentences = 200
 
         for (p in container.select("p")) {
             if (elementsList.size >= maxSentences) break
