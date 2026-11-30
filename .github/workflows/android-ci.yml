@@ -37,7 +37,7 @@ jobs:
         if: failure()
         run: |
           mkdir logs
-          grep -nE '(^|[[:space:]])e: |error:|Caused by|What went wrong|Unresolved|Exception:' /tmp/build.log | grep -v '	at ' | head -80 > logs/errors.txt || true
+          grep -nE '(^|[[:space:]])e: |error:|Caused by|What went wrong|Unresolved|Exception:|FAILED|Assertion|expected' /tmp/build.log | grep -v '	at ' | head -80 > logs/errors.txt || true
           tail -60 /tmp/build.log | grep -v '	at ' > logs/tail.txt || true
           cd logs
           git init -q -b ci-logs
