@@ -257,4 +257,5 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
+          emulator-boot-timeout: 900
           script: bash /tmp/run.sh
