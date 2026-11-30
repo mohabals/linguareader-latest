@@ -1,8 +1,7 @@
-batch v7
-tap 922 1850
+batch v8
+tap 892 2156
 wait 2
-tap 95 238
+shot settings
+swipe 540 1800 540 800
 wait 2
-tap 188 2156
-wait 5
-shot discover2
+shot settings2
