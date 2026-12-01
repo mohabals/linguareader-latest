@@ -6,69 +6,51 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.ripple.rememberRipple
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 import com.example.model.Story
+import com.example.model.WordParsingInfo
 import com.example.ui.theme.DesignTokens
-import com.example.ui.theme.GlassyCard
 import com.example.ui.theme.LocalAppThemeStyle
+import com.example.ui.theme.PopupWordTextStyle
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-// Word breakdown structure
-data class WordParsingInfo(
-    val word: String,
-    val translation: String,
-    val partOfSpeech: String,
-    val phonetic: String,
-    val contextNotes: String
-)
+// WordParsingInfo lives in com.example.model (moved there so the ViewModel can
+// hold the selected word without depending on the UI package).
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun BilingualFeedComponent(
     viewModel: ReaderViewModel,
@@ -83,6 +65,11 @@ fun BilingualFeedComponent(
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
     val rawSearchText = remember { mutableStateOf("") }
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    // Used to tell a real sheet dismiss apart from a rotation: during a
+    // configuration change the old Dialog is disposed and onDismissRequest
+    // fires, but the Activity reports isChangingConfigurations == true.
+    val activity = context as? android.app.Activity
 
     // Fallback if no story is selected yet, select the first available
     LaunchedEffect(activeStoryId, stories) {
@@ -101,8 +88,10 @@ fun BilingualFeedComponent(
         }
     }
 
-    // Interactive parser selected word details panel state
-    var selectedWordInfo by remember { mutableStateOf<WordParsingInfo?>(null) }
+    // Interactive parser selected word details panel state — hoisted in the
+    // ViewModel so the word sheet survives rotation (the sheet re-opens from
+    // this state). The UI builds the WordParsingInfo and hands it over.
+    val selectedWordInfo by viewModel.selectedWordInfo.collectAsState()
 
     // Hoisted item-independent callbacks: stable across recompositions, so a
     // feed card only recomposes when its own sentence actually changes.
@@ -110,14 +99,16 @@ fun BilingualFeedComponent(
     // onRevealTranslation — stay inline; they capture per-item state.)
     val copyMessage = remember(context) { { message: String -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() } }
     val speakText = remember(viewModel) { { txt: String -> viewModel.speakText(txt) } }
-    val selectWord = remember {
+    val selectWord = remember(viewModel) {
         { word: String ->
-            selectedWordInfo = getParserInfo(word) ?: WordParsingInfo(
-                word = word,
-                translation = "Searchable token",
-                partOfSpeech = "Lexical Token",
-                phonetic = "/${word.lowercase()}/",
-                contextNotes = "Press the Speaker icon to hear or Gemini analysis to explore grammar."
+            viewModel.selectWord(
+                getParserInfo(word) ?: WordParsingInfo(
+                    word = word,
+                    translation = "Searchable token",
+                    partOfSpeech = "Lexical Token",
+                    phonetic = "/${word.lowercase()}/",
+                    contextNotes = "Press the Speaker icon to hear or Gemini analysis to explore grammar."
+                )
             )
         }
     }
@@ -140,9 +131,10 @@ fun BilingualFeedComponent(
         }
     }
 
-    // Reset transient selection and scroll feed when switching stories
+    // Scroll the feed when switching stories. (The word selection is reset
+    // in viewModel.selectStory, not here — this effect re-runs on rotation,
+    // and clearing the word here would close the sheet.)
     LaunchedEffect(activeStoryId) {
-        selectedWordInfo = null
         val targetScroll = activeStory?.lastReadIndex?.takeIf { it > 0 && it < sentences.size } ?: 0
         feedListState.scrollToItem(targetScroll)
     }
@@ -180,7 +172,7 @@ fun BilingualFeedComponent(
                 shape = RoundedCornerShape(DesignTokens.CornerLarge),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedContainerColor = if (isGlassy) Color(0x1F222222) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
                 singleLine = true
             )
@@ -220,19 +212,19 @@ fun BilingualFeedComponent(
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(
                                     if (isSelected) {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                        MaterialTheme.colorScheme.primaryContainer
                                     } else {
-                                        if (isGlassy) Color(0x0EFFFFFF) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
                                     }
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                     shape = RoundedCornerShape(16.dp)
                                 )
                                 .clickable {
                                     viewModel.selectStory(story)
-                                    selectedWordInfo = null
+                                    viewModel.clearSelectedWord()
                                 }
                                 .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space8),
                             contentAlignment = Alignment.Center
@@ -337,172 +329,180 @@ fun BilingualFeedComponent(
             }
         }
 
-        // Expanded Interactive Word Parser HUD Panel (Anchored to custom overlay sheet)
-        AnimatedVisibility(
-            visible = selectedWordInfo != null,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                .zIndex(10f)
-        ) {
-            selectedWordInfo?.let { parseDetails ->
-                WordParserHudOverlay(
+        // Word sheet: a stock M3 ModalBottomSheet (opaque surfaceContainerHigh,
+        // drag handle, full height when needed). Dismiss via scrim tap, swipe
+        // or back — all route through onDismissRequest. The selected word lives
+        // in the ViewModel, so the sheet re-opens after rotation.
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        selectedWordInfo?.let { parseDetails ->
+            val savedWords by viewModel.savedWords.collectAsState()
+            val isWordSaved = savedWords.any { it.word.equals(parseDetails.word, ignoreCase = true) }
+            ModalBottomSheet(
+                onDismissRequest = {
+                    // During a rotation the old Dialog is disposed and this
+                    // fires; isChangingConfigurations is true then, so keep
+                    // the word — the sheet re-opens from the ViewModel state.
+                    // A real dismiss (scrim, swipe, back) clears it.
+                    if (activity?.isChangingConfigurations != true) {
+                        viewModel.clearSelectedWord()
+                    }
+                },
+                sheetState = sheetState,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                dragHandle = { BottomSheetDefaults.DragHandle() }
+            ) {
+                WordParserSheet(
                     parseDetails = parseDetails,
+                    isSaved = isWordSaved,
                     onSpeak = { viewModel.speakText(parseDetails.word) },
-                    onAnalyze = {
-                        com.example.api.GeminiClient.launchOnDeviceAnalysis(context, parseDetails.word)
+                    onSaveWord = {
+                        viewModel.toggleSavedWord(parseDetails)
+                        copyMessage(
+                            if (viewModel.isWordSaved(parseDetails.word)) "Word saved" else "Word removed"
+                        )
                     },
-                    onDismiss = { selectedWordInfo = null }
+                    onCopy = {
+                        clipboardManager.setText(
+                            AnnotatedString("${parseDetails.word} — ${parseDetails.translation}")
+                        )
+                        copyMessage("Word copied")
+                    }
                 )
             }
         }
     }
 }
 
+// Word sheet content (shown inside a ModalBottomSheet). Opaque — the sheet
+// container is surfaceContainerHigh; no translucent fills anywhere.
+// Per the redesign plan: word 28/36 + 48dp speaker, pronunciation bodyMedium,
+// part-of-speech chip, translation titleMedium, definition bodyLarge, and a
+// bottom row with "Save word" (FilledTonalButton) + Copy. The old AI Analyze
+// button is not in the plan's sheet; Gemini analysis is still available from
+// a card's Analyze button.
 @Composable
-fun WordParserHudOverlay(
+fun WordParserSheet(
     parseDetails: WordParsingInfo,
+    isSaved: Boolean,
     onSpeak: () -> Unit,
-    onDismiss: () -> Unit,
-    onAnalyze: (() -> Unit)? = null,
+    onSaveWord: () -> Unit,
+    onCopy: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    GlassyCard(
-        shape = RoundedCornerShape(24.dp),
-        depth = 6.dp,
-        isClearVariant = false,
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(16.dp, shape = RoundedCornerShape(24.dp))
-            // Opaque solid background: GlassyCard is translucent by design in
-            // both themes (liquid-glass surface / 50% surfaceVariant), so feed
-            // text bled through the sheet. This solid layer sits underneath
-            // the glass surface and makes the popup fully opaque.
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(
+                start = DesignTokens.Space16,
+                end = DesignTokens.Space16,
+                top = DesignTokens.Space8,
+                bottom = DesignTokens.Space24
+            )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 480.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(DesignTokens.Space12)
+        // Header: word + 48dp speaker button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Word title & quick TTS row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = parseDetails.word,
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                textDirection = TextDirection.Content
-                            ),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = parseDetails.phonetic,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text(
-                        text = parseDetails.partOfSpeech.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(
-                        onClick = onSpeak,
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), CircleShape)
-                            .size(DesignTokens.MinTouchTarget)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.VolumeUp,
-                            contentDescription = "Speak Tapped Word",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    if (onAnalyze != null) {
-                        IconButton(
-                            onClick = onAnalyze,
-                            modifier = Modifier
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
-                                .size(DesignTokens.MinTouchTarget)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "AI Analyze with Gemini",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(DesignTokens.MinTouchTarget)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Dismiss Parser",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+            Text(
+                text = parseDetails.word,
+                style = PopupWordTextStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onSpeak,
+                modifier = Modifier.size(DesignTokens.MinTouchTarget)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Translate,
-                    contentDescription = "Translation Symbol",
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = parseDetails.translation,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    imageVector = Icons.Default.VolumeUp,
+                    contentDescription = "Speak word",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
                 )
             }
+        }
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+        Spacer(modifier = Modifier.height(DesignTokens.Space4))
 
+        // Pronunciation
+        Text(
+            text = parseDetails.phonetic,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Spacer(modifier = Modifier.height(DesignTokens.Space8))
+
+        // Part-of-speech chip (static, not a button)
+        Surface(
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            shape = RoundedCornerShape(DesignTokens.CornerChip)
+        ) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .padding(12.dp)
+                modifier = Modifier.padding(
+                    horizontal = DesignTokens.Space12,
+                    vertical = DesignTokens.Space8
+                )
             ) {
                 Text(
-                    text = parseDetails.contextNotes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = parseDetails.partOfSpeech,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(DesignTokens.Space12))
+
+        // Translation
+        Text(
+            text = parseDetails.translation,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(DesignTokens.Space8))
+
+        // Definition / context notes
+        Text(
+            text = parseDetails.contextNotes,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(DesignTokens.Space16))
+
+        // Bottom row: Save word + Copy
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+        ) {
+            FilledTonalButton(
+                onClick = onSaveWord,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = if (isSaved) Icons.Default.Check else Icons.Default.BookmarkAdd,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                Text(text = if (isSaved) "Saved" else "Save word")
+            }
+            OutlinedButton(onClick = onCopy) {
+                Icon(
+                    imageVector = Icons.Default.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                Text(text = "Copy")
             }
         }
     }

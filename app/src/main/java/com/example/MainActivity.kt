@@ -1,6 +1,5 @@
 package com.example // ⚠️ Ensure this matches your project's true package location
 
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,7 +27,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,7 +44,6 @@ import com.example.ui.SettingsScreen
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
 import com.example.ui.theme.DesignTokens
-import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.ReaderViewModel
 
@@ -186,8 +183,6 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         animationSpec = tween(durationMillis = 250)
                     ) + fadeOut(animationSpec = tween(150))
                 ) {
-                    val isDark = LocalIsDarkTheme.current
-                    
                     val entranceYOffset by animateDpAsState(
                         targetValue = if (isDockRevealed) 0.dp else 24.dp,
                         animationSpec = spring(
@@ -325,7 +320,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                 }
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
                     ),
                     shape = RoundedCornerShape(DesignTokens.CornerMedium),
                     modifier = Modifier
@@ -467,26 +462,26 @@ fun RowScope.GlassyNavItem(
     icon: @Composable () -> Unit,
     label: String
 ) {
-    val isDark = LocalIsDarkTheme.current
     val liftOffset by animateDpAsState(targetValue = if (selected) (-10).dp else 0.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "NavItemLift")
     val scale by animateFloatAsState(targetValue = if (selected) 1.18f else 1.0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "DockIconScale")
     val pocketShadowElevation by animateDpAsState(targetValue = if (selected) 6.dp else 1.5.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow), label = "PocketShadow")
 
-    val contentColor = if (isDark) {
-        if (selected) Color(0xFF00FFCC) else Color.White.copy(alpha = 0.65f)
+    // Redesign palette: the dock uses the opaque M3 roles — the selected
+    // item gets the secondaryContainer "pill" (the same indicator the stock
+    // NavigationBar uses), unselected items sit on surfaceContainerHigh.
+    // No neon colors, no translucent white, no per-theme branches: the
+    // M3 roles already adapt to light and dark.
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
     } else {
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.60f)
+        MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    val pocketColor = if (isDark) {
-        Color(255, 255, 255).copy(alpha = if (selected) 0.22f else 0.12f)
+    val pocketColor = if (selected) {
+        MaterialTheme.colorScheme.secondaryContainer
     } else {
-        Color(255, 255, 255).copy(alpha = if (selected) 0.75f else 0.55f)
+        MaterialTheme.colorScheme.surfaceContainerHigh
     }
-
-    val pocketBlurEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        android.graphics.RenderEffect.createBlurEffect(15f, 15f, android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect()
-    } else null
 
     Column(
         modifier = Modifier
@@ -511,35 +506,30 @@ fun RowScope.GlassyNavItem(
                 .shadow(
                     elevation = pocketShadowElevation,
                     shape = RoundedCornerShape(22.dp),
-                    clip = false,
-                    ambientColor = if (isDark) Color(0xFF00FFCC).copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
-                    spotColor = if (isDark) Color(0xFFFF007F).copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.10f)
+                    clip = false
                 )
                 .drawBehind {
                     drawRoundRect(color = pocketColor, cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()))
                 }
-                .border(width = 1.dp, color = if (selected) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.35f), shape = RoundedCornerShape(22.dp))
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant, shape = RoundedCornerShape(22.dp))
                 .clip(RoundedCornerShape(22.dp)),
             contentAlignment = Alignment.Center
         ) {
-            if (pocketBlurEffect != null) {
-                Box(modifier = Modifier.fillMaxSize().graphicsLayer { renderEffect = pocketBlurEffect })
-            }
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 icon()
             }
         }
-        
+
         Spacer(modifier = Modifier.height(4.dp))
-        
+
         AnimatedVisibility(
             visible = selected,
             enter = scaleIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
             exit = scaleOut() + fadeOut()
         ) {
-            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(if (isDark) Color(0xFF00FFCC) else MaterialTheme.colorScheme.primary))
+            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
         }
-        
+
         if (!selected) {
             Spacer(modifier = Modifier.height(5.dp))
         }
