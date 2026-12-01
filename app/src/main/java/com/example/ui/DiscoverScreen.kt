@@ -225,8 +225,8 @@ fun DiscoverScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -349,9 +349,9 @@ fun DiscoverScreen(
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = if (isWikiError) {
-                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+                            MaterialTheme.colorScheme.errorContainer
                         } else {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                            MaterialTheme.colorScheme.primaryContainer
                         }
                     ),
                     shape = RoundedCornerShape(DesignTokens.CornerMedium),
@@ -492,7 +492,7 @@ fun DiscoverScreen(
                             Card(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.15f)
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -557,11 +557,11 @@ fun DiscoverScreen(
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             ),
                             border = BorderStroke(
                                 1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                MaterialTheme.colorScheme.outlineVariant
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -593,7 +593,7 @@ fun DiscoverScreen(
                                                 .size(54.dp)
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(
-                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                                    MaterialTheme.colorScheme.primaryContainer
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
