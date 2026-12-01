@@ -4,9 +4,9 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -123,10 +124,14 @@ fun LibraryScreen(
             val wikiLang by viewModel.wikiSelectedLanguage.collectAsState()
             val wikiTargetLang by viewModel.wikiTargetLanguage.collectAsState()
 
+            // Scroll state is rememberSaveable (Polish PR D) so the tab
+            // Crossfade keeps the scroll position on tab switch.
+            val libraryScrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(libraryScrollState)
                     .padding(top = 4.dp, bottom = DesignTokens.Space24),
                 verticalArrangement = Arrangement.Top
             ) {

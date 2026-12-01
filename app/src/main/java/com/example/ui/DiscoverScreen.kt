@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -60,6 +61,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,6 +124,11 @@ fun DiscoverScreen(
     LaunchedEffect(Unit) {
         viewModel.loadOfflineArticlesIndex()
     }
+
+    // Scroll states are rememberSaveable (Polish PR D) so the tab Crossfade
+    // keeps the scroll position when switching tabs and coming back.
+    val discoverHomeListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val discoverResultsListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     val wikiLangs = remember {
         listOf(
@@ -406,6 +413,7 @@ fun DiscoverScreen(
 
             if (tWikiSearch.isEmpty() && !wikiLoading) {
                 LazyColumn(
+                    state = discoverHomeListState,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
@@ -552,6 +560,7 @@ fun DiscoverScreen(
                 }
             } else {
                 LazyColumn(
+                    state = discoverResultsListState,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .weight(1f)
