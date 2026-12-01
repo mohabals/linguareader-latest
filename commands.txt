@@ -1,6 +1,4 @@
-batch s19
-tap 842 1128
-wait 1
-shot s19-import-stage
-wait 5
-shot s19-import-stage2
+batch t1
+launch
+wait 8
+shot t1-launch
