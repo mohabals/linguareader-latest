@@ -1,4 +1,3 @@
-batch h32
-tap 842 1128
-wait 5
-shot h32-dialog
+batch h33
+wait 25
+shot h33-after
