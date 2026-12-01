@@ -1,9 +1,6 @@
-batch i9
-tap 849 234
+batch i10
 tap 369 233
 text Arte
 tap 964 234
 wait 3
-tap 842 1128
-wait 25
-shot i9-import
+shot i10-search
