@@ -1,6 +1,6 @@
-batch a1
+batch a2
 build polish-a
 wait 5
 launch
 wait 8
-shot a1-launch
+shot a2-launch
