@@ -1,4 +1,11 @@
-batch t3
-swipe 900 453 200 453 300
+batch t4
+tap 665 453
 wait 1
-shot t3-lang
+tap 369 233
+wait 1
+text Философия
+wait 1
+shot t4-field
+tap 964 234
+wait 3
+shot t4-results
