@@ -1,0 +1,11 @@
+DONE batch=m2 seconds=58
+build main -> built+installed main
+wait 5 -> ok
+launch -> ok
+wait 8 -> ok
+tap 425 2115 -> ok
+wait 8 -> ok
+tap 540 2156 -> ok
+wait 3 -> ok
+shot m2-new -> ok
+SESSION ENDED. push to muse-run again to start a new one.

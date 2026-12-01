@@ -1,0 +1,13 @@
+--------- beginning of main
+12-01 18:14:06.735   525   555 E libprocessgroup: No such cgroup attribute: /sys/fs/cgroup/uid_4294877490/cgroup.freeze
+12-01 18:14:06.788   525   555 E libprocessgroup: No such cgroup attribute: /sys/fs/cgroup/uid_4294877490/cgroup.freeze
+--------- beginning of system
+12-01 18:14:07.048   525   776 E AppOps  : attributionTag VCN not declared in manifest of android
+12-01 18:14:07.053   525   776 E AppOps  : attributionTag VCN not declared in manifest of android
+12-01 18:14:07.067   404   404 E BpTransactionCompletedListener: Failed to transact (-32)
+--------- beginning of kernel
+12-01 18:14:07.435     0     0 E audit   : rate limit exceeded
+12-01 18:14:07.392   525   776 E AppOps  : attributionTag VCN not declared in manifest of android
+12-01 18:14:07.953  1626  2290 E HwDetectorWithState: a: 3
+12-01 18:14:11.022   525  3469 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-01 18:14:29.943   525   548 E BLASTSyncEngine: WM sent Transaction to organized, but never received commit callback. Application ANR likely to follow.
