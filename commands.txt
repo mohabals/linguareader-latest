@@ -1,5 +1,5 @@
-batch m1
-build mockup-old-card
+batch m2
+build main
 wait 5
 launch
 wait 8
@@ -7,4 +7,4 @@ tap 425 2115
 wait 8
 tap 540 2156
 wait 3
-shot m1-old
+shot m2-new
