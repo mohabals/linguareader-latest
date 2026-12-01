@@ -135,6 +135,15 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         currentScreen = ReaderScreenType.DISCOVER
     }
 
+    // Progress state (feature-progress): for the background-job banner
+    // on non-Discover tabs.
+    val isWikiLoading by viewModel.isWikiLoading.collectAsState()
+    val wikiInProgress by viewModel.wikiArticleInProgress.collectAsState()
+    val wikiTranslatedCount by viewModel.wikiTranslatedCount.collectAsState()
+    val wikiTotalSentences by viewModel.wikiTotalSentences.collectAsState()
+    val wikiProgress by viewModel.wikiTranslationProgress.collectAsState()
+    val wikiMsg by viewModel.wikiMessage.collectAsState()
+
     var isScrolling by remember { mutableStateOf(false) }
     // The dock hides while scrolling in Feed/Saved; reset it on every tab
     // change so it never stays hidden on a tab that never scrolls.
@@ -302,6 +311,50 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     .fillMaxSize()
                     .background(if (com.example.ui.theme.LocalAppThemeStyle.current == "glassy") Color.Transparent else MaterialTheme.colorScheme.background)
             ) {
+            // Background job progress (feature-progress): shown on
+            // non-Discover tabs while a Read Live translation or an Import
+            // runs in the background. Discover keeps its own banner; the
+            // reader header shows progress instead when the viewer is open.
+            // Disappears when the job ends (isWikiLoading off).
+            if (isWikiLoading && !wikiViewerOpen && currentScreen != ReaderScreenType.DISCOVER) {
+                val backgroundTranslation = wikiInProgress != null
+                val backgroundBannerText = if (backgroundTranslation) {
+                    "Translating in background: $wikiTranslatedCount / $wikiTotalSentences"
+                } else {
+                    wikiMsg ?: "Loading..."
+                }
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                    ),
+                    shape = RoundedCornerShape(DesignTokens.CornerMedium),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 8.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Text(
+                            text = backgroundBannerText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (backgroundTranslation) {
+                            LinearProgressIndicator(
+                                progress = { wikiProgress },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
             if (currentScreen != ReaderScreenType.DISCOVER) {
                 Row(
                     modifier = Modifier
