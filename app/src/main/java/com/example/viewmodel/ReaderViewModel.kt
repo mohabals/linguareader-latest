@@ -946,6 +946,13 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectStory(story: Story) {
+        // Switching stories resets the transient word selection (the word
+        // sheet belongs to the previous story). Do it here — a real user
+        // action — not in a LaunchedEffect, so a rotation (which re-runs
+        // effects on the recreated composition) never clears the sheet.
+        if (activeStoryId.value != story.id) {
+            clearSelectedWord()
+        }
         activeStory.value = story
         activeStoryId.value = story.id
     }

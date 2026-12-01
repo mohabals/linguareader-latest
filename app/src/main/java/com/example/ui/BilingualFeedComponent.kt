@@ -132,9 +132,10 @@ fun BilingualFeedComponent(
         }
     }
 
-    // Reset transient selection and scroll feed when switching stories
+    // Scroll the feed when switching stories. (The word selection is reset
+    // in viewModel.selectStory, not here — this effect re-runs on rotation,
+    // and clearing the word here would close the sheet.)
     LaunchedEffect(activeStoryId) {
-        viewModel.clearSelectedWord()
         val targetScroll = activeStory?.lastReadIndex?.takeIf { it > 0 && it < sentences.size } ?: 0
         feedListState.scrollToItem(targetScroll)
     }
