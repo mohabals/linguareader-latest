@@ -1,18 +1,2 @@
-batch s1
-tap 441 2117
-wait 8
-tap 369 233
-wait 1
-text Arte
-wait 1
-tap 964 234
-wait 3
-tap 383 1128
-wait 5
-tap 74 212
-wait 2
-shot s1-after2
-wait 4
-shot s1-after6
-wait 6
-shot s1-after12
+batch s2
+build fix-back
