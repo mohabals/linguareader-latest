@@ -1,6 +1,12 @@
-batch a2
-build polish-a
-wait 5
-launch
+batch a3
+tap 425 2115
 wait 8
-shot a2-launch
+tap 540 2156
+wait 3
+shot a3-feed
+tap 739 1207
+wait 2
+shot a3-popup
+tap 147 1431
+wait 2
+shot a3-saved
