@@ -1,6 +1,6 @@
-batch d1
+batch d2
 build polish-d
 wait 5
 launch
 wait 8
-shot d1-launch
+shot d2-launch
