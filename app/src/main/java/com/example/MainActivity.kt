@@ -494,7 +494,6 @@ fun RowScope.GlassyNavItem(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .minimumInteractiveComponentSize()
             .clickable(
                 onClick = onClick,
                 role = Role.Tab

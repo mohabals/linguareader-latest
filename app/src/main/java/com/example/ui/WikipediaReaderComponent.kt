@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -141,7 +140,7 @@ fun WikipediaReaderComponent(
                     IconButton(
                         onClick = onClose,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
+                            .size(48.dp)
                             .testTag("wiki_reader_close")
                     ) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Close Reader")
@@ -159,7 +158,7 @@ fun WikipediaReaderComponent(
                     }
                     IconButton(
                         onClick = { isConfigOpen = !isConfigOpen },
-                        modifier = Modifier.minimumInteractiveComponentSize()
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(Icons.Default.Settings, contentDescription = "Text Settings")
                     }

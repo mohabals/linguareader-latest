@@ -432,7 +432,6 @@ fun WordParserHudOverlay(
                     IconButton(
                         onClick = onSpeak,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
                             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), CircleShape)
                             .size(DesignTokens.MinTouchTarget)
                     ) {
@@ -448,7 +447,6 @@ fun WordParserHudOverlay(
                         IconButton(
                             onClick = onAnalyze,
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
                                 .size(DesignTokens.MinTouchTarget)
                         ) {
@@ -464,7 +462,6 @@ fun WordParserHudOverlay(
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
                             .size(DesignTokens.MinTouchTarget)
                     ) {
                         Icon(
