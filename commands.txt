@@ -1,6 +1,14 @@
-batch d2
-build polish-d
-wait 5
-launch
+batch d3
+tap 425 2115
 wait 8
-shot d2-launch
+tap 540 2156
+wait 3
+swipe 540 1800 540 600 400
+wait 2
+shot d3-scrolled
+tap 716 2156
+wait 2
+shot d3-saved
+tap 540 2156
+wait 2
+shot d3-back
