@@ -1,12 +1,4 @@
-batch r1
-tap 95 233
-tap 188 2156
-tap 369 233
-wait 1
-text Arte
-wait 1
-tap 964 234
+batch r2
+tap 74 212
 wait 3
-tap 383 1128
-wait 3
-shot r1-overlay
+shot r2-after
