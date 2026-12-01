@@ -1,9 +1,11 @@
-batch h10
-launch
-wait 10
-tapt Continue as Guest
-wait 8
-shot h10-afterlogin
-tap 540 2156
-wait 5
-shot h10-feed
+batch h11
+key BACK
+wait 2
+tap 849 234
+wait 2
+tapt Home
+wait 4
+shot h11-home
+tapt Discover Content
+wait 3
+shot h11-discover
