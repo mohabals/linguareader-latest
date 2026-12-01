@@ -1,10 +1,9 @@
-batch i8
-clear
-wait 8
-tap 441 2117
-wait 8
+batch i9
+tap 849 234
 tap 369 233
-text Xyzqwerty12345
+text Arte
 tap 964 234
-wait 5
-shot i8-error
+wait 3
+tap 842 1128
+wait 25
+shot i9-import
