@@ -53,6 +53,7 @@ fun ReaderScreen(
     viewModel: ReaderViewModel,
     onScrollStateChanged: (Boolean) -> Unit,
     onNavigateToLibrary: () -> Unit,
+    onNavigateToDiscover: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val sentences by viewModel.sentences.collectAsState()
@@ -187,6 +188,7 @@ fun ReaderScreen(
                     viewModel = viewModel,
                     onScrollStateChanged = onScrollStateChanged,
                     onWordPopupOpenChanged = { isWordPopupOpen = it },
+                    onNavigateToDiscover = onNavigateToDiscover,
                     modifier = Modifier.weight(1f)
                 )
             } else {

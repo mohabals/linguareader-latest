@@ -58,6 +58,7 @@ import com.example.ui.theme.DesignTokens
 fun SavedScreen(
     viewModel: ReaderViewModel,
     onScrollStateChanged: (Boolean) -> Unit,
+    onNavigateToFeed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val savedSentences by viewModel.savedSentences.collectAsState()
@@ -128,6 +129,15 @@ fun SavedScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.widthIn(max = 320.dp)
                     )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(
+                        onClick = onNavigateToFeed,
+                        modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget)
+                    ) {
+                        Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Start reading")
+                    }
                 }
             }
         } else {

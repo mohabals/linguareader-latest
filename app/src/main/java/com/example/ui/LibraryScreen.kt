@@ -56,6 +56,7 @@ import coil.compose.AsyncImage
 fun LibraryScreen(
     viewModel: ReaderViewModel,
     onNavigateToFeed: () -> Unit,
+    onNavigateToDiscover: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val groups by viewModel.groups.collectAsState()
@@ -450,6 +451,13 @@ fun LibraryScreen(
                                                         .padding(vertical = 12.dp),
                                                     horizontalAlignment = Alignment.CenterHorizontally
                                                 ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Book,
+                                                        contentDescription = null,
+                                                        tint = Color.White.copy(alpha = 0.85f),
+                                                        modifier = Modifier.size(32.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.height(8.dp))
                                                     Text(
                                                         text = "No stories inside this category",
                                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
@@ -612,24 +620,50 @@ fun LibraryScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 if (isAutomaticWikiLoading) {
-                    Box(
+                    // Static loading placeholder (Polish PR C): fixed-height
+                    // cards matching the loaded article cards (216dp), no
+                    // shimmer and no animation, so the layout never jumps.
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(160.dp),
-                        contentAlignment = Alignment.Center
+                            .padding(horizontal = DesignTokens.Space16),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(
-                                strokeWidth = 3.dp,
-                                modifier = Modifier.size(28.dp),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Compiling automatic daily feed...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        repeat(2) {
+                            Card(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(216.dp),
+                                shape = RoundedCornerShape(DesignTokens.CornerLarge),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                )
+                            ) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(92.dp)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.8f)
+                                            .height(16.dp)
+                                            .padding(start = 12.dp)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.6f)
+                                            .height(12.dp)
+                                            .padding(start = 12.dp)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
+                                    )
+                                }
+                            }
                         }
                     }
                 } else if (automaticWikiArticles.isEmpty()) {
@@ -639,11 +673,11 @@ fun LibraryScreen(
                             .padding(horizontal = DesignTokens.Space16, vertical = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "No spotlight articles found for ${wikiLang.uppercase()}. Press Refresh or check internet.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
+                        EmptyState(
+                            icon = Icons.Default.Article,
+                            message = "No spotlight articles found.",
+                            actionLabel = "Refresh",
+                            onAction = { viewModel.loadAutomaticWikipediaArticles(wikiLang) }
                         )
                     }
                 } else {
@@ -843,8 +877,13 @@ fun LibraryScreen(
                             }
                             Spacer(modifier = Modifier.height(16.dp))
                             if (allStories.isEmpty()) {
-                                Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                                    Text("No stories in your library yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    EmptyState(
+                                        icon = Icons.Default.Book,
+                                        message = "No stories in your library yet.",
+                                        actionLabel = "Browse Discover",
+                                        onAction = onNavigateToDiscover
+                                    )
                                 }
                             } else {
                                 LazyColumn(
@@ -910,8 +949,13 @@ fun LibraryScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             val bookmarkedStories = allStories.filter { it.lastReadIndex > 0 }
                             if (bookmarkedStories.isEmpty()) {
-                                Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                                    Text("No active bookmarks. They save when reading!", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    EmptyState(
+                                        icon = Icons.Default.Bookmark,
+                                        message = "No active bookmarks.",
+                                        actionLabel = "Read a story",
+                                        onAction = onNavigateToFeed
+                                    )
                                 }
                             } else {
                                 LazyColumn(

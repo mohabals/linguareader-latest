@@ -76,6 +76,7 @@ fun BilingualFeedComponent(
     viewModel: ReaderViewModel,
     onScrollStateChanged: (Boolean) -> Unit,
     onWordPopupOpenChanged: (Boolean) -> Unit = {},
+    onNavigateToDiscover: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val stories by viewModel.allStories.collectAsState()
@@ -196,12 +197,19 @@ fun BilingualFeedComponent(
             )
 
             if (filteredStories.isEmpty()) {
-                Text(
-                    text = "No matching stories found. Add clean alignments or clear filters.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyState(
+                        icon = Icons.Default.SearchOff,
+                        message = "No matching stories found.",
+                        actionLabel = "Clear search",
+                        onAction = { rawSearchText.value = "" }
+                    )
+                }
             } else {
                 LazyRow(
                     state = carouselListState,
@@ -280,12 +288,11 @@ fun BilingualFeedComponent(
                             .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "No sentences loaded. Tap 'Import Alignments' or add text lines in the main Reader.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(24.dp)
+                        EmptyState(
+                            icon = Icons.Default.MenuBook,
+                            message = "No sentences loaded.",
+                            actionLabel = "Browse Discover",
+                            onAction = onNavigateToDiscover
                         )
                     }
                 } else {
