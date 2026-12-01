@@ -303,6 +303,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 ReaderScreenType.SETTINGS -> "APPLICATION CONTROL PANEL"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = DesignTokens.LabelFloor,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp
                             ),

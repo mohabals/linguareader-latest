@@ -421,7 +421,7 @@ fun ReaderScreen(
                     ) {
                         Text(
                             text = "Original sentence | Translation\nЯ живу в Москве. | I live in Moscow.",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -490,7 +490,7 @@ fun ReaderScreen(
                             )
                             Text(
                                 text = "Add to existing lines instead of overwriting",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

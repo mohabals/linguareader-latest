@@ -411,8 +411,8 @@ fun WelcomeStepView(
             // Elegant modern icon representation
             Box(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(24.dp))
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(DesignTokens.CornerLarge))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -431,8 +431,8 @@ fun WelcomeStepView(
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-0.5).sp,
-                    fontSize = 42.sp,
-                    lineHeight = 48.sp
+                    fontSize = 28.sp,
+                    lineHeight = 32.sp
                 ),
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
@@ -464,7 +464,7 @@ fun WelcomeStepView(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
+                .height(120.dp)
                 .alpha(titleAlpha),
             contentAlignment = Alignment.Center
         ) {
@@ -477,7 +477,7 @@ fun WelcomeStepView(
                 // Ambient fluid gradient blobs
                 drawCircle(
                     brush = waveBrush,
-                    radius = 90.dp.toPx(),
+                    radius = 60.dp.toPx(),
                     center = Offset(size.width / 2f, size.height / 2f)
                 )
             }
@@ -486,8 +486,7 @@ fun WelcomeStepView(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.60f),
                 modifier = Modifier
-                    .size(64.dp)
-                    .scale(1.2f)
+                    .size(48.dp)
             )
         }
 
@@ -529,7 +528,7 @@ fun UserNameStepView(
             text = "What should we call you?",
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 32.sp
+                fontSize = DesignTokens.Title
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -674,7 +673,7 @@ fun LanguagePickerStepView(
             text = heading,
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 28.sp
+                fontSize = DesignTokens.Title
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -873,7 +872,7 @@ fun JourneyPreviewStepView(
             text = "Perfect, $userName.",
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Black,
-                fontSize = 32.sp
+                fontSize = DesignTokens.Title
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -1005,8 +1004,8 @@ fun GoalSelectionStepView(
             text = "How much would you like to read each day?",
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
-                lineHeight = 34.sp
+                fontSize = DesignTokens.Title,
+                lineHeight = 28.sp
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -1287,7 +1286,7 @@ fun LoadingStepView(
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            modifier = Modifier.size(140.dp),
+            modifier = Modifier.size(120.dp),
             contentAlignment = Alignment.Center
         ) {
             CircularProgressIndicator(
@@ -1375,6 +1374,7 @@ fun FinalWelcomeStepView(
                 Text(
                     text = "TODAY'S ADAPTIVE GOAL",
                     style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = DesignTokens.LabelFloor,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.5.sp,
                         color = MaterialTheme.colorScheme.primary
