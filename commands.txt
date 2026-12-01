@@ -1,17 +1,2 @@
-batch h17
-shot h17-start
-tap 95 233
-wait 3
-shot h17-home1
-tap 540 2156
-wait 4
-shot h17-feed
-tap 95 233
-wait 3
-shot h17-home2
-tap 188 2156
-wait 3
-shot h17-discover
-tap 364 2156
-wait 4
-shot h17-home3
+batch h18
+build ui-4
