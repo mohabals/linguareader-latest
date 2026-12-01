@@ -1,4 +1,6 @@
-batch u2
-tap 425 2115
+batch u3
+build redesign-pr4-navbar
+wait 5
+launch
 wait 8
-shot u2-discover
+shot u3-launch
