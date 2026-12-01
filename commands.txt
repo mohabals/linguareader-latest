@@ -1,6 +1,6 @@
-batch u10
-tap 901 1624
-wait 2
-tap 147 1431
-wait 2
-shot u10-saved
+batch v1
+build redesign-pr3-sheet
+wait 5
+launch
+wait 8
+shot v1-launch
