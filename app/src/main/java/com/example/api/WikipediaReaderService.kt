@@ -258,7 +258,7 @@ object WikipediaReaderService {
             if (paragraphText.length < 10 || !paragraphText.any { it.isLetter() }) continue
 
             val sentences = paragraphText
-                .split(Regex("(?<=[.!?؟۔])\\s+"))
+                .let { SentenceSplitter.split(it) }
                 .map { WikiTextCleaner.cleanProse(it, lang) }
                 .filter { it.length > 3 && it.any { ch -> ch.isLetter() } }
 

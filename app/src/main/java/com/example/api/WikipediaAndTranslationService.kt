@@ -123,7 +123,7 @@ object WikipediaAndTranslationService {
 
         val cleanedText = text.lines()
             .joinToString("\n") { line -> WikiTextCleaner.cleanProse(line, isoSource) }
-        val cleanSentences = cleanedText.split(Regex("(?<=[.!?؟])\\s+|\\n+"))
+        val cleanSentences = SentenceSplitter.split(cleanedText)
             .map { WikiTextCleaner.cleanProse(it, isoSource) }
             .filter { it.length > 3 && it.any { ch -> ch.isLetter() } }
             .take(MAX_TRANSLATE_SENTENCES)
