@@ -1,3 +1,4 @@
-batch h33
-wait 25
-shot h33-after
+batch h34
+tap 95 233
+wait 3
+shot h34-discover
