@@ -151,7 +151,7 @@ fun SettingsScreen(
                                         imageVector = if (isVerified) Icons.Default.VerifiedUser else Icons.Default.Shield,
                                         contentDescription = "Verification Badge",
                                         tint = if (isVerified) Color(0xFF00FFCC) else Color(0xFFFFB300),
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = if (isGuest) "Guest Mode (not synced)" else if (isVerified) "Verified Account" else "Email Verification Pending",

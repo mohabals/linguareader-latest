@@ -288,7 +288,8 @@ fun ReaderScreen(
                 ) {
                     itemsIndexed(
                         items = sentences,
-                        key = { _, item -> item.id }
+                        key = { _, item -> item.id },
+                        contentType = { _, _ -> "sentence" }
                     ) { index, sentence ->
                         val isStoppedHere = activeStory?.lastReadIndex == index
                         SentenceItemView(

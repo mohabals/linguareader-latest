@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -137,7 +138,12 @@ fun WikipediaReaderComponent(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose, modifier = Modifier.testTag("wiki_reader_close")) {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("wiki_reader_close")
+                    ) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Close Reader")
                     }
                 },
@@ -151,7 +157,10 @@ fun WikipediaReaderComponent(
                             strokeWidth = 2.dp
                         )
                     }
-                    IconButton(onClick = { isConfigOpen = !isConfigOpen }) {
+                    IconButton(
+                        onClick = { isConfigOpen = !isConfigOpen },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
                         Icon(Icons.Default.Settings, contentDescription = "Text Settings")
                     }
                 },
@@ -284,7 +293,8 @@ fun WikipediaReaderComponent(
                     ) {
                         itemsIndexed(
                             items = proseSentences,
-                            key = { _, elem -> elem.id }
+                            key = { _, elem -> elem.id },
+                            contentType = { _, _ -> "sentence" }
                         ) { index, elem ->
                             val isUnavailable = elem.metaValue == "translation_unavailable"
                             val isLoadingItem = isWikiLoading && elem.translatedText.isBlank() && !isUnavailable

@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -210,7 +212,8 @@ fun BilingualFeedComponent(
                 ) {
                     lazyItems(
                         items = filteredStories,
-                        key = { it.id }
+                        key = { it.id },
+                        contentType = { "story" }
                     ) { story ->
                         val isSelected = activeStoryId == story.id
 
@@ -230,10 +233,13 @@ fun BilingualFeedComponent(
                                     if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     shape = RoundedCornerShape(16.dp)
                                 )
-                                .clickable {
-                                    viewModel.selectStory(story)
-                                    selectedWordInfo = null
-                                }
+                                .clickable(
+                                    onClick = {
+                                        viewModel.selectStory(story)
+                                        selectedWordInfo = null
+                                    },
+                                    role = Role.Button
+                                )
                                 .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space8),
                             contentAlignment = Alignment.Center
                         ) {
@@ -300,7 +306,8 @@ fun BilingualFeedComponent(
                     ) {
                         itemsIndexed(
                             items = sentences,
-                            key = { _, sent -> sent.id }
+                            key = { _, sent -> sent.id },
+                            contentType = { _, _ -> "sentence" }
                         ) { index, sentence ->
                             val isStoppedHere = activeStory?.lastReadIndex == index
                             SentenceItemView(
@@ -425,6 +432,7 @@ fun WordParserHudOverlay(
                     IconButton(
                         onClick = onSpeak,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), CircleShape)
                             .size(DesignTokens.MinTouchTarget)
                     ) {
@@ -440,6 +448,7 @@ fun WordParserHudOverlay(
                         IconButton(
                             onClick = onAnalyze,
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
                                 .size(DesignTokens.MinTouchTarget)
                         ) {
@@ -454,7 +463,9 @@ fun WordParserHudOverlay(
 
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(DesignTokens.MinTouchTarget)
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(DesignTokens.MinTouchTarget)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,

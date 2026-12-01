@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +66,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -262,10 +265,13 @@ fun SentenceItemView(
                                             Color.Transparent
                                         }
                                     )
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onWordSelected(chipTarget)
-                                    }
+                                    .clickable(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onWordSelected(chipTarget)
+                                        },
+                                        role = Role.Button
+                                    )
                                     .padding(horizontal = 6.dp, vertical = 3.dp)
                             ) {
                                 Text(
@@ -309,6 +315,7 @@ fun SentenceItemView(
                             onToggleSaved()
                         },
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(48.dp)
                             .scale(scaleFactor)
                             .testTag("save_sentence_button_$index")
@@ -333,7 +340,9 @@ fun SentenceItemView(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         isExpanded = !isExpanded
                     },
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(48.dp)
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
