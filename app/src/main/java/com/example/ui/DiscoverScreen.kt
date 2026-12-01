@@ -68,6 +68,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -248,7 +250,7 @@ fun DiscoverScreen(
                     .fillMaxWidth()
                     .padding(bottom = 8.dp)
             ) {
-                items(wikiLangs) { (code, label) ->
+                items(wikiLangs, key = { it.first }, contentType = { "lang" }) { (code, label) ->
                     val selected = wikiLang == code
                     FilterChip(
                         selected = selected,
@@ -291,7 +293,7 @@ fun DiscoverScreen(
                     .padding(bottom = 8.dp)
                     .testTag("wikipedia_target_language_row")
             ) {
-                items(wikiTargetLangs) { (code, label) ->
+                items(wikiTargetLangs, key = { it.first }, contentType = { "lang" }) { (code, label) ->
                     val selected = LanguageUtils.toIsoCode(targetLang) == code
                     FilterChip(
                         selected = selected,
@@ -488,7 +490,7 @@ fun DiscoverScreen(
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                         }
-                        items(offlineCaches) { cached ->
+                        items(offlineCaches, key = { it.title }, contentType = { "cache" }) { cached ->
                             Card(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
@@ -496,14 +498,17 @@ fun DiscoverScreen(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
-                                        viewModel.selectAndTranslateWikipediaArticle(
-                                            lang = cached.lang,
-                                            targetLang = cached.targetLang,
-                                            title = cached.title
-                                        )
-                                        onOpenArticle()
-                                    }
+                                    .clickable(
+                                        onClick = {
+                                            viewModel.selectAndTranslateWikipediaArticle(
+                                                lang = cached.lang,
+                                                targetLang = cached.targetLang,
+                                                title = cached.title
+                                            )
+                                            onOpenArticle()
+                                        },
+                                        role = Role.Button
+                                    )
                             ) {
                                 Row(
                                     modifier = Modifier.padding(DesignTokens.Space16),
@@ -553,7 +558,7 @@ fun DiscoverScreen(
                         .fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-                    items(wikiSuggestions) { article ->
+                    items(wikiSuggestions, key = { it.pageId }, contentType = { "article" }) { article ->
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
@@ -686,7 +691,7 @@ fun DiscoverScreen(
                                         Icon(
                                             imageVector = Icons.Default.SaveAlt,
                                             contentDescription = null,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(

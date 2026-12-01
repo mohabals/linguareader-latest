@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -213,7 +215,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     Box(
                         modifier = Modifier
                             .navigationBarsPadding()
-                            .padding(start = 24.dp, end = 24.dp, bottom = 14.dp)
+                            .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
                             .fillMaxWidth()
                             .height(100.dp)
                             .graphicsLayer {
@@ -227,7 +229,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 14.dp),
+                                .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
@@ -494,8 +496,7 @@ fun RowScope.GlassyNavItem(
             .fillMaxHeight()
             .clickable(
                 onClick = onClick,
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null
+                role = Role.Tab
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

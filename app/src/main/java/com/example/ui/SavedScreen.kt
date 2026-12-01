@@ -275,7 +275,7 @@ fun SavedScreen(
                                                     .padding(vertical = 12.dp),
                                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                items(groupStories) { story ->
+                                                items(groupStories, key = { it.id }, contentType = { "story" }) { story ->
                                                     val storySavedCount = savedSentences.count { it.storyId == story.id }
                                                     Row(
                                                         modifier = Modifier
@@ -410,7 +410,8 @@ fun SavedScreen(
                     ) {
                         itemsIndexed(
                             items = storySentences,
-                            key = { _, item -> item.id }
+                            key = { _, item -> item.id },
+                            contentType = { _, _ -> "sentence" }
                         ) { index, sentence ->
                             SentenceItemView(
                                 sentence = sentence,

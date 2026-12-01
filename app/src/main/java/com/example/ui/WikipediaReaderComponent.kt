@@ -137,7 +137,12 @@ fun WikipediaReaderComponent(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose, modifier = Modifier.testTag("wiki_reader_close")) {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("wiki_reader_close")
+                    ) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Close Reader")
                     }
                 },
@@ -151,7 +156,10 @@ fun WikipediaReaderComponent(
                             strokeWidth = 2.dp
                         )
                     }
-                    IconButton(onClick = { isConfigOpen = !isConfigOpen }) {
+                    IconButton(
+                        onClick = { isConfigOpen = !isConfigOpen },
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(Icons.Default.Settings, contentDescription = "Text Settings")
                     }
                 },
@@ -284,7 +292,8 @@ fun WikipediaReaderComponent(
                     ) {
                         itemsIndexed(
                             items = proseSentences,
-                            key = { _, elem -> elem.id }
+                            key = { _, elem -> elem.id },
+                            contentType = { _, _ -> "sentence" }
                         ) { index, elem ->
                             val isUnavailable = elem.metaValue == "translation_unavailable"
                             val isLoadingItem = isWikiLoading && elem.translatedText.isBlank() && !isUnavailable
