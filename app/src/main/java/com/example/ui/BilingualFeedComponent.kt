@@ -159,7 +159,7 @@ fun BilingualFeedComponent(
                     .fillMaxWidth()
                     .padding(vertical = 8.dp)
                     .testTag("search_stories_field"),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(DesignTokens.CornerLarge),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedContainerColor = if (isGlassy) Color(0x1F222222) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -188,7 +188,7 @@ fun BilingualFeedComponent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
                 ) {
                     lazyItems(
                         items = filteredStories,
@@ -216,7 +216,7 @@ fun BilingualFeedComponent(
                                     viewModel.selectStory(story)
                                     selectedWordInfo = null
                                 }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space8),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -457,11 +457,11 @@ fun WordParserHudOverlay(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -481,7 +481,7 @@ fun WordParserHudOverlay(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
             Box(
                 modifier = Modifier

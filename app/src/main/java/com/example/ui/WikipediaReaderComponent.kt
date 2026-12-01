@@ -123,7 +123,7 @@ fun WikipediaReaderComponent(
                         CircularProgressIndicator(
                             modifier = Modifier
                                 .size(22.dp)
-                                .padding(end = 6.dp),
+                                .padding(end = DesignTokens.Space8),
                             color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 2.dp
                         )
@@ -210,7 +210,7 @@ fun WikipediaReaderComponent(
                         modifier = Modifier
                             .fillMaxSize()
                             .testTag("wikipedia_sentence_feed"),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = DesignTokens.Space24),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         itemsIndexed(

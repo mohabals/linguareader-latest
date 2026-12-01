@@ -114,7 +114,7 @@ fun ReaderScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 6.dp)
+                    .padding(horizontal = 24.dp, vertical = DesignTokens.Space8)
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(DesignTokens.CornerMedium))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.Center,
@@ -128,7 +128,7 @@ fun ReaderScreen(
                         .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                         .background(if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { readViewMode = "side-by-side_feed" }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = DesignTokens.Space8),
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,7 +138,7 @@ fun ReaderScreen(
                             tint = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                         Text(
                             text = "Bilingual Feed",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
@@ -155,7 +155,7 @@ fun ReaderScreen(
                         .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                         .background(if (readViewMode == "classic") MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { readViewMode = "classic" }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = DesignTokens.Space8),
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +165,7 @@ fun ReaderScreen(
                             tint = if (readViewMode == "classic") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                         Text(
                             text = "Single Cards",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
@@ -193,13 +193,13 @@ fun ReaderScreen(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(32.dp)
+                            modifier = Modifier.padding(DesignTokens.Space24)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LibraryBooks,
                                 contentDescription = "Go to Library",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                modifier = Modifier.size(80.dp)
+                                modifier = Modifier.size(64.dp)
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
@@ -235,13 +235,13 @@ fun ReaderScreen(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(32.dp)
+                        modifier = Modifier.padding(DesignTokens.Space24)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Book,
                             contentDescription = "Empty Story Reader",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(80.dp)
+                            modifier = Modifier.size(64.dp)
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
@@ -417,7 +417,7 @@ fun ReaderScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                            .padding(10.dp)
+                            .padding(DesignTokens.Space12)
                     ) {
                         Text(
                             text = "Original sentence | Translation\nЯ живу в Москве. | I live in Moscow.",
@@ -481,7 +481,7 @@ fun ReaderScreen(
                             onCheckedChange = { appendInsteadOfReplace = it },
                             colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                         Column {
                             Text(
                                 text = "Append to current story",

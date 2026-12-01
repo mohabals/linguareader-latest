@@ -92,7 +92,7 @@ fun SettingsScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space12))
 
                 currentUser?.let { user ->
                     var showPasswordPanel by remember { mutableStateOf(false) }
@@ -115,7 +115,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                                .padding(14.dp)
+                                .padding(DesignTokens.Space16)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -196,7 +196,7 @@ fun SettingsScreen(
                                 .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), RoundedCornerShape(16.dp)),
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
@@ -508,7 +508,7 @@ fun SettingsScreen(
                             textAlign = TextAlign.Center
                         )
                         if (showTranslationAlways) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(DesignTokens.Space8))
                             Text(
                                 text = "One day, the tortoise challenged the hare...",
                                 fontSize = (14 * fontSizeScale).sp,
@@ -581,7 +581,7 @@ fun SettingsScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space12))
 
                 // Pitch Setting Row
                 Row(
@@ -843,7 +843,7 @@ fun SettingsScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space8))
                 Text(
                     text = "Switch between Cupertino's WWDC25 Liquid Glass design paradigm with moving wallpaper refraction, or the classic Natural earthy tones.",
                     style = MaterialTheme.typography.bodySmall,
@@ -1016,8 +1016,6 @@ fun SettingsScreen(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(96.dp)) // Extra padding so it is not hidden by the Glass Dock!
     }
 
     // Safety Latch Double Confirmation Dialog

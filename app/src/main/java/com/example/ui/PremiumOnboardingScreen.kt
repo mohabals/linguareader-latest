@@ -184,7 +184,7 @@ fun PremiumOnboardingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OnboardingStep.values().filter { it != OnboardingStep.LOADING }.forEach { s ->
@@ -609,7 +609,7 @@ fun UserNameStepView(
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
                             RoundedCornerShape(12.dp)
                         )
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .padding(horizontal = DesignTokens.Space16, vertical = 8.dp)
                 ) {
                     Text(
                         text = "Hello, $name 👋",
@@ -690,7 +690,7 @@ fun LanguagePickerStepView(
             onValueChange = { searchQuery = it },
             placeholder = { Text("Search languages...") },
             leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerMedium),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 12.dp)
@@ -704,6 +704,7 @@ fun LanguagePickerStepView(
         ) {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = DesignTokens.Space8),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(filteredLanguages) { lang ->
@@ -737,7 +738,7 @@ fun LanguagePickerStepView(
                     ) {
                         Row(
                             modifier = Modifier
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                .padding(horizontal = 16.dp, vertical = DesignTokens.Space12),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -793,7 +794,7 @@ fun LanguagePickerStepView(
                             )
                         )
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(DesignTokens.Space8))
                     Text(
                         text = selectedLanguage.sampleGreeting,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
@@ -896,7 +897,7 @@ fun JourneyPreviewStepView(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
         ) {
             items.forEachIndexed { index, (title, desc, color) ->
                 val delayTime = index * 180
@@ -919,7 +920,7 @@ fun JourneyPreviewStepView(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(DesignTokens.Space16),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
@@ -942,7 +943,7 @@ fun JourneyPreviewStepView(
                                     fontSize = 20.sp
                                 )
                             }
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(DesignTokens.Space12))
                             Column {
                                 Text(
                                     text = title,
@@ -1148,7 +1149,7 @@ fun CreateAccountStepView(
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space8))
             Text(
                 text = "Personalization complete! Create an account to unlock your customized library.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -1168,7 +1169,7 @@ fun CreateAccountStepView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(DesignTokens.CornerMedium),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
                 Row(
@@ -1181,7 +1182,7 @@ fun CreateAccountStepView(
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(DesignTokens.Space8))
                     Text(
                         text = "Continue with Google",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -1196,7 +1197,7 @@ fun CreateAccountStepView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(DesignTokens.CornerMedium),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
                 Row(
@@ -1209,7 +1210,7 @@ fun CreateAccountStepView(
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(DesignTokens.Space8))
                     Text(
                         text = "Continue with Apple",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -1224,7 +1225,7 @@ fun CreateAccountStepView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(DesignTokens.CornerMedium),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
                 Row(
@@ -1237,7 +1238,7 @@ fun CreateAccountStepView(
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(DesignTokens.Space8))
                     Text(
                         text = "Continue with Email",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -1380,7 +1381,7 @@ fun FinalWelcomeStepView(
                         color = MaterialTheme.colorScheme.primary
                     )
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space8))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.MenuBook,
@@ -1395,7 +1396,7 @@ fun FinalWelcomeStepView(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space8))
                 Text(
                     text = "Build language mastery through daily reading immersion",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.LabelFloor),

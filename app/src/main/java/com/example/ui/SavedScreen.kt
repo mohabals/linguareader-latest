@@ -99,7 +99,7 @@ fun SavedScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(32.dp)
+                    modifier = Modifier.padding(DesignTokens.Space24)
                 ) {
                     Icon(
                         imageVector = Icons.Default.StarBorder,
@@ -243,7 +243,7 @@ fun SavedScreen(
                                                 maxLines = 1,
                                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                             )
-                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Spacer(modifier = Modifier.height(DesignTokens.Space8))
                                             Surface(
                                                 color = Color.White.copy(alpha = 0.18f),
                                                 shape = RoundedCornerShape(8.dp)
@@ -287,7 +287,7 @@ fun SavedScreen(
                                                             tint = Color.White,
                                                             modifier = Modifier.size(16.dp)
                                                         )
-                                                        Spacer(modifier = Modifier.width(10.dp))
+                                                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                                                         Text(
                                                             text = story.title,
                                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
@@ -324,7 +324,7 @@ fun SavedScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
-                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .clip(RoundedCornerShape(DesignTokens.CornerMedium))
                                                     .background(Color.White.copy(alpha = 0.25f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -397,7 +397,7 @@ fun SavedScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = DesignTokens.Space24),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         itemsIndexed(

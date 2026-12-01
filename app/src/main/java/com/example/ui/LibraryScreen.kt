@@ -78,13 +78,13 @@ fun LibraryScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(32.dp)
+                    modifier = Modifier.padding(DesignTokens.Space24)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Class,
                         contentDescription = "Empty Library",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        modifier = Modifier.size(80.dp)
+                        modifier = Modifier.size(64.dp)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
@@ -126,15 +126,15 @@ fun LibraryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = 4.dp, bottom = 120.dp),
+                    .padding(top = 4.dp, bottom = DesignTokens.Space24),
                 verticalArrangement = Arrangement.Top
             ) {
                 // 1. Dashboard Stats Tiles Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space8),
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
                 ) {
                     DashboardStatTile(
                         label = "Categories",
@@ -164,7 +164,7 @@ fun LibraryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                        .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space8),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Button(
@@ -178,7 +178,7 @@ fun LibraryScreen(
                         )
                     ) {
                         Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                         Text("New Group", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
@@ -196,18 +196,18 @@ fun LibraryScreen(
                         )
                     ) {
                         Icon(Icons.Default.PostAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                         Text("Add Story +", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space12))
 
                 // 3. Responsive Collections Grid (fits 100% inside screen width, zero overlap)
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
+                        .padding(horizontal = DesignTokens.Space16)
                 ) {
                     val columns = when {
                         maxWidth < 320.dp -> 1
@@ -298,7 +298,7 @@ fun LibraryScreen(
                                                         overflow = TextOverflow.Ellipsis
                                                     )
 
-                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
                                                     Surface(
                                                         color = Color.White.copy(alpha = 0.18f),
@@ -365,7 +365,7 @@ fun LibraryScreen(
                                                     Box(
                                                         modifier = Modifier
                                                             .sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
-                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .clip(RoundedCornerShape(DesignTokens.CornerMedium))
                                                             .background(Color.White.copy(alpha = 0.25f)),
                                                         contentAlignment = Alignment.Center
                                                     ) {
@@ -397,7 +397,7 @@ fun LibraryScreen(
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(20.dp)),
+                                            .clip(RoundedCornerShape(DesignTokens.CornerLarge)),
                                         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                                     ) {
                                         Column(
@@ -462,10 +462,10 @@ fun LibraryScreen(
                                                             containerColor = Color.White.copy(alpha = 0.2f),
                                                             contentColor = Color.White
                                                         ),
-                                                        shape = RoundedCornerShape(10.dp)
+                                                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
                                                     ) {
                                                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                                                         Text("Add Story", fontWeight = FontWeight.Bold)
                                                     }
                                                 }
@@ -485,13 +485,13 @@ fun LibraryScreen(
                                                                 Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
                                                                 onNavigateToFeed()
                                                             }
-                                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                            .padding(horizontal = 12.dp, vertical = DesignTokens.Space8),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
                                                         Box(
                                                             modifier = Modifier
                                                                 .size(28.dp)
-                                                                .clip(RoundedCornerShape(6.dp))
+                                                                .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                                                                 .background(
                                                                     if (isSelected) Color.White
                                                                     else Color.White.copy(alpha = 0.15f)
@@ -508,7 +508,7 @@ fun LibraryScreen(
                                                             )
                                                         }
 
-                                                        Spacer(modifier = Modifier.width(10.dp))
+                                                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
 
                                                         Text(
                                                             text = story.title,
@@ -558,7 +558,7 @@ fun LibraryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = DesignTokens.Space16),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -636,7 +636,7 @@ fun LibraryScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                            .padding(horizontal = DesignTokens.Space16, vertical = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -650,7 +650,7 @@ fun LibraryScreen(
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = DesignTokens.Space16)
                     ) {
                         val wikiColumns = when {
                             maxWidth < 320.dp -> 1
@@ -672,8 +672,8 @@ fun LibraryScreen(
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(216.dp)
-                                                .shadow(2.dp, RoundedCornerShape(20.dp))
-                                                .clip(RoundedCornerShape(20.dp))
+                                                .shadow(2.dp, RoundedCornerShape(DesignTokens.CornerLarge))
+                                                .clip(RoundedCornerShape(DesignTokens.CornerLarge))
                                                 .clickable {
                                                     viewModel.selectAndTranslateWikipediaArticle(
                                                         lang = wikiLang,
@@ -726,7 +726,7 @@ fun LibraryScreen(
                                                 Column(
                                                     modifier = Modifier
                                                         .fillMaxSize()
-                                                        .padding(10.dp),
+                                                        .padding(DesignTokens.Space12),
                                                     verticalArrangement = Arrangement.SpaceBetween
                                                 ) {
                                                     Text(
@@ -782,7 +782,7 @@ fun LibraryScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             LazyColumn(
                                 modifier = Modifier.heightIn(max = 300.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
                             ) {
                                 itemsIndexed(groups) { idx, grp ->
                                     val count = allStories.count { it.groupId == grp.id }
@@ -849,7 +849,7 @@ fun LibraryScreen(
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.heightIn(max = 300.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
                                 ) {
                                     items(allStories) { story ->
                                         val grp = groups.find { it.id == story.groupId }
@@ -916,7 +916,7 @@ fun LibraryScreen(
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.heightIn(max = 300.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
                                 ) {
                                     items(bookmarkedStories) { story ->
                                         val grp = groups.find { it.id == story.groupId }
@@ -1095,7 +1095,7 @@ fun LibraryScreen(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
                         Text(
                             text = "Google Translate Quick Tool",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
@@ -1326,7 +1326,7 @@ fun DashboardStatTile(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Space8))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),

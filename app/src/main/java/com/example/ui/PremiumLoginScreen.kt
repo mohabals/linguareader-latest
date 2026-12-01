@@ -132,7 +132,7 @@ fun PremiumLoginScreen(
                 .padding(24.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Space24)
         ) {
             // Header Logo & Branding
             Column(
@@ -211,7 +211,7 @@ fun PremiumLoginScreen(
                 border = if (isGlassy) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(DesignTokens.Space16),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -825,7 +825,7 @@ fun PremiumLoginScreen(
                                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("forgot_back_button")
                                         ) {
                                             Icon(Icons.Default.ArrowBack, contentDescription = null)
-                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Spacer(modifier = Modifier.width(DesignTokens.Space8))
                                             Text(stringResource(R.string.forgot_back_button), fontWeight = FontWeight.Bold)
                                         }
                                     }

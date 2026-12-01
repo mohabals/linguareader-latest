@@ -31,22 +31,22 @@ fun Modifier.centerFocusEffect(
             
             when {
                 itemIndex < firstVisibleIndex -> {
-                    Pair(0.94f, 0.45f)
+                    Pair(0.97f, 0.7f)
                 }
                 itemIndex == firstVisibleIndex -> {
                     val progress = 1f - fraction
-                    val alpha = 0.45f + progress * 0.55f
-                    val scale = 0.94f + progress * 0.12f
+                    val alpha = 0.7f + progress * 0.3f
+                    val scale = 0.97f + progress * 0.03f
                     Pair(scale, alpha)
                 }
                 itemIndex == firstVisibleIndex + 1 -> {
                     val progress = fraction
-                    val alpha = 0.45f + progress * 0.55f
-                    val scale = 0.94f + progress * 0.12f
+                    val alpha = 0.7f + progress * 0.3f
+                    val scale = 0.97f + progress * 0.03f
                     Pair(scale, alpha)
                 }
                 else -> {
-                    Pair(0.94f, 0.45f)
+                    Pair(0.97f, 0.7f)
                 }
             }
         }
