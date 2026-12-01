@@ -1,2 +1,10 @@
-batch i7
-build ui-9
+batch i8
+clear
+wait 8
+tap 441 2117
+wait 8
+tap 369 233
+text Xyzqwerty12345
+tap 964 234
+wait 5
+shot i8-error
