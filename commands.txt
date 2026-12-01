@@ -1,6 +1,2 @@
-batch s7
-tap 842 1128
-wait 3
-tap 716 2156
-wait 25
-shot s7-importfeed
+batch s8
+build feature-reading-mode
