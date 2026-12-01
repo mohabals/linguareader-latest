@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,23 +83,12 @@ fun BilingualFeedComponent(
     val activeStoryId by viewModel.activeStoryId.collectAsState()
     val sentences by viewModel.sentences.collectAsState()
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
-    val rawSearchText = remember { mutableStateOf("") }
     val context = LocalContext.current
 
     // Fallback if no story is selected yet, select the first available
     LaunchedEffect(activeStoryId, stories) {
         if (activeStoryId == null && stories.isNotEmpty()) {
             viewModel.selectStory(stories.first())
-        }
-    }
-
-    // Filter stories based on query search
-    val filteredStories = remember(stories, rawSearchText.value) {
-        val q = rawSearchText.value.trim().lowercase()
-        if (q.isEmpty()) {
-            stories
-        } else {
-            stories.filter { it.title.lowercase().contains(q) }
         }
     }
 
@@ -132,19 +119,9 @@ fun BilingualFeedComponent(
         onWordPopupOpenChanged(selectedWordInfo != null)
     }
 
-    // Scroll states are rememberSaveable (Polish PR D) so the tab Crossfade
+    // Scroll state is rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position when switching tabs and coming back.
-    val carouselListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val feedListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-
-    // Keep carousel scrolled to the active story whenever activeStoryId changes
-    LaunchedEffect(activeStoryId, filteredStories) {
-        val targetId = activeStoryId ?: return@LaunchedEffect
-        val idx = filteredStories.indexOfFirst { it.id == targetId }
-        if (idx >= 0) {
-            carouselListState.animateScrollToItem(idx)
-        }
-    }
 
     // Reset transient selection and scroll feed when switching stories
     LaunchedEffect(activeStoryId) {
@@ -166,124 +143,13 @@ fun BilingualFeedComponent(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
         ) {
-            // Search & Filter Row input
-            OutlinedTextField(
-                value = rawSearchText.value,
-                onValueChange = { rawSearchText.value = it },
-                placeholder = { Text("Search stories / fables...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search Icon") },
-                trailingIcon = {
-                    if (rawSearchText.value.isNotEmpty()) {
-                        IconButton(onClick = { rawSearchText.value = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear Search")
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
-                    .testTag("search_stories_field"),
-                shape = RoundedCornerShape(DesignTokens.CornerLarge),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedContainerColor = if (isGlassy) Color(0x1F222222) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                ),
-                singleLine = true
-            )
-
-            // Horizontal Swipe Stories Row
-            Text(
-                text = "SWIPE STORIES TO FEED",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp)
-            )
-
-            if (filteredStories.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    EmptyState(
-                        icon = Icons.Default.SearchOff,
-                        message = "No matching stories found.",
-                        actionLabel = "Clear search",
-                        onAction = { rawSearchText.value = "" }
-                    )
-                }
-            } else {
-                LazyRow(
-                    state = carouselListState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
-                ) {
-                    lazyItems(
-                        items = filteredStories,
-                        key = { it.id },
-                        contentType = { "story" }
-                    ) { story ->
-                        val isSelected = activeStoryId == story.id
-
-                        Box(
-                            modifier = Modifier
-                                .widthIn(min = 140.dp, max = 220.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    if (isSelected) {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                    } else {
-                                        if (isGlassy) Color(0x0EFFFFFF) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                                    }
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                    shape = RoundedCornerShape(16.dp)
-                                )
-                                .clickable(
-                                    onClick = {
-                                        viewModel.selectStory(story)
-                                        selectedWordInfo = null
-                                    },
-                                    role = Role.Button
-                                )
-                                .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space8),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = if (isSelected) Icons.Default.MenuBook else Icons.Default.Book,
-                                    contentDescription = "Story indicator",
-                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = story.title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
+            // Full-screen reading: the search bar and the story
+            // carousel live on Discover now (back arrow / menu). This view
+            // is just the reading feed, filling the screen. (Revision: the
+            // 'BILINGUAL READING FEED' label is removed too, so the first
+            // card starts immediately under the title row.)
             // The main tap-to-expand reading feed content
             if (activeStory != null) {
-                Text(
-                    text = "BILINGUAL READING FEED",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
-                )
-
                 if (sentences.isEmpty()) {
                     Box(
                         modifier = Modifier
@@ -310,7 +176,7 @@ fun BilingualFeedComponent(
                             .fillMaxWidth()
                             .weight(1f)
                             .testTag("sentences_bilingual_feed"),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
+                        contentPadding = PaddingValues(top = 0.dp, bottom = 140.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {

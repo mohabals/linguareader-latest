@@ -39,7 +39,20 @@ tap 335 493 3; shot 08-reader-tap-word
 tap 969 397 3; shot 09-reader-expand
 tap 1013 210 3; shot 10-reader-settings
 adb shell input keyevent 4; sleep 2; shot 11-after-back-1
-nav_feed; shot 13-feed
+nav_feed
+# Fullscreen revision: wait for the background translation banner to finish
+# so it does not push the reading content down (or leave a gap) in the shot.
+# Polls the UI dump for the banner text, up to ~5 min, then proceeds anyway.
+for i in $(seq 1 20); do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
+  sleep 15
+done
+shot 13-feed; cp shots/13-feed.png shots/reading-fullscreen.png
+# Preserve the earlier mockups (ci-artifacts bf20f5aa) so this run's force-push does not wipe them.
+curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5aa/reading-old.png -o shots/reading-old.png || echo "reading-old download failed" >> shots/notes.log
+curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5aa/reading-new.png -o shots/reading-new.png || echo "reading-new download failed" >> shots/notes.log
 swipe_up; shot 14-feed-scrolled; tap 97 240 2; shot 14b-after-feed-back
 nav_saved; shot 15-saved
 nav_home; shot 16-home
