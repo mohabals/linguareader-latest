@@ -87,6 +87,24 @@ fun WikipediaReaderComponent(
         mutableStateOf<WordParsingInfo?>(null)
     }
 
+    // Hoisted item-independent callbacks: stable across recompositions, so a
+    // Read Live card only recomposes when its own text actually changes.
+    // (Per-item callbacks — onMarkStopped, onToggleSaved, onAnalyze — stay
+    // inline; they capture per-item state.)
+    val copyMessage = remember(context) { { msg: String -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() } }
+    val speakText = remember(viewModel) { { txt: String -> viewModel.speakText(txt) } }
+    val selectWord = remember {
+        { word: String ->
+            selectedWordInfo = getParserInfo(word) ?: WordParsingInfo(
+                word = word,
+                translation = "Tap card to reveal sentence translation",
+                partOfSpeech = "Word",
+                phonetic = "/${word.lowercase()}/",
+                contextNotes = "Tap the speaker icon to hear pronunciation."
+            )
+        }
+    }
+
     val proseSentences = remember(article.elements) {
         article.elements.filter {
             it.type == WikiElementType.PARAGRAPH && it.originalText.isNotBlank()
@@ -243,7 +261,12 @@ fun WikipediaReaderComponent(
                                 originalText = elem.originalText,
                                 translatedText = elem.translatedText,
                                 isSaved = false,
-                                orderIndex = index
+                                orderIndex = index,
+                                // Deterministic id: the default cloudId is a fresh random UUID
+                                // on every construction, so without this the card is never
+                                // equal across recompositions and every visible card
+                                // recomposes on each incremental translation arrival.
+                                cloudId = "sent_live_${article.pageId}_$index"
                             )
                             SentenceItemView(
                                 sentence = sentenceCard,
@@ -251,25 +274,15 @@ fun WikipediaReaderComponent(
                                 isStoppedHere = false,
                                 onMarkStopped = {},
                                 onToggleSaved = {},
-                                onCopy = { msg ->
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                },
+                                onCopy = copyMessage,
                                 fontSizeScale = textSizeMultiplier,
                                 alwaysShowTranslation = false,
                                 translationLanguage = targetLanguageName,
                                 originalLanguage = article.lang,
-                                onWordSelected = { word ->
-                                    selectedWordInfo = getParserInfo(word) ?: WordParsingInfo(
-                                        word = word,
-                                        translation = "Tap card to reveal sentence translation",
-                                        partOfSpeech = "Word",
-                                        phonetic = "/${word.lowercase()}/",
-                                        contextNotes = "Tap the speaker icon to hear pronunciation."
-                                    )
-                                },
+                                onWordSelected = selectWord,
                                 isGlassy = isGlassy,
                                 onAnalyze = null,
-                                onSpeak = { txt -> viewModel.speakText(txt) },
+                                onSpeak = speakText,
                                 showMarkStoppedButton = false,
                                 showBookmarkStar = false,
                                 showExternalTranslateButton = false,

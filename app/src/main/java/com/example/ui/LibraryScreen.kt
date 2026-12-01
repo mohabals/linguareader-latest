@@ -851,7 +851,7 @@ fun LibraryScreen(
                                     modifier = Modifier.heightIn(max = 300.dp),
                                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
                                 ) {
-                                    items(allStories) { story ->
+                                    items(allStories, key = { story -> story.id }) { story ->
                                         val grp = groups.find { it.id == story.groupId }
                                         Row(
                                             modifier = Modifier
@@ -918,7 +918,7 @@ fun LibraryScreen(
                                     modifier = Modifier.heightIn(max = 300.dp),
                                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
                                 ) {
-                                    items(bookmarkedStories) { story ->
+                                    items(bookmarkedStories, key = { story -> story.id }) { story ->
                                         val grp = groups.find { it.id == story.groupId }
                                         Row(
                                             modifier = Modifier

@@ -91,6 +91,13 @@ fun SavedScreen(
         onScrollStateChanged(false)
     }
 
+    // Hoisted item-independent callbacks: stable across recompositions, so a
+    // review card only recomposes when its own sentence changes.
+    // (Per-item callbacks — onToggleSaved, onAnalyze, onRevealTranslation —
+    // stay inline; they capture per-item state.)
+    val copyMessage = remember(context) { { message: String -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() } }
+    val speakText = remember(viewModel) { { txt: String -> viewModel.speakText(txt) } }
+
     Box(modifier = modifier.fillMaxSize()) {
         if (savedSentences.isEmpty()) {
             Box(
@@ -410,9 +417,7 @@ fun SavedScreen(
                                 isStoppedHere = false,
                                 onMarkStopped = {},
                                 onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
-                                onCopy = { message ->
-                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                                },
+                                onCopy = copyMessage,
                                 fontSizeScale = fontSizeScale,
                                 alwaysShowTranslation = showTranslationAlways,
                                 translationLanguage = selectedStoryForReview?.translationLanguage.orEmpty(),
@@ -423,9 +428,7 @@ fun SavedScreen(
                                 onRevealTranslation = {
                                     viewModel.logCardReviewed()
                                 },
-                                onSpeak = { txt ->
-                                    viewModel.speakText(txt)
-                                }
+                                onSpeak = speakText
                             )
                         }
                     }
