@@ -1,4 +1,6 @@
-batch v16
-tap 402 474
-wait 2
-shot v16-readlive-sheet
+batch p1
+build redesign-palette
+wait 5
+launch
+wait 8
+shot p1-launch
