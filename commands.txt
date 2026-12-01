@@ -1,11 +1,2 @@
-batch h11
-key BACK
-wait 2
-tap 849 234
-wait 2
-tapt Home
-wait 4
-shot h11-home
-tapt Discover Content
-wait 3
-shot h11-discover
+batch h12
+build ui-2
