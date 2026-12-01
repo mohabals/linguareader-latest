@@ -168,16 +168,11 @@ fun BilingualFeedComponent(
         ) {
             // Fullscreen reading (mockup): the search bar and the story
             // carousel live on Discover now (back arrow / menu). This view
-            // is just the reading feed, filling the screen.
+            // is just the reading feed, filling the screen. (Revision: the
+            // 'BILINGUAL READING FEED' label is removed too, so the first
+            // card starts immediately under the title row.)
             // The main tap-to-expand reading feed content
             if (activeStory != null) {
-                Text(
-                    text = "BILINGUAL READING FEED",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
-                )
-
                 if (sentences.isEmpty()) {
                     Box(
                         modifier = Modifier
@@ -204,7 +199,7 @@ fun BilingualFeedComponent(
                             .fillMaxWidth()
                             .weight(1f)
                             .testTag("sentences_bilingual_feed"),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
+                        contentPadding = PaddingValues(top = 0.dp, bottom = 140.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {

@@ -370,7 +370,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(top = DesignTokens.Space16, bottom = 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
+                        // Fullscreen reading (mockup revision): on the FEED
+                        // the title row sits right under the status bar with
+                        // minimal padding, so content starts immediately.
+                        .padding(top = if (currentScreen == ReaderScreenType.FEED) 0.dp else DesignTokens.Space16, bottom = if (currentScreen == ReaderScreenType.FEED) 4.dp else 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (currentScreen == ReaderScreenType.FEED) {
