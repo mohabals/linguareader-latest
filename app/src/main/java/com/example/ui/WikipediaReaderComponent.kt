@@ -6,8 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,17 +49,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.example.model.SentenceCard
 import com.example.model.WikiElementType
 import com.example.model.WikipediaArticle
+import com.example.model.WordParsingInfo
 import com.example.ui.theme.LocalAppThemeStyle
 import com.example.ui.theme.DesignTokens
 import com.example.util.LanguageUtils
@@ -84,11 +84,12 @@ fun WikipediaReaderComponent(
 
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val isGlassy = LocalAppThemeStyle.current == "glassy"
     var isConfigOpen by remember { mutableStateOf(false) }
-    var selectedWordInfo by remember(article.title, article.lang) {
-        mutableStateOf<WordParsingInfo?>(null)
-    }
+    // Selected word is hoisted in the ViewModel (rotation-safe); the sheet
+    // re-opens from this state.
+    val selectedWordInfo by viewModel.selectedWordInfo.collectAsState()
 
     // Hoisted item-independent callbacks: stable across recompositions, so a
     // Read Live card only recomposes when its own text actually changes.
@@ -96,14 +97,16 @@ fun WikipediaReaderComponent(
     // inline; they capture per-item state.)
     val copyMessage = remember(context) { { msg: String -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() } }
     val speakText = remember(viewModel) { { txt: String -> viewModel.speakText(txt) } }
-    val selectWord = remember {
+    val selectWord = remember(viewModel) {
         { word: String ->
-            selectedWordInfo = getParserInfo(word) ?: WordParsingInfo(
-                word = word,
-                translation = "Tap card to reveal sentence translation",
-                partOfSpeech = "Word",
-                phonetic = "/${word.lowercase()}/",
-                contextNotes = "Tap the speaker icon to hear pronunciation."
+            viewModel.selectWord(
+                getParserInfo(word) ?: WordParsingInfo(
+                    word = word,
+                    translation = "Tap card to reveal sentence translation",
+                    partOfSpeech = "Word",
+                    phonetic = "/${word.lowercase()}/",
+                    contextNotes = "Tap the speaker icon to hear pronunciation."
+                )
             )
         }
     }
@@ -328,21 +331,35 @@ fun WikipediaReaderComponent(
                 }
             }
 
-            AnimatedVisibility(
-                visible = selectedWordInfo != null,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                    .zIndex(10f)
-            ) {
-                selectedWordInfo?.let { parseDetails ->
-                    WordParserHudOverlay(
+            // Word sheet: stock M3 ModalBottomSheet (same as the Feed). The
+            // selected word lives in the ViewModel, so the sheet re-opens
+            // after rotation. Dismiss via scrim tap, swipe or back.
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+            selectedWordInfo?.let { parseDetails ->
+                val savedWords by viewModel.savedWords.collectAsState()
+                val isWordSaved = savedWords.any { it.word.equals(parseDetails.word, ignoreCase = true) }
+                ModalBottomSheet(
+                    onDismissRequest = { viewModel.clearSelectedWord() },
+                    sheetState = sheetState,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    dragHandle = { BottomSheetDefaults.DragHandle() }
+                ) {
+                    WordParserSheet(
                         parseDetails = parseDetails,
+                        isSaved = isWordSaved,
                         onSpeak = { viewModel.speakText(parseDetails.word) },
-                        onAnalyze = null,
-                        onDismiss = { selectedWordInfo = null }
+                        onSaveWord = {
+                            viewModel.toggleSavedWord(parseDetails)
+                            copyMessage(
+                                if (viewModel.isWordSaved(parseDetails.word)) "Word saved" else "Word removed"
+                            )
+                        },
+                        onCopy = {
+                            clipboardManager.setText(
+                                AnnotatedString("${parseDetails.word} — ${parseDetails.translation}")
+                            )
+                            copyMessage("Word copied")
+                        }
                     )
                 }
             }

@@ -96,6 +96,59 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val activeStoryId = MutableStateFlow<Int?>(null)
     val activeStory = MutableStateFlow<Story?>(null)
 
+    // Word sheet state (hoisted here so the selected word survives rotation;
+    // the sheet re-opens from this state). The UI builds the WordParsingInfo
+    // (getParserInfo lives in the UI layer) and hands it to selectWord.
+    private val _selectedWordInfo = MutableStateFlow<WordParsingInfo?>(null)
+    val selectedWordInfo: StateFlow<WordParsingInfo?> = _selectedWordInfo.asStateFlow()
+
+    fun selectWord(info: WordParsingInfo) {
+        _selectedWordInfo.value = info
+    }
+
+    fun clearSelectedWord() {
+        _selectedWordInfo.value = null
+    }
+
+    // Saved words (the word sheet's "Save word" button). Persisted in
+    // SharedPreferences as one delimited string per word; no DB table needed.
+    // A Saved-screen vocabulary section can read savedWords later.
+    private val savedWordsPrefs = application.getSharedPreferences("saved_words", android.content.Context.MODE_PRIVATE)
+    private val _savedWords = MutableStateFlow<List<SavedWord>>(loadSavedWords())
+    val savedWords: StateFlow<List<SavedWord>> = _savedWords.asStateFlow()
+
+    fun isWordSaved(word: String): Boolean =
+        _savedWords.value.any { it.word.equals(word, ignoreCase = true) }
+
+    fun toggleSavedWord(info: WordParsingInfo) {
+        val updated = if (isWordSaved(info.word)) {
+            _savedWords.value.filterNot { it.word.equals(info.word, ignoreCase = true) }
+        } else {
+            _savedWords.value + SavedWord(info.word, info.translation, info.partOfSpeech, info.phonetic)
+        }
+        _savedWords.value = updated
+        savedWordsPrefs.edit().putStringSet(
+            KEY_SAVED_WORDS,
+            updated.map {
+                listOf(it.word, it.translation, it.partOfSpeech, it.phonetic)
+                    .joinToString(WORD_FIELD_SEPARATOR)
+            }.toSet()
+        ).apply()
+    }
+
+    private fun loadSavedWords(): List<SavedWord> {
+        return savedWordsPrefs.getStringSet(KEY_SAVED_WORDS, emptySet()).orEmpty().mapNotNull { raw ->
+            val parts = raw.split(WORD_FIELD_SEPARATOR)
+            if (parts.size == 4) SavedWord(parts[0], parts[1], parts[2], parts[3]) else null
+        }.sortedBy { it.word.lowercase() }
+    }
+
+    companion object {
+        private const val KEY_SAVED_WORDS = "saved_words_set"
+        // Unit separator: never appears in a word, translation or phonetic.
+        private const val WORD_FIELD_SEPARATOR = "\u001F"
+    }
+
     // Global Settings State Flows (User-controlled attributes)
     val fontSizeScale = MutableStateFlow(1f)
     val isDarkMode = MutableStateFlow<Boolean?>(null) // null = system, true = dark, false = light
