@@ -44,6 +44,7 @@ import com.example.ui.ReaderScreen
 import com.example.ui.SavedScreen
 import com.example.ui.SettingsScreen
 import com.example.ui.VerificationPendingScreen
+import com.example.ui.WikipediaReaderComponent
 import com.example.ui.theme.DesignTokens
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
@@ -119,6 +120,18 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     var currentScreen by rememberSaveable { mutableStateOf(ReaderScreenType.DISCOVER) }
 
     BackHandler(enabled = currentScreen != ReaderScreenType.DISCOVER) {
+        currentScreen = ReaderScreenType.DISCOVER
+    }
+
+    // Read Live viewer state (feature-reading-mode): the overlay is
+    // rendered here, on top of whatever tab is active, so opening an
+    // article lands in the FEED tab (Active Read). Registered after the
+    // tab BackHandler, so it takes precedence while the viewer is open:
+    // back closes the article and returns to Discover.
+    val wikiViewerOpen by viewModel.wikiViewerOpen.collectAsState()
+    val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsState()
+    BackHandler(enabled = wikiViewerOpen) {
+        viewModel.closeWikipediaArticle()
         currentScreen = ReaderScreenType.DISCOVER
     }
 
@@ -279,12 +292,16 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
             }
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = innerPadding.calculateBottomPadding())
-                .background(if (com.example.ui.theme.LocalAppThemeStyle.current == "glassy") Color.Transparent else MaterialTheme.colorScheme.background)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(if (com.example.ui.theme.LocalAppThemeStyle.current == "glassy") Color.Transparent else MaterialTheme.colorScheme.background)
+            ) {
             if (currentScreen != ReaderScreenType.DISCOVER) {
                 Row(
                     modifier = Modifier
@@ -356,11 +373,32 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                 modifier = Modifier.weight(1f)
             ) { screen ->
                 when (screen) {
-                    ReaderScreenType.DISCOVER -> com.example.ui.DiscoverScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.DISCOVER -> com.example.ui.DiscoverScreen(
+                        viewModel = viewModel,
+                        onOpenArticle = { currentScreen = ReaderScreenType.FEED },
+                        modifier = Modifier.fillMaxSize()
+                    )
                     ReaderScreenType.LIBRARY -> LibraryScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SETTINGS -> SettingsScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+
+            // Read Live overlay (feature-reading-mode): on top of whatever
+            // tab is active. The bottom nav dock is the Scaffold bottomBar,
+            // so it stays visible below the article, as before.
+            if (wikiViewerOpen) {
+                activeWikiArticle?.let { article ->
+                    WikipediaReaderComponent(
+                        viewModel = viewModel,
+                        article = article,
+                        onClose = {
+                            viewModel.closeWikipediaArticle()
+                            currentScreen = ReaderScreenType.DISCOVER
+                        }
+                    )
                 }
             }
         }
