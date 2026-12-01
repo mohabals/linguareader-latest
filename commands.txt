@@ -1,4 +1,4 @@
-batch v15
-tap 383 1086
-wait 8
-shot v15-readlive
+batch v16
+tap 402 474
+wait 2
+shot v16-readlive-sheet
