@@ -1,9 +1,10 @@
-batch d4
-tap 739 1400
-wait 2
-shot d4-popup
-tap 901 1834
-wait 1
-tap 933 1600
-wait 2
-shot d4-expanded
+batch m1
+build mockup-old-card
+wait 5
+launch
+wait 8
+tap 425 2115
+wait 8
+tap 540 2156
+wait 3
+shot m1-old
