@@ -12,7 +12,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -297,6 +299,17 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     // Advanced Live Reader and Caching States
     val activeWikipediaArticle = MutableStateFlow<com.example.model.WikipediaArticle?>(null)
     val wikiTranslationProgress = MutableStateFlow(0f)
+    // Background Read Live state (fix-back): the article being translated
+    // lives in wikiArticleInProgress, while activeWikipediaArticle is only
+    // the VISIBLE article. wikiViewerOpen gates the overlay, so a
+    // translation that keeps running after back never re-opens the reader.
+    val wikiViewerOpen = MutableStateFlow(false)
+    val wikiArticleInProgress = MutableStateFlow<com.example.model.WikipediaArticle?>(null)
+    val wikiTranslatedCount = MutableStateFlow(0)
+    val wikiTotalSentences = MutableStateFlow(0)
+    private var wikiArticleJob: Job? = null
+    private var wikiArticleKey: String? = null
+    private var wikiImportJob: Job? = null
     val offlineArticles = MutableStateFlow<List<com.example.api.WikipediaCacheManager.CachedArticleInfo>>(emptyList())
     val recentSearchHistory = MutableStateFlow<List<String>>(emptyList())
     val wikiReaderTextSizeMultiplier = MutableStateFlow(1.0f)
@@ -351,18 +364,42 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         targetLang: String = wikiTargetLanguage.value,
         title: String
     ) {
-        viewModelScope.launch {
-            val isoSource = com.example.util.LanguageUtils.toIsoCode(lang)
-            val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
-            if (isoSource == isoTarget) {
-                val displayName = com.example.util.LanguageUtils.toDisplayName(isoTarget)
-                wikiMessage.value = "Source and translation languages are both $displayName. Choose a different translation language."
-                return@launch
-            }
+        val isoSource = com.example.util.LanguageUtils.toIsoCode(lang)
+        val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
+        if (isoSource == isoTarget) {
+            val displayName = com.example.util.LanguageUtils.toDisplayName(isoTarget)
+            wikiMessage.value = "Source and translation languages are both $displayName. Choose a different translation language."
+            return
+        }
 
-            isWikiLoading.value = true
-            wikiTranslationProgress.value = 0f
-            wikiMessage.value = "Loading Wikipedia..."
+        val key = "$isoSource:$isoTarget:$title"
+
+        // Re-opening the same article while it is still translating: do not
+        // start a second job. Just show the viewer again with the live
+        // in-progress article; the loop keeps feeding it.
+        if (wikiArticleJob?.isActive == true && wikiArticleKey == key) {
+            activeWikipediaArticle.value = wikiArticleInProgress.value
+            wikiViewerOpen.value = true
+            return
+        }
+
+        // A different article is already translating: cancel that one job
+        // only, so two jobs never write into the same visible state. The
+        // cancelled job's finally block leaves isWikiLoading alone (its key
+        // no longer matches), so the new job owns the loading state.
+        if (wikiArticleJob?.isActive == true) {
+            wikiArticleJob?.cancel()
+        }
+
+        isWikiLoading.value = true
+        wikiTranslationProgress.value = 0f
+        wikiTranslatedCount.value = 0
+        wikiTotalSentences.value = 0
+        wikiMessage.value = "Loading Wikipedia..."
+        wikiViewerOpen.value = true
+        wikiArticleKey = key
+
+        wikiArticleJob = viewModelScope.launch {
             val context = getApplication<Application>()
             try {
                 // First check if cached and matches revision id
@@ -370,15 +407,22 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val latestRev = if (cached != null) com.example.api.WikipediaCacheManager.fetchLatestRevisionId(isoSource, title) else -1L
                 
                 if (cached != null && cached.elements.isNotEmpty() && (latestRev == -1L || latestRev == cached.revId)) {
+                    wikiArticleInProgress.value = cached
                     activeWikipediaArticle.value = cached
                     wikiTranslationProgress.value = 1f
+                    wikiTranslatedCount.value = cached.elements.size
+                    wikiTotalSentences.value = cached.elements.size
                     wikiMessage.value = null
                     return@launch
                 }
                 
                 // Fetch live prose sentences
                 val article = com.example.api.WikipediaReaderService.fetchAndParseArticle(isoSource, isoTarget, title)
-                activeWikipediaArticle.value = article
+                wikiArticleInProgress.value = article
+                wikiTotalSentences.value = article.elements.size
+                if (wikiViewerOpen.value && wikiArticleKey == key) {
+                    activeWikipediaArticle.value = article
+                }
                 if (article.elements.isEmpty()) {
                     wikiTranslationProgress.value = 1f
                     wikiMessage.value = null
@@ -404,9 +448,17 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         }
                         processedCount++
                         
-                        // Emit progressive update so UI updates immediately
-                        activeWikipediaArticle.value = article.copy(elements = elements.toList())
+                        // Emit progressive update so UI updates immediately.
+                        // Always write the in-progress article; only mirror
+                        // it to the visible article while the viewer is open
+                        // for this article, so closing the reader never
+                        // re-opens it mid-translation.
+                        wikiArticleInProgress.value = article.copy(elements = elements.toList())
+                        wikiTranslatedCount.value = processedCount
                         wikiTranslationProgress.value = (processedCount.toFloat() / elements.size)
+                        if (wikiViewerOpen.value && wikiArticleKey == key) {
+                            activeWikipediaArticle.value = wikiArticleInProgress.value
+                        }
                     }
                 }
                 wikiTranslationProgress.value = 1f
@@ -424,17 +476,30 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     loadOfflineArticlesIndex()
                 }
             } catch (e: Exception) {
+                // Cancellation (a different article was selected) is not a
+                // failure: let it propagate without touching the UI, the new
+                // job owns the loading state now.
+                if (e is CancellationException) throw e
                 Log.e("ReaderVM", "Wikipedia article translation failed", e)
                 val anyCached = com.example.api.WikipediaCacheManager.getCachedArticle(context, isoSource, isoTarget, title)
                 if (anyCached != null && anyCached.elements.isNotEmpty()) {
-                    activeWikipediaArticle.value = anyCached
+                    wikiArticleInProgress.value = anyCached
+                    if (wikiViewerOpen.value && wikiArticleKey == key) {
+                        activeWikipediaArticle.value = anyCached
+                    }
                     wikiTranslationProgress.value = 1f
                     wikiMessage.value = null
                 } else {
                     wikiMessage.value = "Unable to load Wikipedia article. Check connection."
                 }
             } finally {
-                isWikiLoading.value = false
+                // Only this job may clear the loading state, and only while
+                // it is still the current article. A newer job (different
+                // article) has already taken over by the time a cancelled
+                // job reaches here, so it must not switch loading off.
+                if (wikiArticleKey == key) {
+                    isWikiLoading.value = false
+                }
             }
         }
     }
@@ -481,12 +546,25 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun closeWikipediaArticle() {
+        // Close the viewer only. The translation keeps running in the
+        // background (fix-back): its loop writes to wikiArticleInProgress,
+        // never re-opens the visible article, and clears isWikiLoading when
+        // it finishes, so the background banner disappears on its own.
+        // Deliberately no cancel here, and no reset of isWikiLoading or
+        // wikiTranslationProgress (the background banner uses them).
+        wikiViewerOpen.value = false
         activeWikipediaArticle.value = null
-        wikiTranslationProgress.value = 0f
     }
 
     fun importWikipediaArticle(title: String, targetLang: String = wikiTargetLanguage.value) {
-        viewModelScope.launch {
+        // A new import replaces a running one (two imports must not write
+        // the same story tables concurrently). Back / tab switch never
+        // cancels an import: it keeps running and navigates to the feed on
+        // success via MainActivity's importResult collector.
+        if (wikiImportJob?.isActive == true) {
+            wikiImportJob?.cancel()
+        }
+        wikiImportJob = viewModelScope.launch {
             val isoSource = com.example.util.LanguageUtils.toIsoCode(wikiSelectedLanguage.value)
             val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
             if (isoSource == isoTarget) {
@@ -557,10 +635,18 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 wikiMessage.value = "Successfully imported & translated ${cards.size} sentences ($sourceDisplay → $targetDisplay)!$truncatedNote"
                 _importResult.emit(ImportResult.Success(cards.size, "Wikipedia article '$title' imported successfully!"))
             } catch (e: Exception) {
+                // Cancellation (a newer import replaced this one) is not a
+                // failure: propagate without emitting an error, the new
+                // import owns the loading state now.
+                if (e is CancellationException) throw e
                 wikiMessage.value = "Failed to import Wikipedia article: ${e.message}"
                 _importResult.emit(ImportResult.Error("Failed to import Wikipedia: ${e.message}"))
             } finally {
-                isWikiLoading.value = false
+                // Only the current import may clear loading; a newer import
+                // has taken over if this job was cancelled for it.
+                if (wikiImportJob == coroutineContext[Job]) {
+                    isWikiLoading.value = false
+                }
             }
         }
     }

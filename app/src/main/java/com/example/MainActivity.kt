@@ -131,6 +131,20 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     LaunchedEffect(Unit) {
         isDockRevealed = true
     }
+
+    // A Wikipedia import navigates to the feed on success even if the user
+    // switched tabs mid-import (fix-back). DiscoverScreen used to own this
+    // collector, but it is disposed on tab switch, so the navigation was
+    // lost; MainActivity stays composed, so no import result is missed.
+    LaunchedEffect(Unit) {
+        viewModel.importResult.collect { result ->
+            if (result is ReaderViewModel.ImportResult.Success &&
+                result.message.contains("Wikipedia")
+            ) {
+                currentScreen = ReaderScreenType.FEED
+            }
+        }
+    }
     
     val activeStory by viewModel.activeStory.collectAsState()
 
@@ -342,7 +356,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                 modifier = Modifier.weight(1f)
             ) { screen ->
                 when (screen) {
-                    ReaderScreenType.DISCOVER -> com.example.ui.DiscoverScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.DISCOVER -> com.example.ui.DiscoverScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.LIBRARY -> LibraryScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, modifier = Modifier.fillMaxSize())

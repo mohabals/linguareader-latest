@@ -45,6 +45,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -86,7 +87,6 @@ import com.example.viewmodel.ReaderViewModel
 @Composable
 fun DiscoverScreen(
     viewModel: ReaderViewModel,
-    onNavigateToFeed: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -95,6 +95,14 @@ fun DiscoverScreen(
     val wikiLang by viewModel.wikiSelectedLanguage.collectAsState()
     val wikiLoading by viewModel.isWikiLoading.collectAsState()
     val wikiMsg by viewModel.wikiMessage.collectAsState()
+
+    // Background Read Live progress (fix-back): shown in the banner while a
+    // translation keeps running after the reader was closed.
+    val wikiViewerOpen by viewModel.wikiViewerOpen.collectAsState()
+    val wikiInProgress by viewModel.wikiArticleInProgress.collectAsState()
+    val wikiTranslatedCount by viewModel.wikiTranslatedCount.collectAsState()
+    val wikiTotalSentences by viewModel.wikiTotalSentences.collectAsState()
+    val wikiProgress by viewModel.wikiTranslationProgress.collectAsState()
 
     val wikiSuggestions by viewModel.wikiSearchSuggestions.collectAsState()
     val recentSearches by viewModel.recentSearchHistory.collectAsState()
@@ -111,16 +119,6 @@ fun DiscoverScreen(
 
     LaunchedEffect(Unit) {
         viewModel.loadOfflineArticlesIndex()
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.importResult.collect { result ->
-            if (result is ReaderViewModel.ImportResult.Success &&
-                result.message.contains("Wikipedia")
-            ) {
-                onNavigateToFeed()
-            }
-        }
     }
 
     val wikiLangs = remember {
@@ -338,6 +336,15 @@ fun DiscoverScreen(
                     msg.startsWith("Unable") || msg.startsWith("The selected") ||
                     msg.startsWith("Source and translation")
             } ?: false
+            // A translation running in the background (reader closed) shows
+            // as a small non-blocking banner with its sentence progress.
+            // It disappears on its own when the job ends (isWikiLoading off).
+            val backgroundTranslation = wikiLoading && !wikiViewerOpen && wikiInProgress != null
+            val bannerText = when {
+                backgroundTranslation -> "Translating in background: $wikiTranslatedCount / $wikiTotalSentences"
+                wikiMsg != null -> wikiMsg
+                else -> "Searching Wikipedia..."
+            }
             if (wikiLoading || wikiMsg != null) {
                 Card(
                     colors = CardDefaults.cardColors(
@@ -352,31 +359,43 @@ fun DiscoverScreen(
                         .fillMaxWidth()
                         .padding(vertical = DesignTokens.Space8)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(DesignTokens.Space16)
                     ) {
-                        if (wikiLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(DesignTokens.Space24),
-                                strokeWidth = 2.5.dp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(DesignTokens.Space8))
-                        }
-                        Text(
-                            text = wikiMsg ?: "Searching Wikipedia...",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = if (isWikiError) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (wikiLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(DesignTokens.Space24),
+                                    strokeWidth = 2.5.dp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(DesignTokens.Space8))
                             }
-                        )
+                            Text(
+                                text = bannerText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = if (isWikiError) {
+                                    MaterialTheme.colorScheme.onErrorContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                }
+                            )
+                        }
+                        if (backgroundTranslation) {
+                            LinearProgressIndicator(
+                                progress = { wikiProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = DesignTokens.Space8)
+                            )
+                        }
                     }
                 }
             }
@@ -680,15 +699,19 @@ fun DiscoverScreen(
             }
         }
 
-        // Live Wikipedia Reader Overlay
+        // Live Wikipedia Reader Overlay — only while the viewer is open.
+        // The translation keeps running in the background after back, but
+        // it writes to the in-progress state, so it never re-opens this.
         val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsState()
-        BackHandler(enabled = activeWikiArticle != null) { viewModel.closeWikipediaArticle() }
-        activeWikiArticle?.let { article ->
-            WikipediaReaderComponent(
-                viewModel = viewModel,
-                article = article,
-                onClose = { viewModel.closeWikipediaArticle() }
-            )
+        BackHandler(enabled = wikiViewerOpen) { viewModel.closeWikipediaArticle() }
+        if (wikiViewerOpen) {
+            activeWikiArticle?.let { article ->
+                WikipediaReaderComponent(
+                    viewModel = viewModel,
+                    article = article,
+                    onClose = { viewModel.closeWikipediaArticle() }
+                )
+            }
         }
     }
 }
