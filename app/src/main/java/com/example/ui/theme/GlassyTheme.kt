@@ -279,14 +279,16 @@ fun GlassyCard(
             )
         }
     } else {
-        // Fallback to elegant Natural Tones card
+        // Fallback to elegant M3 card — opaque (redesign PR1: no alpha below
+        // 1.0 on any surface; depth comes from the tonal surface and the 1dp
+        // outline, not transparency).
         Card(
             modifier = modifier,
             shape = shape,
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
             ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(
                 modifier = Modifier.padding(DesignTokens.Space16),
