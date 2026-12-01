@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -488,8 +489,8 @@ fun RowScope.GlassyNavItem(
 
     // Press-scale (Polish PR D): 100ms, graphicsLayer lambda, on the nav
     // item itself. Composes with the selected-state scale on the inner Box.
-    // The clickable keeps its default ripple (PR A); only the
-    // interactionSource is shared with the press-scale.
+    // The clickable keeps its default ripple (PR A) via LocalIndication;
+    // only the interactionSource is shared with the press-scale.
     val navPressSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
@@ -498,6 +499,7 @@ fun RowScope.GlassyNavItem(
             .pressScale(navPressSource)
             .clickable(
                 interactionSource = navPressSource,
+                indication = LocalIndication.current,
                 onClick = onClick,
                 role = Role.Tab
             ),
