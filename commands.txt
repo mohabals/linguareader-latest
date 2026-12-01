@@ -1,4 +1,4 @@
-batch t1
-launch
+batch t2
+tap 425 2115
 wait 8
-shot t1-launch
+shot t2-guest
