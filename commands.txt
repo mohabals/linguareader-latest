@@ -1,2 +1,10 @@
-batch h20
-build ui-5
+batch h21
+launch
+wait 10
+shot h21-start
+tap 540 2156
+wait 4
+shot h21-feed
+tap 364 2156
+wait 4
+shot h21-home
