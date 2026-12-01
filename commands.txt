@@ -1,4 +1,2 @@
-batch h7
-launch
-wait 10
-shot h7-launch
+batch h8
+build ui-5
