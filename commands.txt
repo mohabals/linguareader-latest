@@ -1,14 +1,6 @@
-batch s6
-tap 219 470
-wait 2
-shot s6-wordpopup
-tap 901 1834
-wait 1
-tap 74 212
-wait 2
-shot s6-backcached
-tap 383 1605
-wait 1
-tap 74 212
-wait 2
-shot s6-backatstart
+batch s7
+tap 842 1128
+wait 3
+tap 716 2156
+wait 25
+shot s7-importfeed
