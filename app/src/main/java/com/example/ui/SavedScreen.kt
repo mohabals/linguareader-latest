@@ -405,7 +405,8 @@ fun SavedScreen(
                             .fillMaxWidth()
                             .weight(1f),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = DesignTokens.Space24),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         itemsIndexed(
                             items = storySentences,

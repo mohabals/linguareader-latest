@@ -295,7 +295,8 @@ fun BilingualFeedComponent(
                             .weight(1f)
                             .testTag("sentences_bilingual_feed"),
                         contentPadding = PaddingValues(top = 8.dp, bottom = 140.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         itemsIndexed(
                             items = sentences,
@@ -320,6 +321,7 @@ fun BilingualFeedComponent(
                                 translationLanguage = activeStory?.translationLanguage.orEmpty(),
                                 originalLanguage = activeStory?.language.orEmpty(),
                                 onWordSelected = selectWord,
+                                selectedWord = selectedWordInfo?.word,
                                 isGlassy = isGlassy,
                                 onAnalyze = {
                                     com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
