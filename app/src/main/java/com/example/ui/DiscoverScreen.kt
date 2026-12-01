@@ -340,10 +340,10 @@ fun DiscoverScreen(
             // as a small non-blocking banner with its sentence progress.
             // It disappears on its own when the job ends (isWikiLoading off).
             val backgroundTranslation = wikiLoading && !wikiViewerOpen && wikiInProgress != null
-            val bannerText = when {
-                backgroundTranslation -> "Translating in background: $wikiTranslatedCount / $wikiTotalSentences"
-                wikiMsg != null -> wikiMsg
-                else -> "Searching Wikipedia..."
+            val bannerText = if (backgroundTranslation) {
+                "Translating in background: $wikiTranslatedCount / $wikiTotalSentences"
+            } else {
+                wikiMsg ?: "Searching Wikipedia..."
             }
             if (wikiLoading || wikiMsg != null) {
                 Card(
