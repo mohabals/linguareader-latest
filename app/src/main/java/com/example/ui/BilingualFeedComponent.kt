@@ -170,7 +170,7 @@ fun BilingualFeedComponent(
             // Horizontal Swipe Stories Row
             Text(
                 text = "SWIPE STORIES TO FEED",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp)
             )
@@ -244,7 +244,7 @@ fun BilingualFeedComponent(
             if (activeStory != null) {
                 Text(
                     text = "BILINGUAL READING FEED",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
                 )
@@ -408,7 +408,7 @@ fun WordParserHudOverlay(
                     }
                     Text(
                         text = parseDetails.partOfSpeech.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                     )
                 }
@@ -476,7 +476,7 @@ fun WordParserHudOverlay(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = parseDetails.translation,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }

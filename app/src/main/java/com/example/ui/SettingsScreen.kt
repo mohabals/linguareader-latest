@@ -87,7 +87,7 @@ fun SettingsScreen(
                     )
                     Text(
                         text = "Cloud Integration Status",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
@@ -483,7 +483,7 @@ fun SettingsScreen(
                     )
                     Text(
                         text = "Reader Text Size",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -576,7 +576,7 @@ fun SettingsScreen(
                     )
                     Text(
                         text = "Speech Synthesis Auditory Controls",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -597,7 +597,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = "Adjust the tonal frequency of language voices",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -637,7 +637,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = "Modify speech rate - slower speed is perfect for beginners",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -701,7 +701,7 @@ fun SettingsScreen(
                     Column {
                         Text(
                             text = "Always Show Translations",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(2.dp))
@@ -753,7 +753,7 @@ fun SettingsScreen(
                     )
                     Text(
                         text = "Application Theme Mode",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -838,7 +838,7 @@ fun SettingsScreen(
                     )
                     Text(
                         text = "Visual Theme Style",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -928,7 +928,7 @@ fun SettingsScreen(
                     )
                     Text(
                         text = "Customize Experience",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -989,7 +989,7 @@ fun SettingsScreen(
                     )
                     Text(
                         text = "Factory System Reset",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.error
                     )
                 }

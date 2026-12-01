@@ -105,7 +105,7 @@ fun SavedScreen(
                         imageVector = Icons.Default.StarBorder,
                         contentDescription = "No Saved Sentences",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        modifier = Modifier.size(80.dp)
+                        modifier = Modifier.size(64.dp)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
@@ -213,7 +213,7 @@ fun SavedScreen(
                                         text = "%02d".format(index + 1),
                                         style = MaterialTheme.typography.displayMedium.copy(
                                             fontWeight = FontWeight.Black,
-                                            fontSize = 76.sp,
+                                            fontSize = 48.sp,
                                             color = Color.White.copy(alpha = 0.11f)
                                         ),
                                         modifier = Modifier.align(Alignment.TopEnd)

@@ -290,6 +290,7 @@ fun LibraryScreen(
                                                     Text(
                                                         text = group.name,
                                                         style = MaterialTheme.typography.titleMedium.copy(
+                                                            fontSize = 20.sp,
                                                             color = Color.White,
                                                             fontWeight = FontWeight.Bold
                                                         ),
@@ -418,6 +419,7 @@ fun LibraryScreen(
                                                 Text(
                                                     text = expGroup.name,
                                                     style = MaterialTheme.typography.titleMedium.copy(
+                                                        fontSize = 20.sp,
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
                                                     ),
@@ -584,7 +586,7 @@ fun LibraryScreen(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "Daily Bilingual Reads in ${wikiLang.uppercase()}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1327,7 +1329,7 @@ fun DashboardStatTile(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
