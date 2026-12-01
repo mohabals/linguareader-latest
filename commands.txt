@@ -1,6 +1,4 @@
-batch v6
-tap 739 1207
-wait 2
-rotate landscape
+batch v7
+rotate portrait
 wait 3
-shot v6-rotated
+shot v7-portrait
