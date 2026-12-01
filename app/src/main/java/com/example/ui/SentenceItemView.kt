@@ -7,13 +7,14 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -311,14 +312,19 @@ fun SentenceItemView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (showBookmarkStar) {
+                    // Press-scale (Polish PR D): 100ms, graphicsLayer lambda.
+                    // Composes with the saved-state scale above it.
+                    val starPressSource = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onToggleSaved()
                         },
+                        interactionSource = starPressSource,
                         modifier = Modifier
                             .size(48.dp)
                             .scale(scaleFactor)
+                            .pressScale(starPressSource)
                             .testTag("save_sentence_button_$index")
                     ) {
                         Icon(
@@ -336,13 +342,17 @@ fun SentenceItemView(
                     Spacer(modifier = Modifier.size(48.dp))
                 }
 
+                // Press-scale (Polish PR D): 100ms, graphicsLayer lambda.
+                val expandPressSource = remember { MutableInteractionSource() }
                 IconButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         isExpanded = !isExpanded
                     },
+                    interactionSource = expandPressSource,
                     modifier = Modifier
                         .size(48.dp)
+                        .pressScale(expandPressSource)
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -375,10 +385,11 @@ fun SentenceItemView(
             }
 
             // Animated Translation Reveal inside the same card
+            // Fade + slight slide (Polish PR D): 180ms.
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+                enter = fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { it / 4 },
+                exit = fadeOut(animationSpec = tween(180)) + slideOutVertically(animationSpec = tween(180)) { it / 4 }
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth()

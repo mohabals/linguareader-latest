@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -9,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -154,7 +156,9 @@ fun SavedScreen(
                 }
 
                 var expandedGroupId by remember { mutableStateOf<Int?>(null) }
-                val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                // Scroll state is rememberSaveable (Polish PR D) so the tab
+                // Crossfade keeps the scroll position on tab switch.
+                val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
                 val coroutineScope = rememberCoroutineScope()
 
                 Column(
@@ -361,7 +365,7 @@ fun SavedScreen(
                 }
             } else {
                 // High-fidelity standard vertical feed for reviewing saved sentences
-                val reviewListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                val reviewListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
                 val isScrolling = reviewListState.isScrollInProgress
                 LaunchedEffect(isScrolling) {
                     onScrollStateChanged(isScrolling)

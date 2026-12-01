@@ -11,6 +11,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +46,7 @@ import com.example.ui.LibraryScreen
 import com.example.ui.ReaderScreen
 import com.example.ui.SavedScreen
 import com.example.ui.SettingsScreen
+import com.example.ui.pressScale
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
 import com.example.ui.theme.DesignTokens
@@ -413,18 +415,12 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                 }
             }
 
-            AnimatedContent(
+            // Tab Crossfade (Polish PR D): a simple 200ms crossfade between
+            // tabs. Scroll position is kept because each screen's list state
+            // is rememberSaveable (see the screens' list/scroll states).
+            Crossfade(
                 targetState = currentScreen,
-                transitionSpec = {
-                    val direction = targetState.ordinal.compareTo(initialState.ordinal)
-                    if (direction > 0) {
-                        slideInHorizontally(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn() with
-                                slideOutHorizontally(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { -it } + fadeOut()
-                    } else {
-                        slideInHorizontally(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { -it } + fadeIn() with
-                                slideOutHorizontally(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { it } + fadeOut()
-                    }
-                },
+                animationSpec = tween(durationMillis = 200),
                 modifier = Modifier.weight(1f)
             ) { screen ->
                 when (screen) {
@@ -490,11 +486,18 @@ fun RowScope.GlassyNavItem(
         android.graphics.RenderEffect.createBlurEffect(15f, 15f, android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect()
     } else null
 
+    // Press-scale (Polish PR D): 100ms, graphicsLayer lambda, on the nav
+    // item itself. Composes with the selected-state scale on the inner Box.
+    // The clickable keeps its default ripple (PR A); only the
+    // interactionSource is shared with the press-scale.
+    val navPressSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
+            .pressScale(navPressSource)
             .clickable(
+                interactionSource = navPressSource,
                 onClick = onClick,
                 role = Role.Tab
             ),
