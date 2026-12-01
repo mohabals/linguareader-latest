@@ -39,7 +39,9 @@ tap 335 493 3; shot 08-reader-tap-word
 tap 969 397 3; shot 09-reader-expand
 tap 1013 210 3; shot 10-reader-settings
 adb shell input keyevent 4; sleep 2; shot 11-after-back-1
-nav_feed; shot 13-feed
+nav_feed; shot 13-feed; cp shots/13-feed.png shots/reading-new.png
+# Preserve the old-card Feed screenshot (mockup-old-card CI, ci-artifacts 63306ad1) as reading-old.png so both mockups publish together.
+curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/63306ad1/13-feed.png -o shots/reading-old.png || echo "reading-old download failed" >> shots/notes.log
 swipe_up; shot 14-feed-scrolled; tap 97 240 2; shot 14b-after-feed-back
 nav_saved; shot 15-saved
 nav_home; shot 16-home
