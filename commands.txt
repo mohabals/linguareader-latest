@@ -1,4 +1,6 @@
-batch t12
-tap 964 234
-wait 3
-shot t12-results
+batch t13
+tap 383 1086
+wait 5
+shot t13-early
+wait 20
+shot t13-cards
