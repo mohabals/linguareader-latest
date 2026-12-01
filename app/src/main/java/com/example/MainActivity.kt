@@ -9,7 +9,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -20,8 +23,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,6 +46,7 @@ import com.example.ui.SettingsScreen
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
 import com.example.ui.theme.DesignTokens
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.ReaderViewModel
 
@@ -136,10 +144,15 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     val wikiProgress by viewModel.wikiTranslationProgress.collectAsState()
     val wikiMsg by viewModel.wikiMessage.collectAsState()
 
-    // Redesign PR4: the stock M3 NavigationBar is always visible (never
-    // hidden on FEED, never hidden while scrolling), so there is no scroll
-    // state to track here. The screens still report scroll state through
-    // onScrollStateChanged, but MainActivity passes a no-op for it.
+    var isScrolling by remember { mutableStateOf(false) }
+    // The dock hides while scrolling in Feed/Saved; reset it on every tab
+    // change so it never stays hidden on a tab that never scrolls.
+    LaunchedEffect(currentScreen) { isScrolling = false }
+
+    var isDockRevealed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        isDockRevealed = true
+    }
 
     // A Wikipedia import navigates to the feed on success even if the user
     // switched tabs mid-import (fix-back). DiscoverScreen used to own this
@@ -161,86 +174,130 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         modifier = Modifier.fillMaxSize(),
         containerColor = if (com.example.ui.theme.LocalAppThemeStyle.current == "glassy") Color.Transparent else MaterialTheme.colorScheme.background,
         bottomBar = {
-            // Redesign PR4: stock M3 NavigationBar replacing the custom
-            // neon dock. Always visible — never hidden on FEED, never
-            // hidden while scrolling (consistency over a few extra pixels).
-            // Labels always visible; selected icons filled, unselected
-            // outlined. Destination order kept as before.
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ) {
-                val navColors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                NavigationBarItem(
-                    selected = currentScreen == ReaderScreenType.DISCOVER,
-                    onClick = { currentScreen = ReaderScreenType.DISCOVER },
-                    icon = {
-                        Icon(
-                            imageVector = if (currentScreen == ReaderScreenType.DISCOVER) Icons.Filled.Explore else Icons.Outlined.Explore,
-                            contentDescription = "Discover"
-                        )
-                    },
-                    label = { Text("Discover") },
-                    alwaysShowLabel = true,
-                    colors = navColors
-                )
-                NavigationBarItem(
-                    selected = currentScreen == ReaderScreenType.LIBRARY,
-                    onClick = { currentScreen = ReaderScreenType.LIBRARY },
-                    icon = {
-                        Icon(
-                            imageVector = if (currentScreen == ReaderScreenType.LIBRARY) Icons.Filled.Home else Icons.Outlined.Home,
-                            contentDescription = "Library"
-                        )
-                    },
-                    label = { Text("Library") },
-                    alwaysShowLabel = true,
-                    colors = navColors
-                )
-                NavigationBarItem(
-                    selected = currentScreen == ReaderScreenType.FEED,
-                    onClick = { currentScreen = ReaderScreenType.FEED },
-                    icon = {
-                        Icon(
-                            imageVector = if (currentScreen == ReaderScreenType.FEED) Icons.Filled.MenuBook else Icons.Outlined.MenuBook,
-                            contentDescription = "Feed"
-                        )
-                    },
-                    label = { Text("Feed") },
-                    alwaysShowLabel = true,
-                    colors = navColors
-                )
-                NavigationBarItem(
-                    selected = currentScreen == ReaderScreenType.SAVED,
-                    onClick = { currentScreen = ReaderScreenType.SAVED },
-                    icon = {
-                        Icon(
-                            imageVector = if (currentScreen == ReaderScreenType.SAVED) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                            contentDescription = "Saved"
-                        )
-                    },
-                    label = { Text("Saved") },
-                    alwaysShowLabel = true,
-                    colors = navColors
-                )
-                NavigationBarItem(
-                    selected = currentScreen == ReaderScreenType.SETTINGS,
-                    onClick = { currentScreen = ReaderScreenType.SETTINGS },
-                    icon = {
-                        Icon(
-                            imageVector = if (currentScreen == ReaderScreenType.SETTINGS) Icons.Filled.Settings else Icons.Outlined.Settings,
-                            contentDescription = "Settings"
-                        )
-                    },
-                    label = { Text("Settings") },
-                    alwaysShowLabel = true,
-                    colors = navColors
-                )
+            if (currentScreen != ReaderScreenType.FEED) {
+                AnimatedVisibility(
+                    visible = !isScrolling,
+                    enter = slideInVertically(
+                        initialOffsetY = { it },
+                        animationSpec = tween(durationMillis = 250)
+                    ) + fadeIn(animationSpec = tween(150)),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it },
+                        animationSpec = tween(durationMillis = 250)
+                    ) + fadeOut(animationSpec = tween(150))
+                ) {
+                    val isDark = LocalIsDarkTheme.current
+                    
+                    val entranceYOffset by animateDpAsState(
+                        targetValue = if (isDockRevealed) 0.dp else 24.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessLow
+                        ),
+                        label = "DockEntranceY"
+                    )
+                    val entranceScale by animateFloatAsState(
+                        targetValue = if (isDockRevealed) 1f else 0.94f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessLow
+                        ),
+                        label = "DockEntranceScale"
+                    )
+                    val entranceAlpha by animateFloatAsState(
+                        targetValue = if (isDockRevealed) 1f else 0f,
+                        animationSpec = tween(650),
+                        label = "DockEntranceAlpha"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(start = 24.dp, end = 24.dp, bottom = 14.dp)
+                            .fillMaxWidth()
+                            .height(100.dp)
+                            .graphicsLayer {
+                                translationY = entranceYOffset.toPx()
+                                scaleX = entranceScale
+                                scaleY = entranceScale
+                                alpha = entranceAlpha
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            GlassyNavItem(
+                                selected = currentScreen == ReaderScreenType.DISCOVER,
+                                onClick = { currentScreen = ReaderScreenType.DISCOVER },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentScreen == ReaderScreenType.DISCOVER) Icons.Filled.Explore else Icons.Outlined.Explore,
+                                        contentDescription = "Discover Content",
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                },
+                                label = "Explore"
+                            )
+
+                            GlassyNavItem(
+                                selected = currentScreen == ReaderScreenType.LIBRARY,
+                                onClick = { currentScreen = ReaderScreenType.LIBRARY },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentScreen == ReaderScreenType.LIBRARY) Icons.Filled.Home else Icons.Outlined.Home,
+                                        contentDescription = "Home",
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                },
+                                label = "Home"
+                            )
+
+                            GlassyNavItem(
+                                selected = currentScreen == ReaderScreenType.FEED,
+                                onClick = { currentScreen = ReaderScreenType.FEED },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentScreen == ReaderScreenType.FEED) Icons.Filled.MenuBook else Icons.Outlined.MenuBook,
+                                        contentDescription = "Reading Feed",
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                },
+                                label = "Active Read"
+                            )
+
+                            GlassyNavItem(
+                                selected = currentScreen == ReaderScreenType.SAVED,
+                                onClick = { currentScreen = ReaderScreenType.SAVED },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentScreen == ReaderScreenType.SAVED) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                        contentDescription = "Saved Reviews",
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                },
+                                label = "Reviews"
+                            )
+
+                            GlassyNavItem(
+                                selected = currentScreen == ReaderScreenType.SETTINGS,
+                                onClick = { currentScreen = ReaderScreenType.SETTINGS },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentScreen == ReaderScreenType.SETTINGS) Icons.Filled.Settings else Icons.Outlined.Settings,
+                                        contentDescription = "Settings",
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                },
+                                label = "Settings"
+                            )
+                        }
+                    }
+                }
             }
         }
     ) { innerPadding ->
@@ -375,8 +432,8 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         modifier = Modifier.fillMaxSize()
                     )
                     ReaderScreenType.LIBRARY -> LibraryScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
-                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = {}, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, modifier = Modifier.fillMaxSize())
-                    ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = {}, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SETTINGS -> SettingsScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
                 }
             }
@@ -400,5 +457,91 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         }
 
         // --- Celebration & Shield Protection Popups Removed ---
+    }
+}
+
+@Composable
+fun RowScope.GlassyNavItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+    label: String
+) {
+    val isDark = LocalIsDarkTheme.current
+    val liftOffset by animateDpAsState(targetValue = if (selected) (-10).dp else 0.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "NavItemLift")
+    val scale by animateFloatAsState(targetValue = if (selected) 1.18f else 1.0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "DockIconScale")
+    val pocketShadowElevation by animateDpAsState(targetValue = if (selected) 6.dp else 1.5.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow), label = "PocketShadow")
+
+    val contentColor = if (isDark) {
+        if (selected) Color(0xFF00FFCC) else Color.White.copy(alpha = 0.65f)
+    } else {
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.60f)
+    }
+
+    val pocketColor = if (isDark) {
+        Color(255, 255, 255).copy(alpha = if (selected) 0.22f else 0.12f)
+    } else {
+        Color(255, 255, 255).copy(alpha = if (selected) 0.75f else 0.55f)
+    }
+
+    val pocketBlurEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        android.graphics.RenderEffect.createBlurEffect(15f, 15f, android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect()
+    } else null
+
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(
+                onClick = onClick,
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .graphicsLayer {
+                    translationY = liftOffset.toPx()
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .size(52.dp)
+                .shadow(
+                    elevation = pocketShadowElevation,
+                    shape = RoundedCornerShape(22.dp),
+                    clip = false,
+                    ambientColor = if (isDark) Color(0xFF00FFCC).copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
+                    spotColor = if (isDark) Color(0xFFFF007F).copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.10f)
+                )
+                .drawBehind {
+                    drawRoundRect(color = pocketColor, cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()))
+                }
+                .border(width = 1.dp, color = if (selected) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.35f), shape = RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (pocketBlurEffect != null) {
+                Box(modifier = Modifier.fillMaxSize().graphicsLayer { renderEffect = pocketBlurEffect })
+            }
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                icon()
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(4.dp))
+        
+        AnimatedVisibility(
+            visible = selected,
+            enter = scaleIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = scaleOut() + fadeOut()
+        ) {
+            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(if (isDark) Color(0xFF00FFCC) else MaterialTheme.colorScheme.primary))
+        }
+        
+        if (!selected) {
+            Spacer(modifier = Modifier.height(5.dp))
+        }
     }
 }
