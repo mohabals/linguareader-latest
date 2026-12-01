@@ -1,12 +1,2 @@
-batch s11
-tap 95 233
-wait 1
-tap 369 233
-wait 1
-text Arte
-wait 1
-tap 964 234
-wait 3
-tap 383 1128
-wait 3
-shot s11-readlivefeed
+batch s12
+build feature-progress
