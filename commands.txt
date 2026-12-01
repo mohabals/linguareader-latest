@@ -1,18 +1,10 @@
-batch h30
-tap 649 1239
+batch h31
+tap 188 2156
 wait 3
-shot h30-popup
-tap 922 1850
+tap 369 233
 wait 2
-tap 95 233
-wait 3
-shot h30-discover
-tap 364 2156
-wait 3
-shot h30-home
-tap 716 2156
-wait 3
-shot h30-saved
-tap 892 2156
-wait 3
-shot h30-settings
+text Arte
+wait 2
+tap 964 234
+wait 5
+shot h31-search
