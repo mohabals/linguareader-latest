@@ -1,13 +1,6 @@
-batch v10
-rotate portrait
-wait 3
-tap 425 2115
+batch v11
+build redesign-pr3-sheet
+wait 5
+launch
 wait 8
-tap 540 2240
-wait 3
-tap 739 1207
-wait 2
-shot v10-open
-rotate landscape
-wait 3
-shot v10-rotated
+shot v11-launch
