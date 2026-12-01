@@ -387,7 +387,7 @@ fun DiscoverScreen(
                                     imageVector = Icons.Default.AutoStories,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(64.dp)
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(

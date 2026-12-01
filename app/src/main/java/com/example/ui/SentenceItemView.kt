@@ -12,7 +12,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -147,6 +146,10 @@ fun SentenceItemView(
     }
 
     Card(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            isExpanded = !isExpanded
+        },
         modifier = modifier
             .fillMaxWidth()
             .testTag("sentence_card_$index")
@@ -162,14 +165,6 @@ fun SentenceItemView(
     ) {
         Column(
             modifier = Modifier
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        isExpanded = !isExpanded
-                    }
-                )
                 .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space12)
                 .fillMaxWidth()
         ) {
