@@ -1,4 +1,18 @@
-batch h26
-tap 540 2156
+batch h27
+tap 649 1239
 wait 3
-shot h26-feed
+shot h27-popup
+tap 922 1850
+wait 2
+tap 95 233
+wait 3
+shot h27-discover
+tap 364 2156
+wait 3
+shot h27-home
+tap 716 2156
+wait 3
+shot h27-saved
+tap 892 2156
+wait 3
+shot h27-settings
