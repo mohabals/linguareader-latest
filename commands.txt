@@ -1,6 +1,4 @@
-batch s4
-wait 15
-shot s4-afterfinish
-tap 383 1349
+batch s5
+tap 383 1128
 wait 3
-shot s4-reopen
+shot s5-reopen
