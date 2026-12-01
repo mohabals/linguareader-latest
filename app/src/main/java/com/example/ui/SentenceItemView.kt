@@ -2,9 +2,11 @@ package com.example.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -137,12 +139,13 @@ fun SentenceItemView(
         if (trimmed.isNotEmpty()) "${trimmed.uppercase()} TRANSLATION" else "TRANSLATION"
     }
 
-    // Spring interpolation for save star micro-interaction
+    // Quick scale for the save star (Polish PR C): a fast 150ms pop when
+    // toggling, with the haptic already fired in the star's onClick.
     val scaleFactor by animateFloatAsState(
         targetValue = if (sentence.isSaved) 1.2f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
+        animationSpec = tween(
+            durationMillis = 150,
+            easing = FastOutSlowInEasing
         ),
         label = "star_scale"
     )
