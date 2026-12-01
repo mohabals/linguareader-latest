@@ -103,8 +103,27 @@ val Typography = Typography(
     labelSmall = TextStyle(
         fontFamily = CleanSansFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.5.sp
     )
+)
+
+// Redesign PR1 — custom styles from the plan's type scale.
+// Reading: the source sentence in the reading card (20/32).
+val ReadingTextStyle = TextStyle(
+    fontFamily = EditorialDisplayFont,
+    fontWeight = FontWeight.Normal,
+    fontSize = 20.sp,
+    lineHeight = 32.sp,
+    letterSpacing = 0.sp
+)
+
+// PopupWord: the word in the word popup (28/36).
+val PopupWordTextStyle = TextStyle(
+    fontFamily = EditorialDisplayFont,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 28.sp,
+    lineHeight = 36.sp,
+    letterSpacing = 0.sp
 )
