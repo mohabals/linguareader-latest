@@ -1,10 +1,4 @@
-batch v14
-tap 99 2274
-wait 2
-tap 369 233
-wait 1
-text Arte
-wait 1
-tap 964 234
-wait 5
-shot v14-search
+batch v15
+tap 383 1086
+wait 8
+shot v15-readlive
