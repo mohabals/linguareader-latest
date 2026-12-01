@@ -77,7 +77,6 @@ import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.compose.BackHandler
 import com.example.ui.theme.LocalAppThemeStyle
 import com.example.ui.theme.DesignTokens
 import com.example.util.LanguageUtils
@@ -87,6 +86,7 @@ import com.example.viewmodel.ReaderViewModel
 @Composable
 fun DiscoverScreen(
     viewModel: ReaderViewModel,
+    onOpenArticle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -502,6 +502,7 @@ fun DiscoverScreen(
                                             targetLang = cached.targetLang,
                                             title = cached.title
                                         )
+                                        onOpenArticle()
                                     }
                             ) {
                                 Row(
@@ -649,6 +650,7 @@ fun DiscoverScreen(
                                                 targetLang = targetLang,
                                                 title = article.title
                                             )
+                                            onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
                                         shape = RoundedCornerShape(12.dp),
@@ -675,6 +677,7 @@ fun DiscoverScreen(
                                     OutlinedButton(
                                         onClick = {
                                             viewModel.importWikipediaArticle(article.title, targetLang)
+                                            onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
                                         shape = RoundedCornerShape(12.dp),
@@ -699,19 +702,5 @@ fun DiscoverScreen(
             }
         }
 
-        // Live Wikipedia Reader Overlay — only while the viewer is open.
-        // The translation keeps running in the background after back, but
-        // it writes to the in-progress state, so it never re-opens this.
-        val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsState()
-        BackHandler(enabled = wikiViewerOpen) { viewModel.closeWikipediaArticle() }
-        if (wikiViewerOpen) {
-            activeWikiArticle?.let { article ->
-                WikipediaReaderComponent(
-                    viewModel = viewModel,
-                    article = article,
-                    onClose = { viewModel.closeWikipediaArticle() }
-                )
-            }
-        }
     }
 }
