@@ -1,8 +1,4 @@
-batch b2
-tap 425 2115
-wait 8
-tap 540 2156
-wait 3
-tap 933 1431
+batch b3
+tap 739 1207
 wait 2
-shot b2-expanded
+shot b3-popup
