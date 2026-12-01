@@ -121,7 +121,7 @@ fun ReaderScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Fullscreen reading (mockup): the Bilingual Feed / Single Cards
+            // Full-screen reading: the Bilingual Feed / Single Cards
             // toggle moved to the top-bar menu (MainActivity). This view is
             // just the reading content. readViewMode is hoisted to MainActivity.
             if (readViewMode == "side-by-side_feed") {

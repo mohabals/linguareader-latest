@@ -124,7 +124,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     // Keep the selected tab across rotation/process death (enums are Serializable).
     var currentScreen by rememberSaveable { mutableStateOf(ReaderScreenType.DISCOVER) }
 
-    // Fullscreen reading (mockup): the reading mode (Bilingual Feed /
+    // Full-screen reading: the reading mode (Bilingual Feed /
     // Single Cards) is hoisted here so the top-bar menu can switch it.
     var readViewMode by rememberSaveable { mutableStateOf("side-by-side_feed") }
     var showFeedMenu by remember { mutableStateOf(false) }
@@ -370,7 +370,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        // Fullscreen reading (mockup revision): on the FEED
+                        // Full-screen reading: on the FEED
                         // the title row sits right under the status bar with
                         // minimal padding, so content starts immediately.
                         .padding(top = if (currentScreen == ReaderScreenType.FEED) 0.dp else DesignTokens.Space16, bottom = if (currentScreen == ReaderScreenType.FEED) 4.dp else 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
@@ -421,7 +421,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             color = MaterialTheme.colorScheme.onBackground
                         )
                     }
-                    // Fullscreen reading (mockup): menu icon in the top bar.
+                    // Full-screen reading: menu icon in the top bar.
                     // The Bilingual Feed / Single Cards toggle and the
                     // story search/browse live here now (Discover), so the
                     // reading view itself is just the title + the cards.

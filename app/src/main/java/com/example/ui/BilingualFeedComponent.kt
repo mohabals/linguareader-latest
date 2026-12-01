@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,23 +83,12 @@ fun BilingualFeedComponent(
     val activeStoryId by viewModel.activeStoryId.collectAsState()
     val sentences by viewModel.sentences.collectAsState()
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
-    val rawSearchText = remember { mutableStateOf("") }
     val context = LocalContext.current
 
     // Fallback if no story is selected yet, select the first available
     LaunchedEffect(activeStoryId, stories) {
         if (activeStoryId == null && stories.isNotEmpty()) {
             viewModel.selectStory(stories.first())
-        }
-    }
-
-    // Filter stories based on query search
-    val filteredStories = remember(stories, rawSearchText.value) {
-        val q = rawSearchText.value.trim().lowercase()
-        if (q.isEmpty()) {
-            stories
-        } else {
-            stories.filter { it.title.lowercase().contains(q) }
         }
     }
 
@@ -132,19 +119,9 @@ fun BilingualFeedComponent(
         onWordPopupOpenChanged(selectedWordInfo != null)
     }
 
-    // Scroll states are rememberSaveable (Polish PR D) so the tab Crossfade
+    // Scroll state is rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position when switching tabs and coming back.
-    val carouselListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val feedListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-
-    // Keep carousel scrolled to the active story whenever activeStoryId changes
-    LaunchedEffect(activeStoryId, filteredStories) {
-        val targetId = activeStoryId ?: return@LaunchedEffect
-        val idx = filteredStories.indexOfFirst { it.id == targetId }
-        if (idx >= 0) {
-            carouselListState.animateScrollToItem(idx)
-        }
-    }
 
     // Reset transient selection and scroll feed when switching stories
     LaunchedEffect(activeStoryId) {
@@ -166,7 +143,7 @@ fun BilingualFeedComponent(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
         ) {
-            // Fullscreen reading (mockup): the search bar and the story
+            // Full-screen reading: the search bar and the story
             // carousel live on Discover now (back arrow / menu). This view
             // is just the reading feed, filling the screen. (Revision: the
             // 'BILINGUAL READING FEED' label is removed too, so the first
