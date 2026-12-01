@@ -1,2 +1,6 @@
-batch i1
-build ui-8
+batch i2
+clear
+wait 8
+tap 441 2117
+wait 8
+shot i2-discover
