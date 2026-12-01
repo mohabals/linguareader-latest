@@ -329,11 +329,23 @@ fun DiscoverScreen(
                 )
             }
 
-            // Progress / status banner
+            // Progress / status banner. Error messages (failed search, failed
+            // import, no results, no content, same-language) use the error
+            // container so a failure reads as a failure, not as a status update.
+            // The ViewModel's error strings all start with one of these prefixes.
+            val isWikiError = wikiMsg?.let { msg ->
+                msg.startsWith("No ") || msg.startsWith("Failed") ||
+                    msg.startsWith("Unable") || msg.startsWith("The selected") ||
+                    msg.startsWith("Source and translation")
+            } ?: false
             if (wikiLoading || wikiMsg != null) {
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                        containerColor = if (isWikiError) {
+                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                        }
                     ),
                     shape = RoundedCornerShape(DesignTokens.CornerMedium),
                     modifier = Modifier
@@ -359,7 +371,11 @@ fun DiscoverScreen(
                             text = wikiMsg ?: "Searching Wikipedia...",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = if (isWikiError) {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            }
                         )
                     }
                 }
