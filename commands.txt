@@ -1,10 +1,13 @@
-batch h21
-launch
-wait 10
-shot h21-start
-tap 540 2156
-wait 4
-shot h21-feed
+batch h22
+tap 95 233
+wait 3
+shot h22-discover
 tap 364 2156
 wait 4
-shot h21-home
+shot h22-home
+tap 716 2156
+wait 3
+shot h22-saved
+tap 892 2156
+wait 3
+shot h22-settings
