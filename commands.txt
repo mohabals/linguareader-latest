@@ -1,2 +1,9 @@
-batch h28
-build main
+batch h29
+clear
+wait 10
+tapt Continue as Guest
+wait 8
+shot h29-discover
+tap 540 2156
+wait 3
+shot h29-feed
