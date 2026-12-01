@@ -1,11 +1,9 @@
-batch t4
-tap 665 453
-wait 1
+batch t5
 tap 369 233
 wait 1
-text Философия
+text Philosophy
 wait 1
-shot t4-field
+shot t5-field
 tap 964 234
 wait 3
-shot t4-results
+shot t5-results
