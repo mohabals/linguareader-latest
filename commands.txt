@@ -1,2 +1,9 @@
-batch h24
-build ui-7
+batch h25
+clear
+wait 10
+tapt Continue as Guest
+wait 4
+shot h25-discover
+tap 540 2156
+wait 3
+shot h25-feed
