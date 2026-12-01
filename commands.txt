@@ -1,10 +1,4 @@
-batch r6
-tap 383 1128
+batch r7
+launch
 wait 5
-tap 74 212
-wait 2
-shot r6-after2
-wait 4
-shot r6-after6
-wait 6
-shot r6-after12
+shot r7-launch
