@@ -124,6 +124,11 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     // Keep the selected tab across rotation/process death (enums are Serializable).
     var currentScreen by rememberSaveable { mutableStateOf(ReaderScreenType.DISCOVER) }
 
+    // Fullscreen reading (mockup): the reading mode (Bilingual Feed /
+    // Single Cards) is hoisted here so the top-bar menu can switch it.
+    var readViewMode by rememberSaveable { mutableStateOf("side-by-side_feed") }
+    var showFeedMenu by remember { mutableStateOf(false) }
+
     BackHandler(enabled = currentScreen != ReaderScreenType.DISCOVER) {
         currentScreen = ReaderScreenType.DISCOVER
     }
@@ -382,7 +387,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             )
                         }
                     }
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = when (currentScreen) {
                                 ReaderScreenType.DISCOVER -> ""
@@ -413,6 +418,71 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             color = MaterialTheme.colorScheme.onBackground
                         )
                     }
+                    // Fullscreen reading (mockup): menu icon in the top bar.
+                    // The Bilingual Feed / Single Cards toggle and the
+                    // story search/browse live here now (Discover), so the
+                    // reading view itself is just the title + the cards.
+                    if (currentScreen == ReaderScreenType.FEED) {
+                        Box {
+                            IconButton(
+                                onClick = { showFeedMenu = true },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "Reading options",
+                                    tint = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showFeedMenu,
+                                onDismissRequest = { showFeedMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Bilingual Feed") },
+                                    onClick = {
+                                        readViewMode = "side-by-side_feed"
+                                        showFeedMenu = false
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.ViewStream,
+                                            contentDescription = null,
+                                            tint = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Single Cards") },
+                                    onClick = {
+                                        readViewMode = "classic"
+                                        showFeedMenu = false
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.ViewAgenda,
+                                            contentDescription = null,
+                                            tint = if (readViewMode == "classic") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Discover stories") },
+                                    onClick = {
+                                        showFeedMenu = false
+                                        currentScreen = ReaderScreenType.DISCOVER
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.Search,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -431,7 +501,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         modifier = Modifier.fillMaxSize()
                     )
                     ReaderScreenType.LIBRARY -> LibraryScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, modifier = Modifier.fillMaxSize())
-                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, readViewMode = readViewMode, onReadViewModeChange = { readViewMode = it }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SETTINGS -> SettingsScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
                 }

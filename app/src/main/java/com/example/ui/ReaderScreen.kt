@@ -55,6 +55,8 @@ fun ReaderScreen(
     onScrollStateChanged: (Boolean) -> Unit,
     onNavigateToLibrary: () -> Unit,
     onNavigateToDiscover: () -> Unit = {},
+    readViewMode: String = "side-by-side_feed",
+    onReadViewModeChange: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val sentences by viewModel.sentences.collectAsState()
@@ -117,75 +119,11 @@ fun ReaderScreen(
         }
     }
 
-    var readViewMode by remember { mutableStateOf("side-by-side_feed") }
-
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Elegant Visual Header Tabs for Switching Reading Modes
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = DesignTokens.Space8)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(DesignTokens.CornerMedium))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Tab 1: Side-by-Side Scrolling Feed
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = DesignTokens.MinTouchTarget)
-                        .clip(RoundedCornerShape(DesignTokens.CornerSmall))
-                        .background(if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .clickable { readViewMode = "side-by-side_feed" }
-                        .padding(vertical = DesignTokens.Space8),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.ViewStream,
-                            contentDescription = "Bilingual Feed Mode",
-                            tint = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
-                        Text(
-                            text = "Bilingual Feed",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                // Tab 2: Standard Focused Cards Loop
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = DesignTokens.MinTouchTarget)
-                        .clip(RoundedCornerShape(DesignTokens.CornerSmall))
-                        .background(if (readViewMode == "classic") MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .clickable { readViewMode = "classic" }
-                        .padding(vertical = DesignTokens.Space8),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.ViewAgenda,
-                            contentDescription = "Focused Cards Mode",
-                            tint = if (readViewMode == "classic") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
-                        Text(
-                            text = "Single Cards",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (readViewMode == "classic") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
+            // Fullscreen reading (mockup): the Bilingual Feed / Single Cards
+            // toggle moved to the top-bar menu (MainActivity). This view is
+            // just the reading content. readViewMode is hoisted to MainActivity.
             if (readViewMode == "side-by-side_feed") {
                 BilingualFeedComponent(
                     viewModel = viewModel,
