@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 import com.example.model.Story
+import com.example.ui.theme.DesignTokens
 import com.example.ui.theme.GlassyCard
 import com.example.ui.theme.LocalAppThemeStyle
 import com.example.viewmodel.ReaderViewModel
@@ -378,7 +379,7 @@ fun WordParserHudOverlay(
                 .fillMaxWidth()
                 .heightIn(max = 480.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(4.dp)
+                .padding(DesignTokens.Space12)
         ) {
             // Word title & quick TTS row
             Row(
@@ -417,7 +418,7 @@ fun WordParserHudOverlay(
                         onClick = onSpeak,
                         modifier = Modifier
                             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), CircleShape)
-                            .size(40.dp)
+                            .size(DesignTokens.MinTouchTarget)
                     ) {
                         Icon(
                             imageVector = Icons.Default.VolumeUp,
@@ -432,7 +433,7 @@ fun WordParserHudOverlay(
                             onClick = onAnalyze,
                             modifier = Modifier
                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
-                                .size(40.dp)
+                                .size(DesignTokens.MinTouchTarget)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
@@ -445,7 +446,7 @@ fun WordParserHudOverlay(
 
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(DesignTokens.MinTouchTarget)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -847,3 +848,4 @@ fun FlowRow(
         content = content
     )
 }
+
