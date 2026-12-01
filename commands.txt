@@ -1,8 +1,4 @@
-batch s17
-clear
-wait 10
-tap 441 2117
-wait 8
+batch s18
 tap 369 233
 wait 1
 text Arte
@@ -10,20 +6,16 @@ wait 1
 tap 964 234
 wait 3
 tap 383 1128
-wait 30
-shot s17-readlive-done
+wait 45
+shot s18-readlive-done
 tap 74 212
 wait 2
 tap 849 234
 wait 1
 tap 369 233
 wait 1
-text Madrid
+text Lima
 wait 1
 tap 964 234
 wait 3
-tap 842 1128
-wait 1
-shot s17-import-stage
-wait 5
-shot s17-import-stage2
+shot s18-lima-results
