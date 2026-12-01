@@ -279,7 +279,8 @@ fun WikipediaReaderComponent(
                             .fillMaxSize()
                             .testTag("wikipedia_sentence_feed"),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = DesignTokens.Space24),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         itemsIndexed(
                             items = proseSentences,
@@ -312,6 +313,7 @@ fun WikipediaReaderComponent(
                                 translationLanguage = targetLanguageName,
                                 originalLanguage = article.lang,
                                 onWordSelected = selectWord,
+                                selectedWord = selectedWordInfo?.word,
                                 isGlassy = isGlassy,
                                 onAnalyze = null,
                                 onSpeak = speakText,

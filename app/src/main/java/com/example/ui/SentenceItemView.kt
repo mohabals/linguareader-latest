@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -74,7 +75,17 @@ import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 import com.example.util.LanguageUtils
 import com.example.ui.theme.DesignTokens
+import com.example.ui.theme.ReadingTextStyle
 
+// Redesign PR2 — reading card (Claude-reviewed plan, user-approved).
+// Collapsed: surfaceContainerLow, 16dp corners, 1dp outlineVariant border,
+// 16dp padding, sentence in reading style (20/32) full width, no clamping.
+// Action row below the sentence: star (48dp) left, expand chevron (48dp)
+// right. The tapped word gets a primaryContainer background while its sheet
+// is open. Expanded: animateContentSize, divider, translation in
+// bodyLarge/onSurfaceVariant, word chips stay tappable. No fixed heights,
+// so 1.3x/2.0x font scales reflow. Content column capped at 640dp on
+// tablets (widthIn + the caller's LazyColumn centers it).
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SentenceItemView(
@@ -98,7 +109,8 @@ fun SentenceItemView(
     showBookmarkStar: Boolean = true,
     showExternalTranslateButton: Boolean = true,
     translationUnavailable: Boolean = false,
-    isTranslationLoading: Boolean = false
+    isTranslationLoading: Boolean = false,
+    selectedWord: String? = null
 ) {
     var isExpanded by remember(sentence.id) { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
@@ -133,17 +145,12 @@ fun SentenceItemView(
         label = "star_scale"
     )
 
-    val containerColor = if (isExpanded) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isGlassy) 0.18f else 0.22f)
-    } else {
-        if (isGlassy) Color(0x0AFFFFFF) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-    }
-
-    val borderStroke = if (isExpanded) {
-        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-    }
+    // Reading style for the sentence: 20/32, scaled by the user's font size.
+    val sentenceStyle = ReadingTextStyle.copy(
+        fontSize = (DesignTokens.Reading.value * fontSizeScale).sp,
+        lineHeight = (DesignTokens.ReadingLineHeight.value * fontSizeScale).sp,
+        textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
+    )
 
     Card(
         onClick = {
@@ -152,6 +159,7 @@ fun SentenceItemView(
         },
         modifier = modifier
             .fillMaxWidth()
+            .widthIn(max = DesignTokens.MaxCardColumnWidth)
             .testTag("sentence_card_$index")
             .animateContentSize(
                 animationSpec = spring(
@@ -159,16 +167,19 @@ fun SentenceItemView(
                     stiffness = Spring.StiffnessMediumLow
                 )
             ),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(DesignTokens.CornerLarge),
-        border = borderStroke
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        shape = RoundedCornerShape(DesignTokens.CornerCard),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space12)
+                .padding(DesignTokens.Space16)
                 .fillMaxWidth()
         ) {
-            // Top Header: Card index, stopped-here badge, quick star & expand chevron
+            // Header: card index + stopped-here badge only. The star and
+            // expand chevron live in the action row below the sentence.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -186,13 +197,13 @@ fun SentenceItemView(
                             fontWeight = FontWeight.Bold,
                             fontSize = DesignTokens.LabelFloor,
                             letterSpacing = 1.2.sp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
 
                     if (isStoppedHere) {
                         Surface(
-                            color = Color(0x334CAF50),
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Row(
@@ -202,7 +213,7 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = "Stopped Here",
-                                    tint = Color(0xFF4CAF50),
+                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -210,7 +221,7 @@ fun SentenceItemView(
                                     text = "Last stopped here",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF4CAF50),
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
                                         fontSize = DesignTokens.LabelFloor
                                     )
                                 )
@@ -218,45 +229,13 @@ fun SentenceItemView(
                         }
                     }
                 }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    if (showBookmarkStar) {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onToggleSaved()
-                            },
-                            modifier = Modifier
-                                .size(40.dp)
-                                .scale(scaleFactor)
-                                .testTag("save_sentence_button_$index")
-                        ) {
-                            Icon(
-                                imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                contentDescription = if (sentence.isSaved) "Remove from saved" else "Save sentence",
-                                tint = if (sentence.isSaved) {
-                                    Color(0xFFFFB300)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
-                                },
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Icon(
-                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (isExpanded) "Collapse translation" else "Expand translation",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
 
-            // Original Text (Language being learned - only text visible when collapsed)
+            // Sentence in reading style, full width, no line clamping.
+            // Words are tappable chips (the tap-a-word mechanism); they
+            // render as flowing text — transparent background — and only
+            // the tapped word carries a primaryContainer background while
+            // its sheet is open.
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (isRtlOriginal) LayoutDirection.Rtl else LayoutDirection.Ltr
             ) {
@@ -272,14 +251,15 @@ fun SentenceItemView(
                         words.forEach { word ->
                             val cleanWord = word.replace("[.,!?;:|()\"“”؟،]".toRegex(), "").trim()
                             val chipTarget = cleanWord.ifEmpty { word }
+                            val isSelectedWord = selectedWord != null && chipTarget == selectedWord
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(DesignTokens.CornerChip))
                                     .background(
-                                        if (isExpanded) {
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                        if (isSelectedWord) {
+                                            MaterialTheme.colorScheme.primaryContainer
                                         } else {
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                            Color.Transparent
                                         }
                                     )
                                     .clickable {
@@ -290,13 +270,12 @@ fun SentenceItemView(
                             ) {
                                 Text(
                                     text = word,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = (16 * fontSizeScale).sp,
-                                        lineHeight = (22 * fontSizeScale).sp,
-                                        textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
-                                    ),
-                                    color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    style = sentenceStyle,
+                                    color = if (isSelectedWord) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
                                 )
                             }
                         }
@@ -304,15 +283,63 @@ fun SentenceItemView(
                 } else {
                     Text(
                         text = sentence.originalText,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = (16 * fontSizeScale).sp,
-                            lineHeight = (24 * fontSizeScale).sp,
-                            textAlign = if (isRtlOriginal) TextAlign.Right else TextAlign.Start,
-                            textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
+                        style = sentenceStyle.copy(
+                            textAlign = if (isRtlOriginal) TextAlign.Right else TextAlign.Start
                         ),
-                        color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            // Action row below the sentence: star (left) + expand chevron
+            // (right), both 48dp. Outlined star in onSurfaceVariant; filled
+            // tertiary star when saved.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = DesignTokens.Space8),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (showBookmarkStar) {
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onToggleSaved()
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .scale(scaleFactor)
+                            .testTag("save_sentence_button_$index")
+                    ) {
+                        Icon(
+                            imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                            contentDescription = if (sentence.isSaved) "Remove from saved" else "Save sentence",
+                            tint = if (sentence.isSaved) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.size(48.dp))
+                }
+
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        isExpanded = !isExpanded
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (isExpanded) "Collapse translation" else "Expand translation",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -332,7 +359,7 @@ fun SentenceItemView(
                             textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start,
                             textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Ltr
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -350,7 +377,7 @@ fun SentenceItemView(
                     Spacer(modifier = Modifier.height(DesignTokens.Space12))
 
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
+                        color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp
                     )
 
@@ -391,14 +418,14 @@ fun SentenceItemView(
                         Text(
                             text = "Translating...",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else if (translationUnavailable || sentence.translatedText.isBlank()) {
                         Text(
                             text = "translation unavailable",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -487,7 +514,7 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = if (isStoppedHere) Icons.Default.CheckCircle else Icons.Default.Check,
                                     contentDescription = if (isStoppedHere) "This is the stopping point" else "Mark as stopped here",
-                                    tint = if (isStoppedHere) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    tint = if (isStoppedHere) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -509,7 +536,7 @@ fun SentenceItemView(
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,
                                 contentDescription = "Copy sentence",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
