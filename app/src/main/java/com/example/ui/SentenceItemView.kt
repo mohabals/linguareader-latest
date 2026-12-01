@@ -236,7 +236,7 @@ fun SentenceItemView(
                         ) {
                             Icon(
                                 imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                contentDescription = "Save sentence",
+                                contentDescription = if (sentence.isSaved) "Remove from saved" else "Save sentence",
                                 tint = if (sentence.isSaved) {
                                     Color(0xFFFFB300)
                                 } else {
@@ -486,7 +486,7 @@ fun SentenceItemView(
                             ) {
                                 Icon(
                                     imageVector = if (isStoppedHere) Icons.Default.CheckCircle else Icons.Default.Check,
-                                    contentDescription = "Mark as stopped here",
+                                    contentDescription = if (isStoppedHere) "This is the stopping point" else "Mark as stopped here",
                                     tint = if (isStoppedHere) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     modifier = Modifier.size(22.dp)
                                 )
