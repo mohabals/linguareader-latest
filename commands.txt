@@ -1,6 +1,6 @@
-batch p1
-build redesign-palette
+batch a1
+build polish-a
 wait 5
 launch
 wait 8
-shot p1-launch
+shot a1-launch
