@@ -1,16 +1,6 @@
-batch u5
-tap 320 2240
-wait 2
-shot u5-library
-tap 540 2240
-wait 2
-shot u5-feed
-tap 760 2240
-wait 2
-shot u5-saved
-tap 980 2240
-wait 2
-shot u5-settings
-tap 99 2240
-wait 2
-shot u5-discover
+batch u6
+build redesign-pr2-card
+wait 5
+launch
+wait 8
+shot u6-launch
