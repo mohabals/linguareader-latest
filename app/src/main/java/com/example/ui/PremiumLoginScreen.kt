@@ -394,7 +394,7 @@ fun PremiumLoginScreen(
                                         trailingIcon = {
                                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                                 val image = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
-                                                Icon(imageVector = image, contentDescription = "Toggle password")
+                                                Icon(imageVector = image, contentDescription = if (passwordVisible) "Hide password" else "Show password")
                                             }
                                         },
                                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -535,7 +535,7 @@ fun PremiumLoginScreen(
                                         trailingIcon = {
                                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                                 val image = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
-                                                Icon(imageVector = image, contentDescription = "Toggle password")
+                                                Icon(imageVector = image, contentDescription = if (passwordVisible) "Hide password" else "Show password")
                                             }
                                         },
                                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),

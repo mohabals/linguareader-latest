@@ -525,7 +525,7 @@ fun LibraryScreen(
                                                         ) {
                                                             Icon(
                                                                 imageVector = if (story.lastReadIndex > 0) Icons.Default.Bookmark else Icons.Default.PlayArrow,
-                                                                contentDescription = null,
+                                                                contentDescription = if (story.lastReadIndex > 0) "In progress" else "Not started",
                                                                 tint = if (story.lastReadIndex > 0) Color(0xFF81C784) else Color.White,
                                                                 modifier = Modifier.size(18.dp)
                                                             )
