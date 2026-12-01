@@ -1,13 +1,2 @@
-batch h22
-tap 95 233
-wait 3
-shot h22-discover
-tap 364 2156
-wait 4
-shot h22-home
-tap 716 2156
-wait 3
-shot h22-saved
-tap 892 2156
-wait 3
-shot h22-settings
+batch h23
+build ui-6
