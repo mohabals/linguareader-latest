@@ -1,6 +1,9 @@
-batch i10
+batch i11
 tap 369 233
+wait 1
 text Arte
+wait 1
+shot i11-typed
 tap 964 234
 wait 3
-shot i10-search
+shot i11-search
