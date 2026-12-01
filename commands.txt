@@ -1,6 +1,4 @@
-batch u7
-tap 425 2115
-wait 8
-tap 540 2240
-wait 3
-shot u7-feed
+batch u8
+tap 933 1431
+wait 2
+shot u8-expanded
