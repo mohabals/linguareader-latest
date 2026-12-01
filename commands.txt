@@ -1,6 +1,6 @@
-batch v1
+batch v2
 build redesign-pr3-sheet
 wait 5
 launch
 wait 8
-shot v1-launch
+shot v2-launch
