@@ -1,6 +1,6 @@
-batch b0
-tap 901 1834
-wait 1
-tap 933 1431
-wait 2
-shot b0-expanded
+batch b1
+build polish-b
+wait 5
+launch
+wait 8
+shot b1-launch
