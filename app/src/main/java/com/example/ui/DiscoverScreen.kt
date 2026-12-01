@@ -166,7 +166,7 @@ fun DiscoverScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(top = 12.dp, start = 20.dp, end = 20.dp)
+                .padding(top = 12.dp, start = DesignTokens.Space16, end = DesignTokens.Space16)
         ) {
             // Single top Wikipedia search bar
             OutlinedTextField(
@@ -591,7 +591,7 @@ fun DiscoverScreen(
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
                                 Text(
                                     text = article.snippet,

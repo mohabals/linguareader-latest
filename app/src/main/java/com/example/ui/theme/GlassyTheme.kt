@@ -318,7 +318,7 @@ fun GlassyButton(
             onClick = onClick,
             modifier = modifier,
             enabled = enabled,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(DesignTokens.CornerMedium),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary

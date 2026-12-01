@@ -324,7 +324,7 @@ fun SentenceItemView(
 
             // Optional inline translation if explicitly enabled by caller
             if (alwaysShowTranslation && !isExpanded) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(DesignTokens.Space8))
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
@@ -352,7 +352,7 @@ fun SentenceItemView(
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(DesignTokens.Space12))
 
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f),
@@ -373,7 +373,7 @@ fun SentenceItemView(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(DesignTokens.Space8))
 
                     if (sentence.translatedText.isNotBlank()) {
                         CompositionLocalProvider(
@@ -408,7 +408,7 @@ fun SentenceItemView(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(DesignTokens.Space12))
 
                     // Card action controls (Gemini AI, TTS, Google Translate, Stopped Here, Copy)
                     Row(
