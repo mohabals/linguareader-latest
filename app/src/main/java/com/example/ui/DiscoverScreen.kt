@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -619,7 +620,7 @@ fun DiscoverScreen(
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = MaterialTheme.colorScheme.primary
                                         ),
-                                        modifier = Modifier.weight(1.5f)
+                                        modifier = Modifier.weight(1.5f).heightIn(min = DesignTokens.MinTouchTarget)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.ChromeReaderMode,
@@ -642,7 +643,7 @@ fun DiscoverScreen(
                                         },
                                         enabled = !wikiLoading,
                                         shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).heightIn(min = DesignTokens.MinTouchTarget)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.SaveAlt,

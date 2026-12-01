@@ -336,7 +336,7 @@ fun LibraryScreen(
                                                             colors = IconButtonDefaults.iconButtonColors(
                                                                 containerColor = Color.White.copy(alpha = 0.14f)
                                                             ),
-                                                            modifier = Modifier.size(34.dp)
+                                                            modifier = Modifier.sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Default.PostAdd,
@@ -350,7 +350,7 @@ fun LibraryScreen(
                                                             colors = IconButtonDefaults.iconButtonColors(
                                                                 containerColor = Color.White.copy(alpha = 0.08f)
                                                             ),
-                                                            modifier = Modifier.size(34.dp)
+                                                            modifier = Modifier.sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Default.DeleteOutline,
@@ -363,7 +363,7 @@ fun LibraryScreen(
 
                                                     Box(
                                                         modifier = Modifier
-                                                            .size(34.dp)
+                                                            .sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
                                                             .clip(RoundedCornerShape(10.dp))
                                                             .background(Color.White.copy(alpha = 0.25f)),
                                                         contentAlignment = Alignment.Center
@@ -529,7 +529,7 @@ fun LibraryScreen(
                                                             )
                                                             IconButton(
                                                                 onClick = { storyPendingDelete = story },
-                                                                modifier = Modifier.size(32.dp)
+                                                                modifier = Modifier.sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
                                                             ) {
                                                                 Icon(
                                                                     imageVector = Icons.Default.Close,
@@ -597,7 +597,7 @@ fun LibraryScreen(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ),
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,

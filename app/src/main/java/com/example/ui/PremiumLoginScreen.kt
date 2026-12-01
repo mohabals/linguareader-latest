@@ -579,7 +579,7 @@ fun PremiumLoginScreen(
                                             val scale = if (isSelected) 1.15f else 1.0f
                                             Box(
                                                 modifier = Modifier
-                                                    .size(44.dp)
+                                                    .size(DesignTokens.MinTouchTarget)
                                                     .clip(CircleShape)
                                                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
                                                     .border(BorderStroke(2.dp, borderCol), CircleShape)

@@ -201,6 +201,7 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .heightIn(min = DesignTokens.MinTouchTarget)
                                         .clickable { showPasswordPanel = !showPasswordPanel }
                                         .padding(vertical = 4.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween

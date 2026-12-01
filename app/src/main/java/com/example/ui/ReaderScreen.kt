@@ -124,6 +124,7 @@ fun ReaderScreen(
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = DesignTokens.MinTouchTarget)
                         .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                         .background(if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { readViewMode = "side-by-side_feed" }
@@ -150,6 +151,7 @@ fun ReaderScreen(
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = DesignTokens.MinTouchTarget)
                         .clip(RoundedCornerShape(DesignTokens.CornerSmall))
                         .background(if (readViewMode == "classic") MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { readViewMode = "classic" }
@@ -214,7 +216,10 @@ fun ReaderScreen(
                                 modifier = Modifier.widthIn(max = 300.dp)
                             )
                             Spacer(modifier = Modifier.height(24.dp))
-                            Button(onClick = onNavigateToLibrary) {
+                            Button(
+                                onClick = onNavigateToLibrary,
+                                modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget)
+                            ) {
                                 Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Open Library Tab")
@@ -256,7 +261,8 @@ fun ReaderScreen(
                         
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(
-                                onClick = { showImportDialog = true }
+                                onClick = { showImportDialog = true },
+                                modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -362,6 +368,7 @@ fun ReaderScreen(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .widthIn(max = 450.dp)
+                    .heightIn(max = 560.dp)
             ) {
                 var textInput by remember { mutableStateOf("") }
                 var appendInsteadOfReplace by remember { mutableStateOf(false) }
@@ -385,7 +392,9 @@ fun ReaderScreen(
                 }
 
                 Column(
-                    modifier = Modifier.padding(24.dp)
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp)
                 ) {
                     Text(
                         text = "Import to: ${activeStory?.title}",
@@ -436,6 +445,7 @@ fun ReaderScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = DesignTokens.MinTouchTarget)
                             .clip(MaterialTheme.shapes.medium)
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                             .clickable {
@@ -493,7 +503,10 @@ fun ReaderScreen(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = { showImportDialog = false }) {
+                        TextButton(
+                            onClick = { showImportDialog = false },
+                            modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget)
+                        ) {
                             Text("Cancel")
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -501,7 +514,8 @@ fun ReaderScreen(
                             onClick = {
                                 viewModel.importText(textInput, append = appendInsteadOfReplace)
                                 showImportDialog = false
-                            }
+                            },
+                            modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget)
                         ) {
                             Text("Import")
                         }
@@ -523,13 +537,17 @@ fun ReaderScreen(
                         viewModel.clearActiveStorySentences()
                         showClearDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget)
                 ) {
                     Text("Clear")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
+                TextButton(
+                    onClick = { showClearDialog = false },
+                    modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget)
+                ) {
                     Text("Cancel")
                 }
             }
