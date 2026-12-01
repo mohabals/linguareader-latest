@@ -497,8 +497,15 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 // it is still the current article. A newer job (different
                 // article) has already taken over by the time a cancelled
                 // job reaches here, so it must not switch loading off.
+                // Also clear the in-progress article so the MainActivity
+                // background banner does not keep showing this (finished)
+                // job's count during a later Import (feature-progress:
+                // the banner takes the Read Live branch while
+                // wikiArticleInProgress is non-null, which would mask
+                // the Import stage message).
                 if (wikiArticleKey == key) {
                     isWikiLoading.value = false
+                    wikiArticleInProgress.value = null
                 }
             }
         }
