@@ -115,8 +115,8 @@ val ReadingTextStyle = TextStyle(
     fontFamily = EditorialDisplayFont,
     fontWeight = FontWeight.Normal,
     fontSize = 20.sp,
-    lineHeight = 32.sp,
-    letterSpacing = 0.sp
+    lineHeight = 30.sp,
+    letterSpacing = 0.2.sp
 )
 
 // PopupWord: the word in the word popup (28/36).

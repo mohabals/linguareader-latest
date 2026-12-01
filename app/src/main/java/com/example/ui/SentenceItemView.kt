@@ -409,10 +409,10 @@ fun SentenceItemView(
                         ) {
                             Text(
                                 text = sentence.translatedText,
-                                style = MaterialTheme.typography.bodyLarge.copy(
+                                style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.Normal,
-                                    fontSize = (16 * fontSizeScale).sp,
-                                    lineHeight = (24 * fontSizeScale).sp,
+                                    fontSize = (DesignTokens.BodyMedium.value * fontSizeScale).sp,
+                                    lineHeight = (DesignTokens.BodyMediumLineHeight.value * fontSizeScale).sp,
                                     textAlign = if (isRtlTranslated) TextAlign.Right else TextAlign.Start,
                                     textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Ltr
                                 ),

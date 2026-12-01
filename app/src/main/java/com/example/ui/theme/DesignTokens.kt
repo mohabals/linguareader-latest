@@ -50,7 +50,7 @@ object DesignTokens {
     // Type scale (sp) with line heights (sp).
     /** Source sentence in the reading card. */
     val Reading = 20.sp
-    val ReadingLineHeight = 32.sp
+    val ReadingLineHeight = 30.sp
     /** Translation text. */
     val BodyLarge = 16.sp
     val BodyLargeLineHeight = 24.sp
@@ -84,5 +84,5 @@ object DesignTokens {
     val Scrim = Color(0x52000000)
 
     /** Maximum content-column width for the reading card on tablets. */
-    val MaxCardColumnWidth = 640.dp
+    val MaxCardColumnWidth = 600.dp
 }
