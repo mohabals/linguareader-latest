@@ -71,6 +71,13 @@ fun ReaderScreen(
     // cover it (they sit at the same bottom edge of the screen).
     var isWordPopupOpen by remember { mutableStateOf(false) }
 
+    // Hoisted item-independent callbacks: stable across recompositions, so a
+    // classic-mode card only recomposes when its own sentence changes.
+    // (Per-item callbacks — onMarkStopped, onToggleSaved, onAnalyze,
+    // onRevealTranslation — stay inline; they capture per-item state.)
+    val copyMessage = remember(context) { { message: String -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() } }
+    val speakText = remember(viewModel) { { txt: String -> viewModel.speakText(txt) } }
+
     // Emit scroll updates to notify parent container to slide-hide/show floating navigation dock
     val isScrolling = listState.isScrollInProgress
     LaunchedEffect(isScrolling) {
@@ -293,9 +300,7 @@ fun ReaderScreen(
                                 }
                             },
                             onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
-                            onCopy = { message ->
-                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                            },
+                            onCopy = copyMessage,
                             modifier = Modifier.centerFocusEffect(index, listState),
                             fontSizeScale = fontSizeScale,
                             alwaysShowTranslation = false,
@@ -308,9 +313,7 @@ fun ReaderScreen(
                             onRevealTranslation = {
                                 viewModel.logSentenceRead(sentence.id)
                             },
-                            onSpeak = { txt ->
-                                viewModel.speakText(txt)
-                            }
+                            onSpeak = speakText
                         )
                     }
                 }

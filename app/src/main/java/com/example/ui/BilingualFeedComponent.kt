@@ -104,6 +104,24 @@ fun BilingualFeedComponent(
     // Interactive parser selected word details panel state
     var selectedWordInfo by remember { mutableStateOf<WordParsingInfo?>(null) }
 
+    // Hoisted item-independent callbacks: stable across recompositions, so a
+    // feed card only recomposes when its own sentence actually changes.
+    // (Per-item callbacks — onMarkStopped, onToggleSaved, onAnalyze,
+    // onRevealTranslation — stay inline; they capture per-item state.)
+    val copyMessage = remember(context) { { message: String -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() } }
+    val speakText = remember(viewModel) { { txt: String -> viewModel.speakText(txt) } }
+    val selectWord = remember {
+        { word: String ->
+            selectedWordInfo = getParserInfo(word) ?: WordParsingInfo(
+                word = word,
+                translation = "Searchable token",
+                partOfSpeech = "Lexical Token",
+                phonetic = "/${word.lowercase()}/",
+                contextNotes = "Press the Speaker icon to hear or Gemini analysis to explore grammar."
+            )
+        }
+    }
+
     // Tell the host (ReaderScreen) when the word popup opens/closes so it can
     // hide the floating action buttons that would otherwise cover the sheet.
     LaunchedEffect(selectedWordInfo) {
@@ -296,22 +314,12 @@ fun BilingualFeedComponent(
                                 onToggleSaved = {
                                     viewModel.toggleSavedDirect(sentence)
                                 },
-                                onCopy = { message ->
-                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                                },
+                                onCopy = copyMessage,
                                 fontSizeScale = fontSizeScale,
                                 alwaysShowTranslation = false,
                                 translationLanguage = activeStory?.translationLanguage.orEmpty(),
                                 originalLanguage = activeStory?.language.orEmpty(),
-                                onWordSelected = { word ->
-                                    selectedWordInfo = getParserInfo(word) ?: WordParsingInfo(
-                                        word = word,
-                                        translation = "Searchable token",
-                                        partOfSpeech = "Lexical Token",
-                                        phonetic = "/${word.lowercase()}/",
-                                        contextNotes = "Press the Speaker icon to hear or Gemini analysis to explore grammar."
-                                    )
-                                },
+                                onWordSelected = selectWord,
                                 isGlassy = isGlassy,
                                 onAnalyze = {
                                     com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
@@ -319,9 +327,7 @@ fun BilingualFeedComponent(
                                 onRevealTranslation = {
                                     viewModel.logSentenceRead(sentence.id)
                                 },
-                                onSpeak = { txt ->
-                                    viewModel.speakText(txt)
-                                }
+                                onSpeak = speakText
                             )
                         }
                     }
