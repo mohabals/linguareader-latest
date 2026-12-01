@@ -1,9 +1,4 @@
-batch h25
-clear
-wait 10
-tapt Continue as Guest
-wait 4
-shot h25-discover
+batch h26
 tap 540 2156
 wait 3
-shot h25-feed
+shot h26-feed
