@@ -1,10 +1,4 @@
-batch h31
-tap 188 2156
-wait 3
-tap 369 233
-wait 2
-text Arte
-wait 2
-tap 964 234
+batch h32
+tap 842 1128
 wait 5
-shot h31-search
+shot h32-dialog
