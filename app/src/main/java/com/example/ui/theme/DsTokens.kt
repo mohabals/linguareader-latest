@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
  *   and some overlays — never whole screens, and only where text stays
  *   readable. The modal scrim ([DsColors.Scrim]) is black at 32%.
  * - Type: fixed scale only. Headings Semibold/Bold, body Regular, captions
- *   1–2 steps smaller. Font is the system font ([DsType.FontFamily]), which
+ *   1–2 steps smaller. Font is the system font ([DsType.AppFontFamily]), which
  *   supports Arabic + Cyrillic (Noto Sans is an approved alternative if a
  *   font is ever bundled — license-checked first).
  * - Spacing: 4pt grid — 4 / 8 / 16 / 24 / 32dp. No 12dp step.
@@ -99,62 +99,62 @@ object DsType {
 
     /** System font. Supports Arabic + Cyrillic. Noto Sans is the approved
      * bundled alternative (license-checked first if ever added). */
-    val FontFamily = FontFamily.Default
+    val AppFontFamily: FontFamily = FontFamily.Default
 
     // Headings.
     val Display = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Bold,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Bold,
         fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp
     )
     val Title1 = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Bold,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Bold,
         fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.25).sp
     )
     val Title2 = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.SemiBold,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.SemiBold,
         fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp
     )
     val Title3 = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.SemiBold,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = 0.sp
     )
     val Headline = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.SemiBold,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = 0.sp
     )
 
     // Body.
     val Body = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Normal,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Normal,
         fontSize = 17.sp, lineHeight = 24.sp, letterSpacing = 0.sp
     )
     val BodySmall = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Normal,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Normal,
         fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = 0.sp
     )
     val Subheadline = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Normal,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Normal,
         fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.sp
     )
 
     // Captions (1–2 steps smaller than body).
     val Footnote = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Normal,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Normal,
         fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp
     )
     val Caption = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Normal,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Normal,
         fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp
     )
     val CaptionSmall = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Normal,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Normal,
         fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp
     )
 
     // Reading: the source sentence in the reading card (kept from the
     // existing reading size; 20/30).
     val Reading = TextStyle(
-        fontFamily = FontFamily, fontWeight = FontWeight.Normal,
+        fontFamily = AppFontFamily, fontWeight = FontWeight.Normal,
         fontSize = 20.sp, lineHeight = 30.sp, letterSpacing = 0.sp
     )
 
