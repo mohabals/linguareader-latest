@@ -1,2 +1,9 @@
-batch r3
-shot r3-later
+batch r4
+tap 849 234
+tap 369 233
+wait 1
+text Arte
+wait 1
+tap 964 234
+wait 3
+shot r4-results
