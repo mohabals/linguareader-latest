@@ -1,9 +1,4 @@
-batch t5
-tap 369 233
+batch t6
+swipe 200 453 900 453 300
 wait 1
-text Philosophy
-wait 1
-shot t5-field
-tap 964 234
-wait 3
-shot t5-results
+shot t6-lang
