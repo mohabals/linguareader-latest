@@ -35,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -75,6 +76,8 @@ fun WikipediaReaderComponent(
     onClose: () -> Unit
 ) {
     val progress by viewModel.wikiTranslationProgress.collectAsState()
+    val wikiTranslatedCount by viewModel.wikiTranslatedCount.collectAsState()
+    val wikiTotalSentences by viewModel.wikiTotalSentences.collectAsState()
     val textSizeMultiplier by viewModel.wikiReaderTextSizeMultiplier.collectAsState()
     val isWikiLoading by viewModel.isWikiLoading.collectAsState()
     val wikiMsg by viewModel.wikiMessage.collectAsState()
@@ -164,6 +167,35 @@ fun WikipediaReaderComponent(
                 .padding(innerPadding)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                // Download / translation progress (feature-progress): only
+                // while loading. Before the first sentence arrives there is
+                // no total yet, so it is indeterminate ("Downloading...").
+                if (isWikiLoading) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = if (wikiTotalSentences == 0) {
+                                "Downloading article..."
+                            } else {
+                                "Translating $wikiTranslatedCount / $wikiTotalSentences sentences"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        if (wikiTotalSentences == 0) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else {
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
                 AnimatedVisibility(
                     visible = isConfigOpen,
                     enter = fadeIn() + expandVertically(),
