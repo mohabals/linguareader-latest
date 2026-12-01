@@ -1,6 +1,6 @@
-batch i2
-clear
-wait 8
-tap 441 2117
-wait 8
-shot i2-discover
+batch i3
+tap 369 233
+text Arte
+tap 964 234
+wait 3
+shot i3-search
