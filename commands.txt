@@ -1,2 +1,10 @@
-batch v1
-build fix-back
+batch r6
+tap 383 1128
+wait 5
+tap 74 212
+wait 2
+shot r6-after2
+wait 4
+shot r6-after6
+wait 6
+shot r6-after12
