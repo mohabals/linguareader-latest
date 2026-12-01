@@ -1,6 +1,4 @@
-batch u1
-build redesign-pr1-tokens
-wait 5
-launch
+batch u2
+tap 425 2115
 wait 8
-shot u1-launch
+shot u2-discover
