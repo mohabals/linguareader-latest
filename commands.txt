@@ -1,10 +1,2 @@
-batch h13
-launch
-wait 10
-shot h13-afterlaunch
-tapt Home
-wait 4
-shot h13-home
-tapt Reading Feed
-wait 4
-shot h13-feed
+batch h14
+build ui-3
