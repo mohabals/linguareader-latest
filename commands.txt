@@ -1,10 +1,8 @@
-batch t7
-tap 596 453
-wait 1
+batch t8
 tap 849 234
 wait 1
 tap 369 233
 wait 1
-text Philosophie
+text Kant
 wait 1
-shot t7-field
+shot t8-field
