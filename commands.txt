@@ -1,9 +1,18 @@
-batch h29
-clear
-wait 10
-tapt Continue as Guest
-wait 8
-shot h29-discover
-tap 540 2156
+batch h30
+tap 649 1239
 wait 3
-shot h29-feed
+shot h30-popup
+tap 922 1850
+wait 2
+tap 95 233
+wait 3
+shot h30-discover
+tap 364 2156
+wait 3
+shot h30-home
+tap 716 2156
+wait 3
+shot h30-saved
+tap 892 2156
+wait 3
+shot h30-settings
