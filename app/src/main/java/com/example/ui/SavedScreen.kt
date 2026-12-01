@@ -323,7 +323,7 @@ fun SavedScreen(
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(34.dp)
+                                                    .sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
                                                     .clip(RoundedCornerShape(10.dp))
                                                     .background(Color.White.copy(alpha = 0.25f)),
                                                 contentAlignment = Alignment.Center
