@@ -1,2 +1,10 @@
-batch h14
-build ui-3
+batch h15
+launch
+wait 10
+shot h15-afterlaunch
+tapt Home
+wait 4
+shot h15-home
+tap 540 2156
+wait 4
+shot h15-feed
