@@ -1,6 +1,8 @@
-batch t13
-tap 383 1086
-wait 5
-shot t13-early
-wait 20
-shot t13-cards
+batch t14
+swipe 540 1800 540 600 400
+wait 1
+swipe 540 1800 540 600 400
+wait 1
+swipe 540 1800 540 600 400
+wait 1
+shot t14-deeper
