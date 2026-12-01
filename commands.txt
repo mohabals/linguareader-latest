@@ -1,10 +1,9 @@
-batch h15
+batch h16
 launch
 wait 10
-shot h15-afterlaunch
-tapt Home
+tap 364 2156
 wait 4
-shot h15-home
+shot h16-home
 tap 540 2156
 wait 4
-shot h15-feed
+shot h16-feed
