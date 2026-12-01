@@ -1,6 +1,6 @@
-batch u6
-build redesign-pr2-card
-wait 5
-launch
+batch u7
+tap 425 2115
 wait 8
-shot u6-launch
+tap 540 2240
+wait 3
+shot u7-feed
