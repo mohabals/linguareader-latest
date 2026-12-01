@@ -1,8 +1,4 @@
-batch t9
-tap 849 234
-wait 1
-tap 369 233
-wait 1
-text Kant
-wait 1
-shot t9-field
+batch t10
+tap 964 234
+wait 3
+shot t10-results
