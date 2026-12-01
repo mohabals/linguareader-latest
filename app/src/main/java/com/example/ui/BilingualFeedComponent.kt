@@ -67,6 +67,10 @@ fun BilingualFeedComponent(
     val rawSearchText = remember { mutableStateOf("") }
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    // Used to tell a real sheet dismiss apart from a rotation: during a
+    // configuration change the old Dialog is disposed and onDismissRequest
+    // fires, but the Activity reports isChangingConfigurations == true.
+    val activity = context as? android.app.Activity
 
     // Fallback if no story is selected yet, select the first available
     LaunchedEffect(activeStoryId, stories) {
@@ -334,7 +338,15 @@ fun BilingualFeedComponent(
             val savedWords by viewModel.savedWords.collectAsState()
             val isWordSaved = savedWords.any { it.word.equals(parseDetails.word, ignoreCase = true) }
             ModalBottomSheet(
-                onDismissRequest = { viewModel.clearSelectedWord() },
+                onDismissRequest = {
+                    // During a rotation the old Dialog is disposed and this
+                    // fires; isChangingConfigurations is true then, so keep
+                    // the word — the sheet re-opens from the ViewModel state.
+                    // A real dismiss (scrim, swipe, back) clears it.
+                    if (activity?.isChangingConfigurations != true) {
+                        viewModel.clearSelectedWord()
+                    }
+                },
                 sheetState = sheetState,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 dragHandle = { BottomSheetDefaults.DragHandle() }

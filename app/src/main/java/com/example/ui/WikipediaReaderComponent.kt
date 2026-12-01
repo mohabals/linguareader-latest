@@ -88,6 +88,10 @@ fun WikipediaReaderComponent(
     val listState = rememberLazyListState()
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    // Used to tell a real sheet dismiss apart from a rotation: during a
+    // configuration change the old Dialog is disposed and onDismissRequest
+    // fires, but the Activity reports isChangingConfigurations == true.
+    val activity = context as? android.app.Activity
     val isGlassy = LocalAppThemeStyle.current == "glassy"
     var isConfigOpen by remember { mutableStateOf(false) }
     // Selected word is hoisted in the ViewModel (rotation-safe); the sheet
@@ -342,7 +346,15 @@ fun WikipediaReaderComponent(
                 val savedWords by viewModel.savedWords.collectAsState()
                 val isWordSaved = savedWords.any { it.word.equals(parseDetails.word, ignoreCase = true) }
                 ModalBottomSheet(
-                    onDismissRequest = { viewModel.clearSelectedWord() },
+                    onDismissRequest = {
+                        // During a rotation the old Dialog is disposed and
+                        // this fires; isChangingConfigurations is true then,
+                        // so keep the word — the sheet re-opens from the
+                        // ViewModel state. A real dismiss clears it.
+                        if (activity?.isChangingConfigurations != true) {
+                            viewModel.clearSelectedWord()
+                        }
+                    },
                     sheetState = sheetState,
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     dragHandle = { BottomSheetDefaults.DragHandle() }
