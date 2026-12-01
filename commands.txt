@@ -1,2 +1,22 @@
-batch h8
-build ui-5
+batch h9
+launch
+wait 10
+tapt Continue as Guest
+wait 5
+shot h9-login
+tap 540 2156
+wait 3
+shot h9-feed
+tap 95 238
+tap 364 2156
+wait 3
+shot h9-home
+tap 188 2156
+wait 3
+shot h9-discover
+tap 716 2156
+wait 3
+shot h9-saved
+tap 892 2156
+wait 3
+shot h9-settings
