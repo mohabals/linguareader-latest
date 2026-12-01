@@ -1,2 +1,13 @@
-batch h18
-build ui-4
+batch h19
+launch
+wait 10
+shot h19-start
+tap 540 2156
+wait 4
+shot h19-feed
+tap 95 233
+wait 3
+shot h19-aftergohome
+tap 364 2156
+wait 4
+shot h19-home
