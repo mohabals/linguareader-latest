@@ -1,26 +1,4 @@
-batch s9
-clear
-wait 10
-tap 441 2117
-wait 8
-tap 369 233
-wait 1
-text Arte
-wait 1
-tap 964 234
-wait 3
-tap 383 1128
-wait 3
-shot s9-readlive
-key BACK
+batch s10
+tap 842 1128
 wait 2
-shot s9-sysback
-tap 383 1349
-wait 3
-shot s9-readlive2
-tap 74 212
-wait 2
-shot s9-back
-tap 842 1349
-wait 2
-shot s9-importfeed
+shot s10-importfeed
