@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.example.R
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.viewmodel.ReaderViewModel
+import com.example.ui.theme.dsShadow
 import com.example.ui.theme.DsShapes
 import com.example.ui.theme.DsSizes
 import com.example.ui.theme.DsSpacing
@@ -69,7 +71,11 @@ fun SettingsScreen(
     ) {
         // --- Cloud Authentication & Session Controls Profile card ---
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
+            // own elevation stays at the default (0). Border stays 1dp.
+            modifier = Modifier
+                .fillMaxWidth()
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -317,7 +323,11 @@ fun SettingsScreen(
                                                 }
                                             },
                                             enabled = !isPasswordLoading,
-                                            modifier = Modifier.fillMaxWidth(),
+                                            // DS PR 7: shared subtle elevation on this
+                                            // primary accent button.
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .dsShadow(DsShapes.Input),
                                             shape = RoundedCornerShape(DsShapes.Input),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = ds.accent,
@@ -350,7 +360,12 @@ fun SettingsScreen(
                                 }
                             },
                             enabled = !isSyncingNow,
-                            modifier = Modifier.fillMaxWidth().testTag("sync_cloud_now_button"),
+                            // DS PR 7: shared subtle elevation on this primary
+                            // accent button.
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .dsShadow(DsShapes.Input)
+                                .testTag("sync_cloud_now_button"),
                             shape = RoundedCornerShape(DsShapes.Input),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ds.accent,
@@ -472,7 +487,11 @@ fun SettingsScreen(
 
         // 1. Text Size Customization Slider (With Preview!)
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
+            // own elevation stays at the default (0). Border stays 1dp.
+            modifier = Modifier
+                .fillMaxWidth()
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -558,7 +577,11 @@ fun SettingsScreen(
         val speechRate by viewModel.speechRate.collectAsState()
 
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
+            // own elevation stays at the default (0). Border stays 1dp.
+            modifier = Modifier
+                .fillMaxWidth()
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -673,7 +696,11 @@ fun SettingsScreen(
 
         // 2. Translation Mode Switch
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
+            // own elevation stays at the default (0). Border stays 1dp.
+            modifier = Modifier
+                .fillMaxWidth()
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -727,7 +754,11 @@ fun SettingsScreen(
 
         // 4. Force App Theme overrides (System / Dark / Light)
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
+            // own elevation stays at the default (0). Border stays 1dp.
+            modifier = Modifier
+                .fillMaxWidth()
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -807,7 +838,11 @@ fun SettingsScreen(
         // 4.1 Visual Theme Type Selection (Natural Tones vs. Liquid Glassy Theme)
         val appThemeStyle by viewModel.appTheme.collectAsState()
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
+            // own elevation stays at the default (0). Border stays 1dp.
+            modifier = Modifier
+                .fillMaxWidth()
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -889,7 +924,11 @@ fun SettingsScreen(
 
         // 4.5. Onboarding Playback Control Panel
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
+            // own elevation stays at the default (0). Border stays 1dp.
+            modifier = Modifier
+                .fillMaxWidth()
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -930,7 +969,10 @@ fun SettingsScreen(
                         Toast.makeText(context, "Redirecting to premium setup wizard...", Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ds.accent, contentColor = ds.onAccent),
-                    modifier = Modifier.fillMaxWidth(),
+                    // DS PR 7: shared subtle elevation on this primary accent button.
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .dsShadow(DsShapes.Input),
                     shape = RoundedCornerShape(DsShapes.Input)
                 ) {
                     Icon(painter = painterResource(R.drawable.lucide_party_popper), contentDescription = "Rerun")
@@ -942,7 +984,11 @@ fun SettingsScreen(
 
         // 5. Hard Reset Database Options (With safety latch!)
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
+            // own elevation stays at the default (0). Border stays 1dp.
+            modifier = Modifier
+                .fillMaxWidth()
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated

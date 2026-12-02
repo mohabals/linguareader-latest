@@ -104,8 +104,29 @@ Rules:
 - Input radius 12dp (`DsShapes.Input`).
 - Bottom sheet radius 28dp (`DsShapes.Sheet`).
 - Borders: very light 1dp (`DsShapes.BorderWidth`), using the Border color.
-- No strong shadows. Depth comes from surface color + the 1dp border, not
-  elevation/shadow.
+- No strong shadows. Depth comes from surface color + the 1dp border, plus
+  ONE shared subtle elevation (DS PR 7, see below) — never a heavy shadow.
+  - Subtle elevation (`DsElevation`): a single soft shadow in black at 14%
+    (`DsElevation.SubtleShadow`), blur 16dp, offset 4dp down
+    (`DsElevation.Blur` / `DsElevation.OffsetY`). Drawn with
+    `Modifier.dsShadow(<the card's corner radius>)` — a drawBehind helper
+    that paints a rounded rect with a framework shadow layer
+    (`setShadowLayer`). NEVER use `Modifier.shadow`: it does not render on
+    this device. Applied ONLY to the stat cards, the category card (+ its
+    expanded drawer), the word-chip reading card, the Settings grouped cards,
+    and the primary accent buttons. Borders stay 1dp on all of them. The
+    shadow needs at least 12dp of room around the card (padding / item
+    spacing >= 16dp), or the glow is cut off — see the spacing rule below.
+    Never set a Card/Button `elevation` as well, or the shadow doubles. Do
+    NOT add a shadow to the bottom nav, the word popup sheet, dialogs, the
+    Discover search field, skeleton placeholders, or any other surface. The
+    old nav, full-screen reading and word-chip card layout are unchanged.
+  - Room for the glow: gaps directly around a shadowed card/button are
+    16dp (`DsSpacing.Medium`) — the stat-cards Row and the buttons Row use
+    16dp vertical padding, the Spacer below the buttons is 16dp, the
+    category/spotlight grids use 16dp vertical spacing, the Settings cards
+    are spaced 16dp apart, and the reading feed LazyColumn uses 16dp item
+    spacing with 16dp top content padding.
 
 ## 5. Components
 
@@ -191,5 +212,14 @@ background). No billing / accounts work, no keystore in the repo.
 - DS PR 4 — Profile / Settings.
 - DS PR 5 — bottom nav / sheets / empty states / skeleton + selective glass
   on the bottom nav only if text stays readable.
+- DS PR 6 — Lucide icons (vector drawables, ISC) on Home / Discover /
+  Settings / bottom nav, same sizes, same nav layout.
+- DS PR 7 — subtle depth: one shared elevation (black 14%, blur 16dp, dy 4dp) on the stat
+  cards, category card, word-chip card, Settings cards and primary accent
+  buttons only; drawn with `Modifier.dsShadow(cornerRadius)` (drawBehind +
+  framework setShadowLayer) because `Modifier.shadow` does not render on
+  this device; gaps around shadowed cards are 16dp so the glow shows;
+  1dp borders kept; no layout changes. Screenshots
+  `ds-depth-home.png` / `ds-depth-settings.png` on ci-artifacts.
 - Each PR: branched fresh from main, CI green (build + emulator) before
   merge, CI-route screenshot `ds-<screen>.png` on ci-artifacts.

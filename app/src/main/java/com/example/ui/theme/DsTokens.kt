@@ -2,10 +2,16 @@ package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -28,7 +34,10 @@ import androidx.compose.ui.unit.sp
  *   font is ever bundled — license-checked first).
  * - Spacing: 4pt grid — 4 / 8 / 16 / 24 / 32dp. No 12dp step.
  * - Shapes: card 16–20dp, button 12–16dp, input 12dp, 1dp borders, no
- *   strong shadows.
+ *   strong shadows. The single sanctioned shadow is the subtle elevation
+ *   ([DsElevation], DS PR 7): drawn with `Modifier.dsShadow` (drawBehind +
+ *   framework shadow layer, blur 16dp, dy 4dp, black at 14%) — NOT
+ *   Modifier.shadow, which does not render on this device.
  * - Sizes: touch targets >= 48dp; icons 20/24dp.
  * - States: every component has a fixed shape plus Normal / Pressed /
  *   Disabled states.
@@ -191,6 +200,56 @@ object DsShapes {
     val Sheet = 28.dp
     /** Hairline border width (very light 1dp borders). */
     val BorderWidth = 1.dp
+}
+
+/** Subtle depth (DS PR 7) — the single shared elevation for a premium feel.
+ * One value only: a soft shadow in black at 14% opacity, blur 16dp,
+ * offset 4dp down. Applied ONLY to stat cards, the category card, the
+ * word-chip card, settings cards and primary buttons. Borders stay a light
+ * 1dp; no heavy shadows anywhere. Drawn with [Modifier.dsShadow] — NEVER
+ * use Modifier.shadow (it does not render on this device) and never set a
+ * Card/Button `elevation` as well, or the shadow doubles. The shadow needs
+ * at least 12dp of room around the card (padding / item spacing), or the
+ * glow is cut off by the parent. */
+object DsElevation {
+    /** The single shared subtle elevation. */
+    val Subtle: Dp = 4.dp
+    /** Shadow colour for the subtle elevation: black at 14% opacity. */
+    val SubtleShadow: Color = Color.Black.copy(alpha = 0.14f)
+    /** Shadow blur radius for the drawn shadow. */
+    val Blur: Dp = 16.dp
+    /** Shadow vertical offset (down) for the drawn shadow. */
+    val OffsetY: Dp = 4.dp
+}
+
+/**
+ * Draws a soft shadow behind the composable with a framework shadow layer.
+ * Use this INSTEAD of Modifier.shadow (which does not render on this device).
+ * The composable MUST draw a solid background above it (e.g. a Card with a
+ * solid containerColor) — the shadow is drawn behind that background.
+ * Pass the card's corner radius (e.g. DsShapes.CardSmall).
+ * Note: the shadow layer is set on the framework Paint, but the rect is
+ * drawn with Canvas.drawRoundRect (which takes a Compose Paint) — the
+ * Compose Canvas has no accessible nativeCanvas in this version.
+ */
+fun Modifier.dsShadow(cornerRadius: Dp): Modifier = this.drawBehind {
+    val blurPx = DsElevation.Blur.toPx()
+    val dyPx = DsElevation.OffsetY.toPx()
+    val radiusPx = cornerRadius.toPx()
+    // Opaque fill so the shadow layer has an alpha mask to blur. The Card's
+    // own solid background (drawn after drawBehind) covers this rect; only
+    // the blurred shadow around the edges remains visible.
+    val paint = Paint().apply {
+        color = Color.White
+        asFrameworkPaint().setShadowLayer(blurPx, 0f, dyPx, DsElevation.SubtleShadow.toArgb())
+    }
+    drawIntoCanvas { canvas ->
+        canvas.drawRoundRect(
+            0f, 0f, size.width, size.height,
+            radiusPx, radiusPx,
+            paint
+        )
+    }
 }
 
 /** Sizes — touch targets, icons, content width. */
