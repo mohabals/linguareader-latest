@@ -8,9 +8,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -19,12 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.DesignTokens
+import com.example.ui.theme.DsShapes
+import com.example.ui.theme.DsSizes
+import com.example.ui.theme.DsSpacing
+import com.example.ui.theme.DsType
+import com.example.ui.theme.rememberDsPalette
 
 /**
- * Shared empty state (Polish PR C): the existing icon style used by the
- * Library / Saved / Reader empty states — a 64dp icon, one line of text,
- * and one action button. Static, no animation.
+ * Shared empty state (DS PR 5): icon + one short message + one action
+ * button. Static, no animation. Tokens only — icon and message in
+ * [DsPalette.secondary], action button in accent/on-accent.
  */
 @Composable
 fun EmptyState(
@@ -34,32 +39,38 @@ fun EmptyState(
     onAction: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ds = rememberDsPalette()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.padding(DesignTokens.Space24)
+        modifier = modifier.padding(DsSpacing.Large)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            tint = ds.secondary,
             modifier = Modifier.size(64.dp)
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(DsSpacing.Medium))
         Text(
             text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = DsType.BodySmall,
+            color = ds.secondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 320.dp)
         )
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(DsSpacing.Large))
         // Press-scale (Polish PR D): 100ms, graphicsLayer lambda.
         val pressSource = remember { MutableInteractionSource() }
         Button(
             onClick = onAction,
             interactionSource = pressSource,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = ds.accent,
+                contentColor = ds.onAccent
+            ),
+            shape = RoundedCornerShape(DsShapes.Button),
             modifier = Modifier
-                .heightIn(min = DesignTokens.MinTouchTarget)
+                .heightIn(min = DsSizes.MinTouchTarget)
                 .pressScale(pressSource)
         ) {
             Text(actionLabel)

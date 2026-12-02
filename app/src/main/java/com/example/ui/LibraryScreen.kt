@@ -786,7 +786,7 @@ fun LibraryScreen(
                 Dialog(onDismissRequest = { showCategoriesDialog = false }) {
                     Surface(
                         shape = RoundedCornerShape(DsShapes.Sheet),
-                        tonalElevation = 6.dp,
+                        border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border),
                         color = ds.surfaceElevated,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -848,7 +848,7 @@ fun LibraryScreen(
                 Dialog(onDismissRequest = { showStoriesDialog = false }) {
                     Surface(
                         shape = RoundedCornerShape(DsShapes.Sheet),
-                        tonalElevation = 6.dp,
+                        border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border),
                         color = ds.surfaceElevated,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -919,7 +919,7 @@ fun LibraryScreen(
                 Dialog(onDismissRequest = { showBookmarksDialog = false }) {
                     Surface(
                         shape = RoundedCornerShape(DsShapes.Sheet),
-                        tonalElevation = 6.dp,
+                        border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border),
                         color = ds.surfaceElevated,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1008,7 +1008,7 @@ fun LibraryScreen(
         Dialog(onDismissRequest = { showCreateGroupDialog = false }) {
             Surface(
                 shape = RoundedCornerShape(DsShapes.Sheet),
-                tonalElevation = 6.dp,
+                border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border),
                 color = ds.surfaceElevated,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1062,6 +1062,9 @@ fun LibraryScreen(
     // Confirm before deleting a group (and all its stories).
     groupPendingDelete?.let { group ->
         AlertDialog(
+            shape = RoundedCornerShape(DsShapes.Sheet),
+            containerColor = ds.surfaceElevated,
+            tonalElevation = 0.dp,
             onDismissRequest = { groupPendingDelete = null },
             title = { Text("Delete group?") },
             text = { Text("“${group.name}” and all its stories will be permanently deleted.") },
@@ -1083,6 +1086,9 @@ fun LibraryScreen(
     // Confirm before deleting a story.
     storyPendingDelete?.let { story ->
         AlertDialog(
+            shape = RoundedCornerShape(DsShapes.Sheet),
+            containerColor = ds.surfaceElevated,
+            tonalElevation = 0.dp,
             onDismissRequest = { storyPendingDelete = null },
             title = { Text("Delete story?") },
             text = { Text("“${story.title}” and its sentences will be permanently deleted.") },
@@ -1106,7 +1112,7 @@ fun LibraryScreen(
         Dialog(onDismissRequest = { showGTranslateShortcutDialog = null }) {
             Surface(
                 shape = RoundedCornerShape(DsShapes.Sheet),
-                tonalElevation = 6.dp,
+                border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border),
                 color = ds.surfaceElevated,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1199,7 +1205,7 @@ fun LibraryScreen(
         Dialog(onDismissRequest = { showCreateStoryDialog = null }) {
             Surface(
                 shape = RoundedCornerShape(DsShapes.Sheet),
-                tonalElevation = 6.dp,
+                border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border),
                 color = ds.surfaceElevated,
                 modifier = Modifier
                     .fillMaxWidth()

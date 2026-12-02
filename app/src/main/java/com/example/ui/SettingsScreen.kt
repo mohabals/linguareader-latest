@@ -405,6 +405,9 @@ fun SettingsScreen(
                     // Delete Confirm Dialog Modal
                     if (showDeleteDialog) {
                         AlertDialog(
+                            shape = RoundedCornerShape(DsShapes.Sheet),
+                            containerColor = ds.surfaceElevated,
+                            tonalElevation = 0.dp,
                             onDismissRequest = { showDeleteDialog = false; deleteConfirmText = "" },
                             title = { Text("Permanently Delete Account?", style = DsType.Title3.copy(fontWeight = FontWeight.Bold)) },
                             text = {
@@ -988,6 +991,9 @@ fun SettingsScreen(
     // Safety Latch Double Confirmation Dialog
     if (showResetConfirmation) {
         AlertDialog(
+            shape = RoundedCornerShape(DsShapes.Sheet),
+            containerColor = ds.surfaceElevated,
+            tonalElevation = 0.dp,
             onDismissRequest = { showResetConfirmation = false },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {

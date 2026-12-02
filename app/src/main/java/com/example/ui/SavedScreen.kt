@@ -107,40 +107,16 @@ fun SavedScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(DesignTokens.Space24)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.StarBorder,
-                        contentDescription = "No Saved Sentences",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        modifier = Modifier.size(64.dp)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "Saved reviews is empty",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Your starred cards will appear here. While reading stories, tap a sentence to reveal its translation and press the star icon to save it for review.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.widthIn(max = 320.dp)
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Button(
-                        onClick = onNavigateToFeed,
-                        modifier = Modifier.heightIn(min = DesignTokens.MinTouchTarget)
-                    ) {
-                        Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Start reading")
-                    }
-                }
+                // DS PR 5: use the shared EmptyState (icon + short text +
+                // one action). Same icon, message and action as the previous
+                // one-off empty state; the longer explanatory body and the
+                // button's leading icon are dropped for consistency.
+                EmptyState(
+                    icon = Icons.Default.StarBorder,
+                    message = "Saved reviews is empty",
+                    actionLabel = "Start reading",
+                    onAction = onNavigateToFeed
+                )
             }
         } else {
             if (selectedStoryForReview == null) {
