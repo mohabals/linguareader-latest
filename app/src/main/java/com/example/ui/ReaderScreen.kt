@@ -317,7 +317,7 @@ fun ReaderScreen(
                 shape = RoundedCornerShape(DsShapes.Sheet),
                 tonalElevation = 0.dp,
                 border = BorderStroke(DsShapes.BorderWidth, ds.border),
-                color = ds.surface,
+                color = ds.surfaceElevated,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(DsSpacing.Medium)
@@ -482,6 +482,9 @@ fun ReaderScreen(
     // Delete All Confirmation Dialog
     if (showClearDialog) {
         AlertDialog(
+            shape = RoundedCornerShape(DsShapes.Sheet),
+            containerColor = ds.surfaceElevated,
+            tonalElevation = 0.dp,
             onDismissRequest = { showClearDialog = false },
             title = { Text("Clear Current Story?") },
             text = { Text("Are you sure you want to permanently clear all sentences for '${activeStory?.title}'? Saved starred reviews inside this story will be deleted.") },

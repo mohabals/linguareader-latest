@@ -51,8 +51,11 @@ import com.example.ui.pressScale
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
 import com.example.ui.theme.DesignTokens
+import com.example.ui.theme.DsGlass
+import com.example.ui.theme.DsShapes
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.rememberDsPalette
 import com.example.viewmodel.ReaderViewModel
 
 class MainActivity : ComponentActivity() {
@@ -540,21 +543,26 @@ fun RowScope.GlassyNavItem(
     label: String
 ) {
     val isDark = LocalIsDarkTheme.current
+    val ds = rememberDsPalette()
     val liftOffset by animateDpAsState(targetValue = if (selected) (-10).dp else 0.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "NavItemLift")
     val scale by animateFloatAsState(targetValue = if (selected) 1.18f else 1.0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "DockIconScale")
     val pocketShadowElevation by animateDpAsState(targetValue = if (selected) 6.dp else 1.5.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow), label = "PocketShadow")
 
+    // DS PR 5: tokenized content color. Dark selected stays the deliberate
+    // brand teal (#00FFCC); everything else comes from ds.*. The teal is
+    // kept because replacing it with ds.accent would make the selected state
+    // less clear in dark mode.
     val contentColor = if (isDark) {
-        if (selected) Color(0xFF00FFCC) else Color.White.copy(alpha = 0.65f)
+        if (selected) Color(0xFF00FFCC) else ds.secondary
     } else {
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.60f)
+        if (selected) ds.accent else ds.secondary
     }
 
-    val pocketColor = if (isDark) {
-        Color(255, 255, 255).copy(alpha = if (selected) 0.22f else 0.12f)
-    } else {
-        Color(255, 255, 255).copy(alpha = if (selected) 0.75f else 0.55f)
-    }
+    // DS PR 5: selective glass via DsGlass (light white 72% / dark black
+    // 60%). One surface for both states; selected is distinguished by the
+    // lift, scale and dot, not by pocket opacity. Icons stay readable:
+    // accent/teal + secondary on the glass in both themes.
+    val pocketColor = if (isDark) DsGlass.DarkSurface else DsGlass.LightSurface
 
     val pocketBlurEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         android.graphics.RenderEffect.createBlurEffect(15f, 15f, android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect()
@@ -597,7 +605,7 @@ fun RowScope.GlassyNavItem(
                 .drawBehind {
                     drawRoundRect(color = pocketColor, cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()))
                 }
-                .border(width = 1.dp, color = if (selected) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.35f), shape = RoundedCornerShape(22.dp))
+                .border(width = DsShapes.BorderWidth, color = ds.border, shape = RoundedCornerShape(22.dp))
                 .clip(RoundedCornerShape(22.dp)),
             contentAlignment = Alignment.Center
         ) {
@@ -616,7 +624,7 @@ fun RowScope.GlassyNavItem(
             enter = scaleIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
             exit = scaleOut() + fadeOut()
         ) {
-            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(if (isDark) Color(0xFF00FFCC) else MaterialTheme.colorScheme.primary))
+            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(if (isDark) Color(0xFF00FFCC) else ds.accent))
         }
         
         if (!selected) {

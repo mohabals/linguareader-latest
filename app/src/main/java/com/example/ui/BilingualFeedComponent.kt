@@ -258,25 +258,42 @@ fun WordParserHudOverlay(
 ) {
     val ds = rememberDsPalette()
     GlassyCard(
-        shape = RoundedCornerShape(DsShapes.Card),
+        shape = RoundedCornerShape(DsShapes.Sheet),
         depth = 6.dp,
         isClearVariant = false,
         modifier = modifier
             .fillMaxWidth()
-            .shadow(16.dp, shape = RoundedCornerShape(DsShapes.Card))
+            .shadow(16.dp, shape = RoundedCornerShape(DsShapes.Sheet))
             // Opaque solid background: GlassyCard is translucent by design in
             // both themes (liquid-glass surface / 50% surfaceVariant), so feed
             // text bled through the sheet. This solid layer sits underneath
             // the glass surface and makes the popup fully opaque.
-            .background(ds.surface, RoundedCornerShape(DsShapes.Card))
+            .background(ds.surface, RoundedCornerShape(DsShapes.Sheet))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 480.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(DsSpacing.Medium)
+                .padding(
+                    start = DsSpacing.Medium,
+                    top = DsSpacing.Small,
+                    end = DsSpacing.Medium,
+                    bottom = DsSpacing.Medium
+                )
         ) {
+            // Drag handle (DS PR 5): visual only, centred at the top of the
+            // sheet. It does not drag-to-dismiss; dismissal stays via the
+            // Dismiss button (current behaviour, unchanged).
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(32.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(ds.border)
+            )
+            Spacer(modifier = Modifier.height(DsSpacing.Small))
             // Word title & quick TTS row
             Row(
                 modifier = Modifier.fillMaxWidth(),

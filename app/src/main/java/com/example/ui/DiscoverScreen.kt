@@ -41,7 +41,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -359,7 +358,66 @@ fun DiscoverScreen(
             } else {
                 wikiMsg ?: "Searching Wikipedia..."
             }
-            if (wikiLoading || wikiMsg != null) {
+            if (wikiLoading && !backgroundTranslation) {
+                // Static skeleton placeholders for the search results while
+                // they load (DS PR 5): same shape as a result card (CardSmall,
+                // surfaceElevated, 1dp border, 54dp thumb + two text bars in
+                // ds.surface). No spinner, no animation.
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = DsSpacing.Small)
+                ) {
+                    repeat(3) {
+                        Card(
+                            shape = RoundedCornerShape(DsShapes.CardSmall),
+                            colors = CardDefaults.cardColors(
+                                containerColor = ds.surfaceElevated
+                            ),
+                            border = BorderStroke(
+                                DsShapes.BorderWidth,
+                                ds.border
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(DsSpacing.Medium),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(RoundedCornerShape(DsShapes.ButtonSmall))
+                                        .background(ds.surface)
+                                )
+                                Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.7f)
+                                            .height(DsSpacing.Medium)
+                                            .background(ds.surface, RoundedCornerShape(4.dp))
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.45f)
+                                            .height(DsSpacing.Small)
+                                            .background(ds.surface, RoundedCornerShape(4.dp))
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (wikiLoading || wikiMsg != null) {
+                // Status / error banner (background-translation progress or a
+                // message). No spinner: the LinearProgressIndicator carries
+                // translation progress, and search loading uses the skeleton
+                // above.
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = ds.surfaceElevated
@@ -379,14 +437,6 @@ fun DiscoverScreen(
                             horizontalArrangement = Arrangement.Center,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            if (wikiLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(DsSpacing.Large),
-                                    strokeWidth = 2.5.dp,
-                                    color = ds.accent
-                                )
-                                Spacer(modifier = Modifier.width(DsSpacing.Small))
-                            }
                             Text(
                                 text = bannerText,
                                 style = DsType.BodySmall,
