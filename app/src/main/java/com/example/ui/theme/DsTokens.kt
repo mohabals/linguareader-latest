@@ -1,5 +1,7 @@
 package com.example.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -214,3 +216,57 @@ object DsStates {
     /** Pressed-state content alpha. */
     val PressedAlpha = 0.9f
 }
+
+/** Semantic palette — the [DsColors] roles grouped so a screen picks the
+ * light or dark set in one place. Opaque only; see [DsGlass] for the single
+ * sanctioned translucency. */
+data class DsPalette(
+    val background: Color,
+    val surface: Color,
+    val surfaceElevated: Color,
+    /** Primary text / primary foreground. */
+    val primary: Color,
+    /** Secondary text. */
+    val secondary: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val border: Color,
+    val success: Color,
+    val error: Color,
+    val onError: Color,
+)
+
+val DsLightPalette = DsPalette(
+    background = DsColors.LightBackground,
+    surface = DsColors.LightSurface,
+    surfaceElevated = DsColors.LightSurfaceElevated,
+    primary = DsColors.LightPrimary,
+    secondary = DsColors.LightSecondary,
+    accent = DsColors.LightAccent,
+    onAccent = DsColors.LightOnAccent,
+    border = DsColors.LightBorder,
+    success = DsColors.LightSuccess,
+    error = DsColors.LightError,
+    onError = DsColors.LightOnError,
+)
+
+val DsDarkPalette = DsPalette(
+    background = DsColors.DarkBackground,
+    surface = DsColors.DarkSurface,
+    surfaceElevated = DsColors.DarkSurfaceElevated,
+    primary = DsColors.DarkPrimary,
+    secondary = DsColors.DarkSecondary,
+    accent = DsColors.DarkAccent,
+    onAccent = DsColors.DarkOnAccent,
+    border = DsColors.DarkBorder,
+    success = DsColors.DarkSuccess,
+    error = DsColors.DarkError,
+    onError = DsColors.DarkOnError,
+)
+
+/** The palette for the current system theme (light/dark). Call once at the
+ * top of a screen and pass the result down; do not call
+ * `isSystemInDarkTheme()` per element. */
+@Composable
+fun rememberDsPalette(): DsPalette =
+    if (isSystemInDarkTheme()) DsDarkPalette else DsLightPalette

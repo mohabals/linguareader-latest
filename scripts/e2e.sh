@@ -56,7 +56,8 @@ curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5
 curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5aa/reading-new.png -o shots/reading-new.png || echo "reading-new download failed" >> shots/notes.log
 swipe_up; shot 14-feed-scrolled; tap 97 240 2; shot 14b-after-feed-back
 nav_saved; shot 15-saved
-nav_home; shot 16-home
+nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png
+# DS PR 2: ds-home.png is the Home (Library) sanity-check shot.
 swipe_up; shot 17-home-scrolled
 nav_settings; shot 18-settings
 swipe_up; shot 19-settings-scrolled

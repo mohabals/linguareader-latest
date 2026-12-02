@@ -49,7 +49,11 @@ import com.example.R
 import com.example.model.Story
 import com.example.model.StoryGroup
 import com.example.viewmodel.ReaderViewModel
-import com.example.ui.theme.DesignTokens
+import com.example.ui.theme.DsShapes
+import com.example.ui.theme.DsSizes
+import com.example.ui.theme.DsSpacing
+import com.example.ui.theme.DsType
+import com.example.ui.theme.rememberDsPalette
 import coil.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,6 +68,7 @@ fun LibraryScreen(
     val allStories by viewModel.allStories.collectAsState()
     val activeStory by viewModel.activeStory.collectAsState()
     val context = LocalContext.current
+    val ds = rememberDsPalette()
 
     var showCreateGroupDialog by remember { mutableStateOf(false) }
     var showCreateStoryDialog by remember { mutableStateOf<StoryGroup?>(null) }
@@ -80,34 +85,34 @@ fun LibraryScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(DesignTokens.Space24)
+                    modifier = Modifier.padding(DsSpacing.Large)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Class,
                         contentDescription = "Empty Library",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        tint = ds.secondary,
                         modifier = Modifier.size(64.dp)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Medium))
                     Text(
                         text = "Your Library is empty",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = DsType.Title2.copy(fontWeight = FontWeight.Bold),
+                        color = ds.primary
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Small))
                     Text(
                         text = "Create category groups to organize your bilingual text materials, articles, and book chapters. You can start by loading classic samples or imports.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = DsType.BodySmall,
+                        color = ds.secondary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.widthIn(max = 320.dp)
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Large))
                     Button(
                         onClick = { showCreateGroupDialog = true }
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Text("Create Story Group")
                     }
                 }
@@ -132,15 +137,15 @@ fun LibraryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(libraryScrollState)
-                    .padding(top = 4.dp, bottom = DesignTokens.Space24),
+                    .padding(top = DsSpacing.XSmall, bottom = DsSpacing.Large),
                 verticalArrangement = Arrangement.Top
             ) {
                 // 1. Dashboard Stats Tiles Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space8),
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
+                        .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Small),
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     DashboardStatTile(
                         label = "Categories",
@@ -170,22 +175,23 @@ fun LibraryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space8),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Small),
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Button(
                         onClick = { showCreateGroupDialog = true },
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.large,
+                            .heightIn(min = DsSizes.MinTouchTarget),
+                        shape = RoundedCornerShape(DsShapes.Button),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
+                            containerColor = ds.accent,
+                            contentColor = ds.onAccent
                         )
                     ) {
                         Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
-                        Text("New Group", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
+                        Text("New Group", style = DsType.Footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     val currentActiveGroup = expandedGroupId?.let { id -> groups.find { it.id == id } } ?: groups.firstOrNull()
@@ -194,26 +200,26 @@ fun LibraryScreen(
                         enabled = currentActiveGroup != null,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.large,
+                            .heightIn(min = DsSizes.MinTouchTarget),
+                        shape = RoundedCornerShape(DsShapes.Button),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = ds.surfaceElevated,
+                            contentColor = ds.primary
                         )
                     ) {
                         Icon(Icons.Default.PostAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
-                        Text("Add Story +", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
+                        Text("Add Story +", style = DsType.Footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(DesignTokens.Space12))
+                Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                 // 3. Responsive Collections Grid (fits 100% inside screen width, zero overlap)
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DesignTokens.Space16)
+                        .padding(horizontal = DsSpacing.Medium)
                 ) {
                     val columns = when {
                         maxWidth < 320.dp -> 1
@@ -222,11 +228,11 @@ fun LibraryScreen(
                     }
                     val groupRows = remember(groups, columns) { groups.chunked(columns) }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
                         groupRows.forEach { rowGroups ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                             ) {
                                 rowGroups.forEach { group ->
                                     val index = groups.indexOfFirst { it.id == group.id }.coerceAtLeast(0)
@@ -240,9 +246,9 @@ fun LibraryScreen(
                                             .height(172.dp)
                                             .shadow(
                                                 elevation = if (isExpanded) 10.dp else 4.dp,
-                                                shape = RoundedCornerShape(DesignTokens.CornerLarge)
+                                                shape = RoundedCornerShape(DsShapes.CardSmall)
                                             )
-                                            .clip(RoundedCornerShape(DesignTokens.CornerLarge))
+                                            .clip(RoundedCornerShape(DsShapes.CardSmall))
                                             .clickable {
                                                 expandedGroupId = if (isExpanded) null else group.id
                                             },
@@ -256,7 +262,7 @@ fun LibraryScreen(
                                                         colors = gradientColors
                                                     )
                                                 )
-                                                .padding(DesignTokens.Space16)
+                                                .padding(DsSpacing.Medium)
                                         ) {
                                             Column(
                                                 modifier = Modifier.fillMaxSize(),
@@ -271,8 +277,7 @@ fun LibraryScreen(
                                                     ) {
                                                         Text(
                                                             text = "CATEGORY #${index + 1}",
-                                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                                fontSize = DesignTokens.LabelFloor,
+                                                            style = DsType.Caption.copy(
                                                                 fontWeight = FontWeight.Bold,
                                                                 letterSpacing = 1.sp,
                                                                 color = Color.White.copy(alpha = 0.65f)
@@ -281,34 +286,31 @@ fun LibraryScreen(
                                                             overflow = TextOverflow.Ellipsis,
                                                             modifier = Modifier.weight(1f)
                                                         )
-                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Spacer(modifier = Modifier.width(DsSpacing.XSmall))
                                                         Text(
                                                             text = "%02d".format(index + 1),
-                                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                            style = DsType.Headline.copy(
                                                                 fontWeight = FontWeight.Black,
                                                                 color = Color.White.copy(alpha = 0.25f)
                                                             )
                                                         )
                                                     }
 
-                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Spacer(modifier = Modifier.height(DsSpacing.XSmall))
 
                                                     Text(
                                                         text = group.name,
-                                                        style = MaterialTheme.typography.titleMedium.copy(
-                                                            fontSize = 20.sp,
-                                                            color = Color.White,
-                                                            fontWeight = FontWeight.Bold
-                                                        ),
+                                                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                                                        color = Color.White,
                                                         maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
 
-                                                    Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                                                    Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                                                     Surface(
                                                         color = Color.White.copy(alpha = 0.18f),
-                                                        shape = RoundedCornerShape(8.dp)
+                                                        shape = RoundedCornerShape(DsShapes.ButtonSmall)
                                                     ) {
                                                         Text(
                                                             text = pluralStringResource(
@@ -316,14 +318,11 @@ fun LibraryScreen(
                                                                 groupStories.size,
                                                                 groupStories.size
                                                             ),
-                                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                                fontSize = DesignTokens.LabelFloor,
-                                                                color = Color.White,
-                                                                fontWeight = FontWeight.Bold
-                                                            ),
+                                                            style = DsType.Caption.copy(fontWeight = FontWeight.Bold),
+                                                            color = Color.White,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.padding(horizontal = DesignTokens.Space8, vertical = DesignTokens.Space4)
+                                                            modifier = Modifier.padding(horizontal = DsSpacing.Small, vertical = DsSpacing.XSmall)
                                                         )
                                                     }
                                                 }
@@ -336,20 +335,20 @@ fun LibraryScreen(
                                                 ) {
                                                     Row(
                                                         verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                                                        horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                                     ) {
                                                         IconButton(
                                                             onClick = { showCreateStoryDialog = group },
                                                             colors = IconButtonDefaults.iconButtonColors(
                                                                 containerColor = Color.White.copy(alpha = 0.14f)
                                                             ),
-                                                            modifier = Modifier.sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
+                                                            modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Default.PostAdd,
                                                                 contentDescription = "Quick Add Story Inside",
                                                                 tint = Color.White,
-                                                                modifier = Modifier.size(16.dp)
+                                                                modifier = Modifier.size(DsSizes.IconSmall)
                                                             )
                                                         }
                                                         IconButton(
@@ -357,21 +356,21 @@ fun LibraryScreen(
                                                             colors = IconButtonDefaults.iconButtonColors(
                                                                 containerColor = Color.White.copy(alpha = 0.08f)
                                                             ),
-                                                            modifier = Modifier.sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
+                                                            modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Default.DeleteOutline,
                                                                 contentDescription = "Delete Group",
                                                                 tint = Color.White.copy(alpha = 0.85f),
-                                                                modifier = Modifier.size(16.dp)
+                                                                modifier = Modifier.size(DsSizes.IconSmall)
                                                             )
                                                         }
                                                     }
 
                                                     Box(
                                                         modifier = Modifier
-                                                            .sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
-                                                            .clip(RoundedCornerShape(DesignTokens.CornerMedium))
+                                                            .sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
+                                                            .clip(RoundedCornerShape(DsShapes.Input))
                                                             .background(Color.White.copy(alpha = 0.25f)),
                                                         contentAlignment = Alignment.Center
                                                     ) {
@@ -403,7 +402,7 @@ fun LibraryScreen(
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(DesignTokens.CornerLarge)),
+                                            .clip(RoundedCornerShape(DsShapes.CardSmall)),
                                         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                                     ) {
                                         Column(
@@ -414,8 +413,8 @@ fun LibraryScreen(
                                                         colors = expGradient
                                                     )
                                                 )
-                                                .padding(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                .padding(DsSpacing.Medium),
+                                            verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                         ) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -424,11 +423,8 @@ fun LibraryScreen(
                                             ) {
                                                 Text(
                                                     text = expGroup.name,
-                                                    style = MaterialTheme.typography.titleMedium.copy(
-                                                        fontSize = 20.sp,
-                                                        color = Color.White,
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
+                                                    style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                                                    color = Color.White,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
@@ -439,10 +435,9 @@ fun LibraryScreen(
                                                         expStories.size,
                                                         expStories.size
                                                     ),
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = DesignTokens.LabelFloor,
-                                                        color = Color.White.copy(alpha = 0.8f),
-                                                        fontWeight = FontWeight.Bold
+                                                    style = DsType.Caption.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White.copy(alpha = 0.8f)
                                                     )
                                                 )
                                             }
@@ -453,7 +448,7 @@ fun LibraryScreen(
                                                 Column(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(vertical = 12.dp),
+                                                        .padding(vertical = DsSpacing.Medium),
                                                     horizontalAlignment = Alignment.CenterHorizontally
                                                 ) {
                                                     Icon(
@@ -462,23 +457,23 @@ fun LibraryScreen(
                                                         tint = Color.White.copy(alpha = 0.85f),
                                                         modifier = Modifier.size(32.dp)
                                                     )
-                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    Spacer(modifier = Modifier.height(DsSpacing.Small))
                                                     Text(
                                                         text = "No stories inside this category",
-                                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                        style = DsType.Footnote.copy(fontWeight = FontWeight.Bold),
                                                         color = Color.White.copy(alpha = 0.85f)
                                                     )
-                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    Spacer(modifier = Modifier.height(DsSpacing.Small))
                                                     Button(
                                                         onClick = { showCreateStoryDialog = expGroup },
                                                         colors = ButtonDefaults.buttonColors(
                                                             containerColor = Color.White.copy(alpha = 0.2f),
                                                             contentColor = Color.White
                                                         ),
-                                                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
+                                                        shape = RoundedCornerShape(DsShapes.Input)
                                                     ) {
-                                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(DsSizes.IconSmall))
+                                                        Spacer(modifier = Modifier.width(DsSpacing.Small))
                                                         Text("Add Story", fontWeight = FontWeight.Bold)
                                                     }
                                                 }
@@ -488,7 +483,7 @@ fun LibraryScreen(
                                                     Row(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
-                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .clip(RoundedCornerShape(DsShapes.Input))
                                                             .background(
                                                                 if (isSelected) Color.White.copy(alpha = 0.22f)
                                                                 else Color.White.copy(alpha = 0.08f)
@@ -498,13 +493,13 @@ fun LibraryScreen(
                                                                 Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
                                                                 onNavigateToFeed()
                                                             }
-                                                            .padding(horizontal = 12.dp, vertical = DesignTokens.Space8),
+                                                            .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Small),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
                                                         Box(
                                                             modifier = Modifier
                                                                 .size(28.dp)
-                                                                .clip(RoundedCornerShape(DesignTokens.CornerSmall))
+                                                                .clip(RoundedCornerShape(DsShapes.ButtonSmall))
                                                                 .background(
                                                                     if (isSelected) Color.White
                                                                     else Color.White.copy(alpha = 0.15f)
@@ -513,19 +508,18 @@ fun LibraryScreen(
                                                         ) {
                                                             Text(
                                                                 text = "%02d".format(storyIdx + 1),
-                                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                                    fontSize = DesignTokens.LabelFloor,
+                                                                style = DsType.Caption.copy(
                                                                     fontWeight = FontWeight.Bold,
                                                                     color = if (isSelected) Color.Black else Color.White
                                                                 )
                                                             )
                                                         }
 
-                                                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                                                        Spacer(modifier = Modifier.width(DsSpacing.Small))
 
                                                         Text(
                                                             text = story.title,
-                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                                            style = DsType.BodySmall.copy(fontWeight = FontWeight.Medium),
                                                             color = Color.White,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
@@ -534,23 +528,23 @@ fun LibraryScreen(
 
                                                         Row(
                                                             verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                            horizontalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
                                                         ) {
                                                             Icon(
                                                                 imageVector = if (story.lastReadIndex > 0) Icons.Default.Bookmark else Icons.Default.PlayArrow,
                                                                 contentDescription = if (story.lastReadIndex > 0) "In progress" else "Not started",
-                                                                tint = if (story.lastReadIndex > 0) Color(0xFF81C784) else Color.White,
+                                                                tint = if (story.lastReadIndex > 0) ds.success else Color.White,
                                                                 modifier = Modifier.size(18.dp)
                                                             )
                                                             IconButton(
                                                                 onClick = { storyPendingDelete = story },
-                                                                modifier = Modifier.sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
+                                                                modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                             ) {
                                                                 Icon(
                                                                     imageVector = Icons.Default.Close,
                                                                     contentDescription = "Delete Story",
                                                                     tint = Color.White.copy(alpha = 0.7f),
-                                                                    modifier = Modifier.size(16.dp)
+                                                                    modifier = Modifier.size(DsSizes.IconSmall)
                                                                 )
                                                             }
                                                         }
@@ -566,41 +560,40 @@ fun LibraryScreen(
                 }
 
                 // 4. AUTOMATIC WIKIPEDIA SPOTLIGHTS (Properly inside Column, below Collections Grid)
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(DsSpacing.Large))
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DesignTokens.Space16),
+                        .padding(horizontal = DsSpacing.Medium),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Public,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = ds.accent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "WIKIPEDIA SPOTLIGHTS",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = DesignTokens.LabelFloor,
+                                style = DsType.Caption.copy(
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.5.sp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                    letterSpacing = 1.5.sp
+                                ),
+                                color = ds.accent
                             )
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "Daily Bilingual Reads in ${wikiLang.uppercase()}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground,
+                            style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                            color = ds.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -609,10 +602,10 @@ fun LibraryScreen(
                     IconButton(
                         onClick = { viewModel.loadAutomaticWikipediaArticles(wikiLang) },
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            containerColor = ds.surfaceElevated,
+                            contentColor = ds.primary
                         ),
-                        modifier = Modifier.sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
+                        modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -622,7 +615,7 @@ fun LibraryScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                 if (isAutomaticWikiLoading) {
                     // Static loading placeholder (Polish PR C): fixed-height
@@ -631,17 +624,17 @@ fun LibraryScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = DesignTokens.Space16),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(horizontal = DsSpacing.Medium),
+                        horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                     ) {
                         repeat(2) {
                             Card(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(216.dp),
-                                shape = RoundedCornerShape(DesignTokens.CornerLarge),
+                                shape = RoundedCornerShape(DsShapes.CardSmall),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                    containerColor = ds.surfaceElevated
                                 )
                             ) {
                                 Column(modifier = Modifier.fillMaxSize()) {
@@ -649,23 +642,23 @@ fun LibraryScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(92.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                            .background(ds.surface)
                                     )
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Spacer(modifier = Modifier.height(DsSpacing.Small))
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.8f)
-                                            .height(16.dp)
-                                            .padding(start = 12.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
+                                            .height(DsSpacing.Medium)
+                                            .padding(start = DsSpacing.Medium)
+                                            .background(ds.surface, RoundedCornerShape(4.dp))
                                     )
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(DsSpacing.Small))
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.6f)
-                                            .height(12.dp)
-                                            .padding(start = 12.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
+                                            .height(DsSpacing.Small)
+                                            .padding(start = DsSpacing.Medium)
+                                            .background(ds.surface, RoundedCornerShape(4.dp))
                                     )
                                 }
                             }
@@ -675,7 +668,7 @@ fun LibraryScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = DesignTokens.Space16, vertical = 16.dp),
+                            .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Medium),
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
@@ -689,7 +682,7 @@ fun LibraryScreen(
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = DesignTokens.Space16)
+                            .padding(horizontal = DsSpacing.Medium)
                     ) {
                         val wikiColumns = when {
                             maxWidth < 320.dp -> 1
@@ -700,19 +693,19 @@ fun LibraryScreen(
                             automaticWikiArticles.chunked(wikiColumns)
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
                             wikiRows.forEach { rowArticles ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                 ) {
                                     rowArticles.forEach { article ->
                                         Card(
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(216.dp)
-                                                .shadow(2.dp, RoundedCornerShape(DesignTokens.CornerLarge))
-                                                .clip(RoundedCornerShape(DesignTokens.CornerLarge))
+                                                .shadow(2.dp, RoundedCornerShape(DsShapes.CardSmall))
+                                                .clip(RoundedCornerShape(DsShapes.CardSmall))
                                                 .clickable {
                                                     viewModel.selectAndTranslateWikipediaArticle(
                                                         lang = wikiLang,
@@ -722,7 +715,7 @@ fun LibraryScreen(
                                                     Toast.makeText(context, "Consulting Wikipedia: ${article.title}", Toast.LENGTH_SHORT).show()
                                                 },
                                             colors = CardDefaults.cardColors(
-                                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                                containerColor = ds.surfaceElevated
                                             )
                                         ) {
                                             Column(modifier = Modifier.fillMaxSize()) {
@@ -730,7 +723,7 @@ fun LibraryScreen(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .height(92.dp)
-                                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                        .background(ds.surface)
                                                 ) {
                                                     if (!article.imageUrl.isNullOrEmpty()) {
                                                         AsyncImage(
@@ -765,21 +758,21 @@ fun LibraryScreen(
                                                 Column(
                                                     modifier = Modifier
                                                         .fillMaxSize()
-                                                        .padding(DesignTokens.Space12),
+                                                        .padding(DsSpacing.Medium),
                                                     verticalArrangement = Arrangement.SpaceBetween
                                                 ) {
                                                     Text(
                                                         text = article.title,
-                                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        style = DsType.BodySmall.copy(fontWeight = FontWeight.Bold),
+                                                        color = ds.primary,
                                                         maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
 
                                                     Text(
                                                         text = if (article.snippet.isNotBlank()) article.snippet else "Press to open live bilingual translation read...",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        style = DsType.Caption,
+                                                        color = ds.secondary,
                                                         maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
@@ -802,55 +795,55 @@ fun LibraryScreen(
             if (showCategoriesDialog) {
                 Dialog(onDismissRequest = { showCategoriesDialog = false }) {
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(DsShapes.Sheet),
                         tonalElevation = 6.dp,
-                        color = MaterialTheme.colorScheme.surface,
+                        color = ds.surfaceElevated,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
+                            .padding(DsSpacing.Medium)
                             .widthIn(max = 400.dp)
                     ) {
-                        Column(modifier = Modifier.padding(24.dp)) {
+                        Column(modifier = Modifier.padding(DsSpacing.Large)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                             ) {
-                                Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("All Categories", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                                Icon(Icons.Default.Folder, contentDescription = null, tint = ds.accent)
+                                Text("All Categories", style = DsType.Title2.copy(fontWeight = FontWeight.Bold))
                             }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(DsSpacing.Medium))
                             LazyColumn(
                                 modifier = Modifier.heightIn(max = 300.dp),
-                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
+                                verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                             ) {
                                 itemsIndexed(groups) { idx, grp ->
                                     val count = allStories.count { it.groupId == grp.id }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                            .clip(RoundedCornerShape(DsShapes.CardSmall))
+                                            .background(ds.surfaceElevated)
                                             .clickable {
                                                 expandedGroupId = grp.id
                                                 showCategoriesDialog = false
                                             }
-                                            .padding(DesignTokens.Space16),
+                                            .padding(DsSpacing.Medium),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(grp.name, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                            Text(grp.name, fontWeight = FontWeight.Bold, color = ds.primary)
                                             Text(
                                                 text = pluralStringResource(R.plurals.story_count, count, count),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                style = DsType.Footnote,
+                                                color = ds.secondary
                                             )
                                         }
-                                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = ds.accent)
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(DsSpacing.Medium))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 TextButton(onClick = { showCategoriesDialog = false }) {
                                     Text("Close")
@@ -864,23 +857,23 @@ fun LibraryScreen(
             if (showStoriesDialog) {
                 Dialog(onDismissRequest = { showStoriesDialog = false }) {
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(DsShapes.Sheet),
                         tonalElevation = 6.dp,
-                        color = MaterialTheme.colorScheme.surface,
+                        color = ds.surfaceElevated,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
+                            .padding(DsSpacing.Medium)
                             .widthIn(max = 400.dp)
                     ) {
-                        Column(modifier = Modifier.padding(24.dp)) {
+                        Column(modifier = Modifier.padding(DsSpacing.Large)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                             ) {
-                                Icon(Icons.Default.Book, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("All Stories", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                                Icon(Icons.Default.Book, contentDescription = null, tint = ds.accent)
+                                Text("All Stories", style = DsType.Title2.copy(fontWeight = FontWeight.Bold))
                             }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(DsSpacing.Medium))
                             if (allStories.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     EmptyState(
@@ -893,35 +886,35 @@ fun LibraryScreen(
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.heightIn(max = 300.dp),
-                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
+                                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                 ) {
                                     items(allStories, key = { story -> story.id }, contentType = { "story" }) { story ->
                                         val grp = groups.find { it.id == story.groupId }
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                                .clip(RoundedCornerShape(DsShapes.CardSmall))
+                                                .background(ds.surfaceElevated)
                                                 .clickable {
                                                     viewModel.selectStory(story)
                                                     Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
                                                     onNavigateToFeed()
                                                     showStoriesDialog = false
                                                 }
-                                                .padding(DesignTokens.Space16),
+                                                .padding(DsSpacing.Medium),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(story.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                                Text(grp?.name ?: "No Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(story.title, fontWeight = FontWeight.Bold, color = ds.primary)
+                                                Text(grp?.name ?: "No Category", style = DsType.Footnote, color = ds.secondary)
                                             }
-                                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = ds.accent)
                                         }
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(DsSpacing.Medium))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 TextButton(onClick = { showStoriesDialog = false }) {
                                     Text("Close")
@@ -935,23 +928,23 @@ fun LibraryScreen(
             if (showBookmarksDialog) {
                 Dialog(onDismissRequest = { showBookmarksDialog = false }) {
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(DsShapes.Sheet),
                         tonalElevation = 6.dp,
-                        color = MaterialTheme.colorScheme.surface,
+                        color = ds.surfaceElevated,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
+                            .padding(DsSpacing.Medium)
                             .widthIn(max = 400.dp)
                     ) {
-                        Column(modifier = Modifier.padding(24.dp)) {
+                        Column(modifier = Modifier.padding(DsSpacing.Large)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                             ) {
-                                Icon(Icons.Default.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("Saved Bookmarks", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                                Icon(Icons.Default.Bookmark, contentDescription = null, tint = ds.accent)
+                                Text("Saved Bookmarks", style = DsType.Title2.copy(fontWeight = FontWeight.Bold))
                             }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(DsSpacing.Medium))
                             val bookmarkedStories = allStories.filter { it.lastReadIndex > 0 }
                             if (bookmarkedStories.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -965,39 +958,39 @@ fun LibraryScreen(
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.heightIn(max = 300.dp),
-                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
+                                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                 ) {
                                     items(bookmarkedStories, key = { story -> story.id }, contentType = { "story" }) { story ->
                                         val grp = groups.find { it.id == story.groupId }
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                                .clip(RoundedCornerShape(DsShapes.CardSmall))
+                                                .background(ds.surfaceElevated)
                                                 .clickable {
                                                     viewModel.selectStory(story)
                                                     Toast.makeText(context, "Resuming story: ${story.title}", Toast.LENGTH_SHORT).show()
                                                     onNavigateToFeed()
                                                     showBookmarksDialog = false
                                                 }
-                                                .padding(DesignTokens.Space16),
+                                                .padding(DsSpacing.Medium),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(story.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                Text(story.title, fontWeight = FontWeight.Bold, color = ds.primary)
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(grp?.name ?: "No Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text(" • ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("Card #${story.lastReadIndex + 1}", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
+                                                    Text(grp?.name ?: "No Category", style = DsType.Footnote, color = ds.secondary)
+                                                    Text(" • ", style = DsType.Footnote, color = ds.secondary)
+                                                    Text("Card #${story.lastReadIndex + 1}", style = DsType.Footnote.copy(fontWeight = FontWeight.Bold), color = ds.accent)
                                                 }
                                             }
-                                            Icon(Icons.Default.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Default.Bookmark, contentDescription = null, tint = ds.accent)
                                         }
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(DsSpacing.Medium))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 TextButton(onClick = { showBookmarksDialog = false }) {
                                     Text("Close")
@@ -1024,23 +1017,23 @@ fun LibraryScreen(
     if (showCreateGroupDialog) {
         Dialog(onDismissRequest = { showCreateGroupDialog = false }) {
             Surface(
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = RoundedCornerShape(DsShapes.Sheet),
                 tonalElevation = 6.dp,
-                color = MaterialTheme.colorScheme.surface,
+                color = ds.surfaceElevated,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(DsSpacing.Medium)
             ) {
                 var groupNameInput by remember { mutableStateOf("") }
 
                 Column(
-                    modifier = Modifier.padding(24.dp)
+                    modifier = Modifier.padding(DsSpacing.Large)
                 ) {
                     Text(
                         text = "Create Group Category",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                        style = DsType.Title2.copy(fontWeight = FontWeight.Bold)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                     OutlinedTextField(
                         value = groupNameInput,
@@ -1048,10 +1041,10 @@ fun LibraryScreen(
                         placeholder = { Text("E.g. German Readings, Italian Clips") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        shape = MaterialTheme.shapes.medium
+                        shape = RoundedCornerShape(DsShapes.Input)
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Large))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1061,7 +1054,7 @@ fun LibraryScreen(
                         TextButton(onClick = { showCreateGroupDialog = false }) {
                             Text("Cancel")
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Button(
                             onClick = {
                                 viewModel.addGroup(groupNameInput)
@@ -1088,7 +1081,7 @@ fun LibraryScreen(
                         viewModel.deleteGroup(group)
                         groupPendingDelete = null
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.textButtonColors(contentColor = ds.error)
                 ) { Text("Delete") }
             },
             dismissButton = {
@@ -1109,7 +1102,7 @@ fun LibraryScreen(
                         viewModel.deleteStory(story)
                         storyPendingDelete = null
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.textButtonColors(contentColor = ds.error)
                 ) { Text("Delete") }
             },
             dismissButton = {
@@ -1122,18 +1115,18 @@ fun LibraryScreen(
     showGTranslateShortcutDialog?.let { currentLabel ->
         Dialog(onDismissRequest = { showGTranslateShortcutDialog = null }) {
             Surface(
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = RoundedCornerShape(DsShapes.Sheet),
                 tonalElevation = 6.dp,
-                color = MaterialTheme.colorScheme.surface,
+                color = ds.surfaceElevated,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(DsSpacing.Medium)
                     .widthIn(max = 410.dp)
             ) {
                 var translateTextInput by remember { mutableStateOf("") }
                 
                 Column(
-                    modifier = Modifier.padding(24.dp)
+                    modifier = Modifier.padding(DsSpacing.Large)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically
@@ -1141,35 +1134,35 @@ fun LibraryScreen(
                         Icon(
                             imageVector = Icons.Default.Translate,
                             contentDescription = "Google Translate Toolkit",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
+                            tint = ds.accent,
+                            modifier = Modifier.size(DsSizes.IconMedium)
                         )
-                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Text(
                             text = "Google Translate Quick Tool",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = DsType.Headline.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                     
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Small))
                     
                     Text(
                         text = "Access Google Scholar translation instantly! Paste any difficult word, line, or idiom you are studying from your list below to translate in the target Google Translate utility:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = DsType.Footnote,
+                        color = ds.secondary
                     )
                     
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Medium))
                     
                     OutlinedTextField(
                         value = translateTextInput,
                         onValueChange = { translateTextInput = it },
                         placeholder = { Text("Type word / paste idiom here...") },
                         modifier = Modifier.fillMaxWidth().height(100.dp),
-                        shape = MaterialTheme.shapes.medium
+                        shape = RoundedCornerShape(DsShapes.Input)
                     )
                     
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Large))
                     
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1179,7 +1172,7 @@ fun LibraryScreen(
                         TextButton(onClick = { showGTranslateShortcutDialog = null }) {
                             Text("Dismiss")
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Button(
                             onClick = {
                                 if (translateTextInput.isNotBlank()) {
@@ -1215,12 +1208,12 @@ fun LibraryScreen(
     showCreateStoryDialog?.let { targetGroup ->
         Dialog(onDismissRequest = { showCreateStoryDialog = null }) {
             Surface(
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = RoundedCornerShape(DsShapes.Sheet),
                 tonalElevation = 6.dp,
-                color = MaterialTheme.colorScheme.surface,
+                color = ds.surfaceElevated,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(DsSpacing.Medium)
                     .widthIn(max = 450.dp)
             ) {
                 var storyTitleInput by remember { mutableStateOf("") }
@@ -1244,13 +1237,13 @@ fun LibraryScreen(
                 }
 
                 Column(
-                    modifier = Modifier.padding(24.dp)
+                    modifier = Modifier.padding(DsSpacing.Large)
                 ) {
                     Text(
                         text = "Add Story to '${targetGroup.name}'",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                        style = DsType.Title2.copy(fontWeight = FontWeight.Bold)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                     OutlinedTextField(
                         value = storyTitleInput,
@@ -1259,17 +1252,17 @@ fun LibraryScreen(
                         placeholder = { Text("E.g. Chapter 1, Short Story") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        shape = MaterialTheme.shapes.medium
+                        shape = RoundedCornerShape(DsShapes.Input)
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                     Text(
                         text = "Bilingual text input (formatted: Original | Translation per line):",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = DsType.Footnote,
+                        color = ds.secondary
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.XSmall))
 
                     OutlinedTextField(
                         value = rawBilingualContentInput,
@@ -1278,39 +1271,39 @@ fun LibraryScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(160.dp),
-                        shape = MaterialTheme.shapes.medium
+                        shape = RoundedCornerShape(DsShapes.Input)
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                     // Import Text File Trigger Row
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            .clip(RoundedCornerShape(DsShapes.Input))
+                            .background(ds.surfaceElevated)
                             .clickable {
                                 filePickerLauncher.launch("text/plain")
                             }
-                            .padding(12.dp),
+                            .padding(DsSpacing.Medium),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Attachment,
                             contentDescription = "Upload Text File",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            tint = ds.accent,
+                            modifier = Modifier.size(DsSizes.IconSmall)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Text(
                             text = "Import from a (.txt) Text File",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
+                            style = DsType.Footnote.copy(fontWeight = FontWeight.Bold),
+                            color = ds.accent
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(DsSpacing.Large))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1320,7 +1313,7 @@ fun LibraryScreen(
                         TextButton(onClick = { showCreateStoryDialog = null }) {
                             Text("Cancel")
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Button(
                             onClick = {
                                 viewModel.addStoryToGroup(
@@ -1352,42 +1345,43 @@ fun DashboardStatTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val ds = rememberDsPalette()
     Card(
         modifier = modifier.clickable { onClick() },
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+            containerColor = ds.surfaceElevated
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(DsShapes.CardSmall),
         border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+            DsShapes.BorderWidth,
+            ds.border
         )
     ) {
         Column(
             modifier = Modifier
-                .padding(12.dp)
+                .padding(DsSpacing.Medium)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                tint = ds.accent,
+                modifier = Modifier.size(DsSizes.IconSmall)
             )
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+            Spacer(modifier = Modifier.height(DsSpacing.Small))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
+                style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                color = ds.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                style = DsType.Caption,
+                color = ds.secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
