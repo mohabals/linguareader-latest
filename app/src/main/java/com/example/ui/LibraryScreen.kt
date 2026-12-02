@@ -16,14 +16,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -88,7 +87,7 @@ fun LibraryScreen(
                     modifier = Modifier.padding(DsSpacing.Large)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Class,
+                        painter = painterResource(R.drawable.lucide_graduation_cap),
                         contentDescription = "Empty Library",
                         tint = ds.secondary,
                         modifier = Modifier.size(64.dp)
@@ -111,7 +110,7 @@ fun LibraryScreen(
                     Button(
                         onClick = { showCreateGroupDialog = true }
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(painter = painterResource(R.drawable.lucide_plus), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Text("Create Story Group")
                     }
@@ -150,14 +149,14 @@ fun LibraryScreen(
                     DashboardStatTile(
                         label = "Categories",
                         value = "${groups.size}",
-                        icon = Icons.Default.FolderOpen,
+                        icon = vectorResource(R.drawable.lucide_folder_open),
                         onClick = { showCategoriesDialog = true },
                         modifier = Modifier.weight(1f)
                     )
                     DashboardStatTile(
                         label = "Stories",
                         value = "${allStories.size}",
-                        icon = Icons.Default.MenuBook,
+                        icon = vectorResource(R.drawable.lucide_book_open),
                         onClick = { showStoriesDialog = true },
                         modifier = Modifier.weight(1f)
                     )
@@ -165,7 +164,7 @@ fun LibraryScreen(
                     DashboardStatTile(
                         label = "Bookmarks",
                         value = "$bookmarkedCount",
-                        icon = Icons.Default.CheckCircle,
+                        icon = vectorResource(R.drawable.lucide_circle_check),
                         onClick = { showBookmarksDialog = true },
                         modifier = Modifier.weight(1f)
                     )
@@ -189,7 +188,7 @@ fun LibraryScreen(
                             contentColor = ds.onAccent
                         )
                     ) {
-                        Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(painter = painterResource(R.drawable.lucide_folder_plus), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Text("New Group", style = DsType.Footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -207,7 +206,7 @@ fun LibraryScreen(
                             contentColor = ds.primary
                         )
                     ) {
-                        Icon(Icons.Default.PostAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(painter = painterResource(R.drawable.lucide_file_plus), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Text("Add Story +", style = DsType.Footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -338,7 +337,7 @@ fun LibraryScreen(
                                                             modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                         ) {
                                                             Icon(
-                                                                imageVector = Icons.Default.PostAdd,
+                                                                painter = painterResource(R.drawable.lucide_file_plus),
                                                                 contentDescription = "Quick Add Story Inside",
                                                                 tint = ds.primary,
                                                                 modifier = Modifier.size(DsSizes.IconSmall)
@@ -352,7 +351,7 @@ fun LibraryScreen(
                                                             modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                         ) {
                                                             Icon(
-                                                                imageVector = Icons.Default.DeleteOutline,
+                                                                painter = painterResource(R.drawable.lucide_trash),
                                                                 contentDescription = "Delete Group",
                                                                 tint = ds.error,
                                                                 modifier = Modifier.size(DsSizes.IconSmall)
@@ -368,7 +367,7 @@ fun LibraryScreen(
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         Icon(
-                                                            imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                                            painter = painterResource(if (isExpanded) R.drawable.lucide_chevron_up else R.drawable.lucide_chevron_down),
                                                             contentDescription = if (isExpanded) "Collapse" else "Expand",
                                                             tint = ds.primary,
                                                             modifier = Modifier.size(DsSizes.IconSmall)
@@ -442,7 +441,7 @@ fun LibraryScreen(
                                                     horizontalAlignment = Alignment.CenterHorizontally
                                                 ) {
                                                     Icon(
-                                                        imageVector = Icons.Default.Book,
+                                                        painter = painterResource(R.drawable.lucide_book),
                                                         contentDescription = null,
                                                         tint = ds.secondary,
                                                         modifier = Modifier.size(32.dp)
@@ -462,7 +461,7 @@ fun LibraryScreen(
                                                         ),
                                                         shape = RoundedCornerShape(DsShapes.Input)
                                                     ) {
-                                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(DsSizes.IconSmall))
+                                                        Icon(painter = painterResource(R.drawable.lucide_plus), contentDescription = null, modifier = Modifier.size(DsSizes.IconSmall))
                                                         Spacer(modifier = Modifier.width(DsSpacing.Small))
                                                         Text("Add Story", fontWeight = FontWeight.Bold)
                                                     }
@@ -521,7 +520,7 @@ fun LibraryScreen(
                                                             horizontalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
                                                         ) {
                                                             Icon(
-                                                                imageVector = if (story.lastReadIndex > 0) Icons.Default.Bookmark else Icons.Default.PlayArrow,
+                                                                painter = painterResource(if (story.lastReadIndex > 0) R.drawable.lucide_bookmark else R.drawable.lucide_play),
                                                                 contentDescription = if (story.lastReadIndex > 0) "In progress" else "Not started",
                                                                 tint = if (story.lastReadIndex > 0) ds.success else ds.secondary,
                                                                 modifier = Modifier.size(18.dp)
@@ -531,7 +530,7 @@ fun LibraryScreen(
                                                                 modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                             ) {
                                                                 Icon(
-                                                                    imageVector = Icons.Default.Close,
+                                                                    painter = painterResource(R.drawable.lucide_x),
                                                                     contentDescription = "Delete Story",
                                                                     tint = ds.secondary,
                                                                     modifier = Modifier.size(DsSizes.IconSmall)
@@ -565,7 +564,7 @@ fun LibraryScreen(
                             horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Public,
+                                painter = painterResource(R.drawable.lucide_globe),
                                 contentDescription = null,
                                 tint = ds.accent,
                                 modifier = Modifier.size(18.dp)
@@ -598,7 +597,7 @@ fun LibraryScreen(
                         modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            painter = painterResource(R.drawable.lucide_refresh_cw),
                             contentDescription = "Sync spot news",
                             modifier = Modifier.size(18.dp)
                         )
@@ -662,7 +661,7 @@ fun LibraryScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
-                            icon = Icons.Default.Article,
+                            icon = vectorResource(R.drawable.lucide_newspaper),
                             message = "No spotlight articles found.",
                             actionLabel = "Refresh",
                             onAction = { viewModel.loadAutomaticWikipediaArticles(wikiLang) }
@@ -736,7 +735,7 @@ fun LibraryScreen(
                                                             contentAlignment = Alignment.Center
                                                         ) {
                                                             Icon(
-                                                                imageVector = Icons.Default.MenuBook,
+                                                                painter = painterResource(R.drawable.lucide_book_open),
                                                                 contentDescription = null,
                                                                 tint = Color.White.copy(alpha = 0.6f),
                                                                 modifier = Modifier.size(32.dp)
@@ -798,7 +797,7 @@ fun LibraryScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                             ) {
-                                Icon(Icons.Default.Folder, contentDescription = null, tint = ds.accent)
+                                Icon(painter = painterResource(R.drawable.lucide_folder), contentDescription = null, tint = ds.accent)
                                 Text("All Categories", style = DsType.Title2.copy(fontWeight = FontWeight.Bold))
                             }
                             Spacer(modifier = Modifier.height(DsSpacing.Medium))
@@ -829,7 +828,7 @@ fun LibraryScreen(
                                                 color = ds.secondary
                                             )
                                         }
-                                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = ds.accent)
+                                        Icon(painter = painterResource(R.drawable.lucide_chevron_right), contentDescription = null, tint = ds.accent)
                                     }
                                 }
                             }
@@ -860,14 +859,14 @@ fun LibraryScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                             ) {
-                                Icon(Icons.Default.Book, contentDescription = null, tint = ds.accent)
+                                Icon(painter = painterResource(R.drawable.lucide_book), contentDescription = null, tint = ds.accent)
                                 Text("All Stories", style = DsType.Title2.copy(fontWeight = FontWeight.Bold))
                             }
                             Spacer(modifier = Modifier.height(DsSpacing.Medium))
                             if (allStories.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     EmptyState(
-                                        icon = Icons.Default.Book,
+                                        icon = vectorResource(R.drawable.lucide_book),
                                         message = "No stories in your library yet.",
                                         actionLabel = "Browse Discover",
                                         onAction = onNavigateToDiscover
@@ -899,7 +898,7 @@ fun LibraryScreen(
                                                 Text(story.title, fontWeight = FontWeight.Bold, color = ds.primary)
                                                 Text(grp?.name ?: "No Category", style = DsType.Footnote, color = ds.secondary)
                                             }
-                                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = ds.accent)
+                                            Icon(painter = painterResource(R.drawable.lucide_play), contentDescription = null, tint = ds.accent)
                                         }
                                     }
                                 }
@@ -931,7 +930,7 @@ fun LibraryScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                             ) {
-                                Icon(Icons.Default.Bookmark, contentDescription = null, tint = ds.accent)
+                                Icon(painter = painterResource(R.drawable.lucide_bookmark), contentDescription = null, tint = ds.accent)
                                 Text("Saved Bookmarks", style = DsType.Title2.copy(fontWeight = FontWeight.Bold))
                             }
                             Spacer(modifier = Modifier.height(DsSpacing.Medium))
@@ -939,7 +938,7 @@ fun LibraryScreen(
                             if (bookmarkedStories.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     EmptyState(
-                                        icon = Icons.Default.Bookmark,
+                                        icon = vectorResource(R.drawable.lucide_bookmark),
                                         message = "No active bookmarks.",
                                         actionLabel = "Read a story",
                                         onAction = onNavigateToFeed
@@ -975,7 +974,7 @@ fun LibraryScreen(
                                                     Text("Card #${story.lastReadIndex + 1}", style = DsType.Footnote.copy(fontWeight = FontWeight.Bold), color = ds.accent)
                                                 }
                                             }
-                                            Icon(Icons.Default.Bookmark, contentDescription = null, tint = ds.accent)
+                                            Icon(painter = painterResource(R.drawable.lucide_bookmark), contentDescription = null, tint = ds.accent)
                                         }
                                     }
                                 }
@@ -1128,7 +1127,7 @@ fun LibraryScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Translate,
+                            painter = painterResource(R.drawable.lucide_languages),
                             contentDescription = "Google Translate Toolkit",
                             tint = ds.accent,
                             modifier = Modifier.size(DsSizes.IconMedium)
@@ -1286,7 +1285,7 @@ fun LibraryScreen(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Attachment,
+                            painter = painterResource(R.drawable.lucide_paperclip),
                             contentDescription = "Upload Text File",
                             tint = ds.accent,
                             modifier = Modifier.size(DsSizes.IconSmall)

@@ -19,6 +19,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
+import com.example.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -80,7 +83,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Cloud,
+                        painter = painterResource(R.drawable.lucide_cloud),
                         contentDescription = "Cloud",
                         tint = ds.accent,
                         modifier = Modifier.size(DsSizes.IconMedium)
@@ -125,7 +128,7 @@ fun SettingsScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.AccountCircle,
+                                    painter = painterResource(R.drawable.lucide_circle_user_round),
                                     contentDescription = "Profile",
                                     tint = ds.accent,
                                     modifier = Modifier.size(32.dp)
@@ -148,7 +151,7 @@ fun SettingsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
                                 ) {
                                     Icon(
-                                        imageVector = if (isVerified) Icons.Default.VerifiedUser else Icons.Default.Shield,
+                                        painter = painterResource(if (isVerified) R.drawable.lucide_shield_check else R.drawable.lucide_shield),
                                         contentDescription = "Verification Badge",
                                         tint = if (isVerified) ds.success else ds.accent,
                                         modifier = Modifier.size(16.dp)
@@ -181,7 +184,7 @@ fun SettingsScreen(
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = ds.accent),
                                 border = BorderStroke(DsShapes.BorderWidth, ds.border)
                             ) {
-                                Icon(imageVector = Icons.Default.Mail, contentDescription = "Mail Resend")
+                                Icon(painter = painterResource(R.drawable.lucide_mail), contentDescription = "Mail Resend")
                                 Spacer(modifier = Modifier.width(DsSpacing.Small))
                                 Text("Resend Verification Email")
                             }
@@ -212,7 +215,7 @@ fun SettingsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.VpnKey,
+                                            painter = painterResource(R.drawable.lucide_key_round),
                                             contentDescription = "Password Update",
                                             tint = ds.accent,
                                             modifier = Modifier.size(DsSizes.IconSmall)
@@ -223,7 +226,7 @@ fun SettingsScreen(
                                         )
                                     }
                                     Icon(
-                                        imageVector = if (showPasswordPanel) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        painter = painterResource(if (showPasswordPanel) R.drawable.lucide_chevron_up else R.drawable.lucide_chevron_down),
                                         contentDescription = "Expand"
                                     )
                                 }
@@ -360,7 +363,7 @@ fun SettingsScreen(
                                 Spacer(modifier = Modifier.width(DsSpacing.Small))
                                 Text("Syncing...", fontWeight = FontWeight.Bold)
                             } else {
-                                Icon(imageVector = Icons.Default.Sync, contentDescription = "Sync Now")
+                                Icon(painter = painterResource(R.drawable.lucide_refresh_cw), contentDescription = "Sync Now")
                                 Spacer(modifier = Modifier.width(DsSpacing.Small))
                                 Text("Sync Cloud Library & Progress", fontWeight = FontWeight.Bold)
                             }
@@ -381,7 +384,7 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(DsShapes.Input)
                         ) {
-                            Icon(imageVector = Icons.Default.ExitToApp, contentDescription = "Exit")
+                            Icon(painter = painterResource(R.drawable.lucide_log_out), contentDescription = "Exit")
                             Spacer(modifier = Modifier.width(DsSpacing.Small))
                             Text("Log Out Session", fontWeight = FontWeight.Bold)
                         }
@@ -396,7 +399,7 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(DsShapes.Input)
                         ) {
-                            Icon(imageVector = Icons.Default.DeleteForever, contentDescription = "Delete Account")
+                            Icon(painter = painterResource(R.drawable.lucide_trash), contentDescription = "Delete Account")
                             Spacer(modifier = Modifier.width(DsSpacing.Small))
                             Text("Delete Account permanently", fontWeight = FontWeight.Bold)
                         }
@@ -483,7 +486,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.FormatSize,
+                        painter = painterResource(R.drawable.lucide_type),
                         contentDescription = "Font Settings",
                         tint = ds.accent,
                         modifier = Modifier.size(DsSizes.IconMedium)
@@ -569,7 +572,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.VolumeUp,
+                        painter = painterResource(R.drawable.lucide_volume_2),
                         contentDescription = "Auditory Pronunciation Settings",
                         tint = ds.accent,
                         modifier = Modifier.size(DsSizes.IconMedium)
@@ -603,7 +606,7 @@ fun SettingsScreen(
                     }
                     IconButton(onClick = { viewModel.speechPitch.value = 1.0f }) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            painter = painterResource(R.drawable.lucide_refresh_cw),
                             contentDescription = "Reset Pitch",
                             tint = ds.secondary,
                             modifier = Modifier.size(DsSizes.IconSmall)
@@ -648,7 +651,7 @@ fun SettingsScreen(
                     }
                     IconButton(onClick = { viewModel.speechRate.value = 1.0f }) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            painter = painterResource(R.drawable.lucide_refresh_cw),
                             contentDescription = "Reset Rate",
                             tint = ds.secondary,
                             modifier = Modifier.size(DsSizes.IconSmall)
@@ -691,7 +694,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Translate,
+                        painter = painterResource(R.drawable.lucide_languages),
                         contentDescription = "Translation Settings",
                         tint = ds.accent,
                         modifier = Modifier.size(DsSizes.IconMedium)
@@ -738,7 +741,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Palette,
+                        painter = painterResource(R.drawable.lucide_palette),
                         contentDescription = "Visual Palette Settings",
                         tint = ds.accent,
                         modifier = Modifier.size(DsSizes.IconMedium)
@@ -757,9 +760,9 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     listOf(
-                        Triple(null, Icons.Default.SettingsSuggest, "System"),
-                        Triple(false, Icons.Default.LightMode, "Light"),
-                        Triple(true, Icons.Default.DarkMode, "Dark")
+                        Triple(null, vectorResource(R.drawable.lucide_settings_2), "System"),
+                        Triple(false, vectorResource(R.drawable.lucide_sun), "Light"),
+                        Triple(true, vectorResource(R.drawable.lucide_moon), "Dark")
                     ).forEach { (mode, icon, text) ->
                         val isSelected = isDarkMode == mode
                         Box(
@@ -815,7 +818,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Palette,
+                        painter = painterResource(R.drawable.lucide_palette),
                         contentDescription = "Visual Design Paradigm",
                         tint = ds.accent,
                         modifier = Modifier.size(DsSizes.IconMedium)
@@ -862,7 +865,7 @@ fun SettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
                             ) {
                                 Icon(
-                                    imageVector = if (themeCode == "glassy") Icons.Default.Layers else Icons.Default.Spa,
+                                    painter = painterResource(if (themeCode == "glassy") R.drawable.lucide_layers else R.drawable.lucide_leaf),
                                     contentDescription = themeLabel,
                                     tint = if (isSelected) ds.onAccent
                                     else ds.secondary
@@ -897,7 +900,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Launch,
+                        painter = painterResource(R.drawable.lucide_external_link),
                         contentDescription = "Onboarding Replay Icon",
                         tint = ds.accent,
                         modifier = Modifier.size(DsSizes.IconMedium)
@@ -928,7 +931,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(DsShapes.Input)
                 ) {
-                    Icon(Icons.Default.Celebration, contentDescription = "Rerun")
+                    Icon(painter = painterResource(R.drawable.lucide_party_popper), contentDescription = "Rerun")
                     Spacer(modifier = Modifier.width(DsSpacing.Small))
                     Text("Re-enact Premium Onboarding Setup", fontWeight = FontWeight.Bold)
                 }
@@ -978,7 +981,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(DsShapes.Input)
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Reset system")
+                    Icon(painter = painterResource(R.drawable.lucide_refresh_cw), contentDescription = "Reset system")
                     Spacer(modifier = Modifier.width(DsSpacing.Small))
                     Text("Revert to Classic Defaults", fontWeight = FontWeight.Bold)
                 }
@@ -995,7 +998,7 @@ fun SettingsScreen(
             onDismissRequest = { showResetConfirmation = false },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
-                    Icon(Icons.Default.DeleteForever, contentDescription = null, tint = ds.error)
+                    Icon(painter = painterResource(R.drawable.lucide_trash), contentDescription = null, tint = ds.error)
                     Text("Confirm Hard Reset?", style = DsType.Title3.copy(fontWeight = FontWeight.Bold))
                 }
             },

@@ -28,15 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.AutoStories
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChromeReaderMode
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -63,6 +54,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -76,7 +69,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import com.example.ui.theme.LocalAppThemeStyle
@@ -190,7 +182,7 @@ fun DiscoverScreen(
                 placeholder = { Text("Search Wikipedia") },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Search,
+                        painter = painterResource(R.drawable.lucide_search),
                         contentDescription = "Search Wikipedia",
                         tint = ds.secondary
                     )
@@ -205,7 +197,7 @@ fun DiscoverScreen(
                                     viewModel.searchWikipedia()
                                 }
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Clear")
+                                Icon(painter = painterResource(R.drawable.lucide_x), contentDescription = "Clear")
                             }
                         }
                         IconButton(
@@ -219,7 +211,7 @@ fun DiscoverScreen(
                             )
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ArrowForward,
+                                painter = painterResource(R.drawable.lucide_arrow_right),
                                 contentDescription = "Search",
                                 tint = ds.primary
                             )
@@ -280,7 +272,7 @@ fun DiscoverScreen(
                         leadingIcon = if (selected) {
                             {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    painter = painterResource(R.drawable.lucide_check),
                                     contentDescription = "Selected",
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -321,7 +313,7 @@ fun DiscoverScreen(
                         leadingIcon = if (selected) {
                             {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    painter = painterResource(R.drawable.lucide_check),
                                     contentDescription = "Selected",
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -480,7 +472,7 @@ fun DiscoverScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.AutoStories,
+                                    painter = painterResource(R.drawable.lucide_book_open),
                                     contentDescription = null,
                                     tint = ds.accent,
                                     modifier = Modifier.size(64.dp)
@@ -574,7 +566,7 @@ fun DiscoverScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Book,
+                                        painter = painterResource(R.drawable.lucide_book),
                                         contentDescription = null,
                                         tint = ds.accent,
                                         modifier = Modifier.size(22.dp)
@@ -643,7 +635,7 @@ fun DiscoverScreen(
                                                 .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
                                                 .crossfade(true)
                                                 .build(),
-                                            error = rememberVectorPainter(Icons.Default.AutoStories),
+                                            error = painterResource(R.drawable.lucide_book_open),
                                             contentDescription = article.title,
                                             modifier = Modifier
                                                 .size(54.dp)
@@ -663,7 +655,7 @@ fun DiscoverScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.AutoStories,
+                                                painter = painterResource(R.drawable.lucide_book_open),
                                                 contentDescription = null,
                                                 tint = ds.accent,
                                                 modifier = Modifier.size(DsSizes.IconMedium)
@@ -726,7 +718,7 @@ fun DiscoverScreen(
                                         modifier = Modifier.weight(1.5f).heightIn(min = DsSizes.MinTouchTarget)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.ChromeReaderMode,
+                                            painter = painterResource(R.drawable.lucide_book_open),
                                             contentDescription = null,
                                             modifier = Modifier.size(DsSizes.IconSmall)
                                         )
@@ -748,7 +740,7 @@ fun DiscoverScreen(
                                         modifier = Modifier.weight(1f).heightIn(min = DsSizes.MinTouchTarget)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.SaveAlt,
+                                            painter = painterResource(R.drawable.lucide_download),
                                             contentDescription = null,
                                             modifier = Modifier.size(DsSizes.IconSmall)
                                         )
