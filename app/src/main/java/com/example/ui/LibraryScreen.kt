@@ -238,30 +238,23 @@ fun LibraryScreen(
                                     val index = groups.indexOfFirst { it.id == group.id }.coerceAtLeast(0)
                                     val isExpanded = expandedGroupId == group.id
                                     val groupStories = allStories.filter { it.groupId == group.id }
-                                    val gradientColors = getCollectionGradient(group.id)
 
+                                    // Neutral category card (DS PR 3): solid ds.surface,
+                                    // 1dp ds.border, no gradient, no shadow.
                                     Card(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(172.dp)
-                                            .shadow(
-                                                elevation = if (isExpanded) 10.dp else 4.dp,
-                                                shape = RoundedCornerShape(DsShapes.CardSmall)
-                                            )
-                                            .clip(RoundedCornerShape(DsShapes.CardSmall))
                                             .clickable {
                                                 expandedGroupId = if (isExpanded) null else group.id
                                             },
-                                        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                                        colors = CardDefaults.cardColors(containerColor = ds.surface),
+                                        shape = RoundedCornerShape(DsShapes.CardSmall),
+                                        border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border)
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .background(
-                                                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                                                        colors = gradientColors
-                                                    )
-                                                )
                                                 .padding(DsSpacing.Medium)
                                         ) {
                                             Column(
@@ -280,7 +273,7 @@ fun LibraryScreen(
                                                             style = DsType.Caption.copy(
                                                                 fontWeight = FontWeight.Bold,
                                                                 letterSpacing = 1.sp,
-                                                                color = Color.White.copy(alpha = 0.65f)
+                                                                color = ds.accent
                                                             ),
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
@@ -291,7 +284,7 @@ fun LibraryScreen(
                                                             text = "%02d".format(index + 1),
                                                             style = DsType.Headline.copy(
                                                                 fontWeight = FontWeight.Black,
-                                                                color = Color.White.copy(alpha = 0.25f)
+                                                                color = ds.secondary
                                                             )
                                                         )
                                                     }
@@ -301,7 +294,7 @@ fun LibraryScreen(
                                                     Text(
                                                         text = group.name,
                                                         style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                                                        color = Color.White,
+                                                        color = ds.primary,
                                                         maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
@@ -309,7 +302,7 @@ fun LibraryScreen(
                                                     Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                                                     Surface(
-                                                        color = Color.White.copy(alpha = 0.18f),
+                                                        color = ds.surfaceElevated,
                                                         shape = RoundedCornerShape(DsShapes.ButtonSmall)
                                                     ) {
                                                         Text(
@@ -319,7 +312,7 @@ fun LibraryScreen(
                                                                 groupStories.size
                                                             ),
                                                             style = DsType.Caption.copy(fontWeight = FontWeight.Bold),
-                                                            color = Color.White,
+                                                            color = ds.accent,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
                                                             modifier = Modifier.padding(horizontal = DsSpacing.Small, vertical = DsSpacing.XSmall)
@@ -340,28 +333,28 @@ fun LibraryScreen(
                                                         IconButton(
                                                             onClick = { showCreateStoryDialog = group },
                                                             colors = IconButtonDefaults.iconButtonColors(
-                                                                containerColor = Color.White.copy(alpha = 0.14f)
+                                                                containerColor = ds.surfaceElevated
                                                             ),
                                                             modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Default.PostAdd,
                                                                 contentDescription = "Quick Add Story Inside",
-                                                                tint = Color.White,
+                                                                tint = ds.primary,
                                                                 modifier = Modifier.size(DsSizes.IconSmall)
                                                             )
                                                         }
                                                         IconButton(
                                                             onClick = { groupPendingDelete = group },
                                                             colors = IconButtonDefaults.iconButtonColors(
-                                                                containerColor = Color.White.copy(alpha = 0.08f)
+                                                                containerColor = ds.surfaceElevated
                                                             ),
                                                             modifier = Modifier.sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                         ) {
                                                             Icon(
                                                                 imageVector = Icons.Default.DeleteOutline,
                                                                 contentDescription = "Delete Group",
-                                                                tint = Color.White.copy(alpha = 0.85f),
+                                                                tint = ds.error,
                                                                 modifier = Modifier.size(DsSizes.IconSmall)
                                                             )
                                                         }
@@ -371,14 +364,14 @@ fun LibraryScreen(
                                                         modifier = Modifier
                                                             .sizeIn(minWidth = DsSizes.MinTouchTarget, minHeight = DsSizes.MinTouchTarget)
                                                             .clip(RoundedCornerShape(DsShapes.Input))
-                                                            .background(Color.White.copy(alpha = 0.25f)),
+                                                            .background(ds.surfaceElevated),
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         Icon(
                                                             imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                                             contentDescription = if (isExpanded) "Collapse" else "Expand",
-                                                            tint = Color.White,
-                                                            modifier = Modifier.size(18.dp)
+                                                            tint = ds.primary,
+                                                            modifier = Modifier.size(DsSizes.IconSmall)
                                                         )
                                                     }
                                                 }
@@ -398,21 +391,18 @@ fun LibraryScreen(
                             AnimatedVisibility(visible = expandedGroupInRow != null) {
                                 expandedGroupInRow?.let { expGroup ->
                                     val expStories = allStories.filter { it.groupId == expGroup.id }
-                                    val expGradient = getCollectionGradient(expGroup.id)
+                                    // Neutral expanded drawer (DS PR 3): same treatment
+                                    // as the category card — solid ds.surface, 1dp border.
                                     Card(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(DsShapes.CardSmall)),
-                                        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                                            .fillMaxWidth(),
+                                        colors = CardDefaults.cardColors(containerColor = ds.surface),
+                                        shape = RoundedCornerShape(DsShapes.CardSmall),
+                                        border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border)
                                     ) {
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .background(
-                                                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                                                        colors = expGradient
-                                                    )
-                                                )
                                                 .padding(DsSpacing.Medium),
                                             verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                         ) {
@@ -424,7 +414,7 @@ fun LibraryScreen(
                                                 Text(
                                                     text = expGroup.name,
                                                     style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                                                    color = Color.White,
+                                                    color = ds.primary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
@@ -437,12 +427,12 @@ fun LibraryScreen(
                                                     ),
                                                     style = DsType.Caption.copy(
                                                         fontWeight = FontWeight.Bold,
-                                                        color = Color.White.copy(alpha = 0.8f)
+                                                        color = ds.accent
                                                     )
                                                 )
                                             }
 
-                                            HorizontalDivider(color = Color.White.copy(alpha = 0.18f), thickness = 1.dp)
+                                            HorizontalDivider(color = ds.border, thickness = 1.dp)
 
                                             if (expStories.isEmpty()) {
                                                 Column(
@@ -454,21 +444,21 @@ fun LibraryScreen(
                                                     Icon(
                                                         imageVector = Icons.Default.Book,
                                                         contentDescription = null,
-                                                        tint = Color.White.copy(alpha = 0.85f),
+                                                        tint = ds.secondary,
                                                         modifier = Modifier.size(32.dp)
                                                     )
                                                     Spacer(modifier = Modifier.height(DsSpacing.Small))
                                                     Text(
                                                         text = "No stories inside this category",
                                                         style = DsType.Footnote.copy(fontWeight = FontWeight.Bold),
-                                                        color = Color.White.copy(alpha = 0.85f)
+                                                        color = ds.secondary
                                                     )
                                                     Spacer(modifier = Modifier.height(DsSpacing.Small))
                                                     Button(
                                                         onClick = { showCreateStoryDialog = expGroup },
                                                         colors = ButtonDefaults.buttonColors(
-                                                            containerColor = Color.White.copy(alpha = 0.2f),
-                                                            contentColor = Color.White
+                                                            containerColor = ds.accent,
+                                                            contentColor = ds.onAccent
                                                         ),
                                                         shape = RoundedCornerShape(DsShapes.Input)
                                                     ) {
@@ -485,8 +475,8 @@ fun LibraryScreen(
                                                             .fillMaxWidth()
                                                             .clip(RoundedCornerShape(DsShapes.Input))
                                                             .background(
-                                                                if (isSelected) Color.White.copy(alpha = 0.22f)
-                                                                else Color.White.copy(alpha = 0.08f)
+                                                                if (isSelected) ds.surfaceElevated
+                                                                else Color.Transparent
                                                             )
                                                             .clickable {
                                                                 viewModel.selectStory(story)
@@ -501,8 +491,8 @@ fun LibraryScreen(
                                                                 .size(28.dp)
                                                                 .clip(RoundedCornerShape(DsShapes.ButtonSmall))
                                                                 .background(
-                                                                    if (isSelected) Color.White
-                                                                    else Color.White.copy(alpha = 0.15f)
+                                                                    if (isSelected) ds.accent
+                                                                    else ds.surfaceElevated
                                                                 ),
                                                             contentAlignment = Alignment.Center
                                                         ) {
@@ -510,7 +500,7 @@ fun LibraryScreen(
                                                                 text = "%02d".format(storyIdx + 1),
                                                                 style = DsType.Caption.copy(
                                                                     fontWeight = FontWeight.Bold,
-                                                                    color = if (isSelected) Color.Black else Color.White
+                                                                    color = if (isSelected) ds.onAccent else ds.primary
                                                                 )
                                                             )
                                                         }
@@ -520,7 +510,7 @@ fun LibraryScreen(
                                                         Text(
                                                             text = story.title,
                                                             style = DsType.BodySmall.copy(fontWeight = FontWeight.Medium),
-                                                            color = Color.White,
+                                                            color = ds.primary,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
                                                             modifier = Modifier.weight(1f)
@@ -533,7 +523,7 @@ fun LibraryScreen(
                                                             Icon(
                                                                 imageVector = if (story.lastReadIndex > 0) Icons.Default.Bookmark else Icons.Default.PlayArrow,
                                                                 contentDescription = if (story.lastReadIndex > 0) "In progress" else "Not started",
-                                                                tint = if (story.lastReadIndex > 0) ds.success else Color.White,
+                                                                tint = if (story.lastReadIndex > 0) ds.success else ds.secondary,
                                                                 modifier = Modifier.size(18.dp)
                                                             )
                                                             IconButton(
@@ -543,7 +533,7 @@ fun LibraryScreen(
                                                                 Icon(
                                                                     imageVector = Icons.Default.Close,
                                                                     contentDescription = "Delete Story",
-                                                                    tint = Color.White.copy(alpha = 0.7f),
+                                                                    tint = ds.secondary,
                                                                     modifier = Modifier.size(DsSizes.IconSmall)
                                                                 )
                                                             }

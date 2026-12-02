@@ -36,8 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -52,9 +50,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 import com.example.model.Story
-import com.example.ui.theme.DesignTokens
+import com.example.ui.theme.DsShapes
+import com.example.ui.theme.DsSizes
+import com.example.ui.theme.DsSpacing
+import com.example.ui.theme.DsType
 import com.example.ui.theme.GlassyCard
 import com.example.ui.theme.LocalAppThemeStyle
+import com.example.ui.theme.rememberDsPalette
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -141,7 +143,7 @@ fun BilingualFeedComponent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = DsSpacing.Medium)
         ) {
             // Full-screen reading: the search bar and the story
             // carousel live on Discover now (back arrow / menu). This view
@@ -177,7 +179,7 @@ fun BilingualFeedComponent(
                             .weight(1f)
                             .testTag("sentences_bilingual_feed"),
                         contentPadding = PaddingValues(top = 0.dp, bottom = 140.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(DsSpacing.Small),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         itemsIndexed(
@@ -229,7 +231,7 @@ fun BilingualFeedComponent(
             exit = slideOutVertically(animationSpec = tween(180), targetOffsetY = { it / 4 }) + fadeOut(animationSpec = tween(180)),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                .padding(start = DsSpacing.Medium, end = DsSpacing.Medium, bottom = DsSpacing.Medium)
                 .zIndex(10f)
         ) {
             selectedWordInfo?.let { parseDetails ->
@@ -254,25 +256,26 @@ fun WordParserHudOverlay(
     onAnalyze: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val ds = rememberDsPalette()
     GlassyCard(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(DsShapes.Card),
         depth = 6.dp,
         isClearVariant = false,
         modifier = modifier
             .fillMaxWidth()
-            .shadow(16.dp, shape = RoundedCornerShape(24.dp))
+            .shadow(16.dp, shape = RoundedCornerShape(DsShapes.Card))
             // Opaque solid background: GlassyCard is translucent by design in
             // both themes (liquid-glass surface / 50% surfaceVariant), so feed
             // text bled through the sheet. This solid layer sits underneath
             // the glass surface and makes the popup fully opaque.
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
+            .background(ds.surface, RoundedCornerShape(DsShapes.Card))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 480.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(DesignTokens.Space12)
+                .padding(DsSpacing.Medium)
         ) {
             // Word title & quick TTS row
             Row(
@@ -284,25 +287,25 @@ fun WordParserHudOverlay(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = parseDetails.word,
-                            style = MaterialTheme.typography.headlineSmall.copy(
+                            style = DsType.Title1.copy(
                                 fontWeight = FontWeight.Bold,
                                 textDirection = TextDirection.Content
                             ),
-                            color = MaterialTheme.colorScheme.primary
+                            color = ds.accent
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(DsSpacing.Small))
                         Text(
                             text = parseDetails.phonetic,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            style = DsType.BodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            color = ds.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text(
                         text = parseDetails.partOfSpeech.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                        style = DsType.Caption.copy(fontSize = DsType.Caption.fontSize, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                        color = ds.accent
                     )
                 }
 
@@ -313,15 +316,15 @@ fun WordParserHudOverlay(
                         onClick = onSpeak,
                         interactionSource = speakPressSource,
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), CircleShape)
-                            .size(DesignTokens.MinTouchTarget)
+                            .background(ds.surfaceElevated, CircleShape)
+                            .size(DsSizes.MinTouchTarget)
                             .pressScale(speakPressSource)
                     ) {
                         Icon(
                             imageVector = Icons.Default.VolumeUp,
                             contentDescription = "Speak Tapped Word",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            tint = ds.accent,
+                            modifier = Modifier.size(DsSizes.IconSmall)
                         )
                     }
 
@@ -331,15 +334,15 @@ fun WordParserHudOverlay(
                             onClick = onAnalyze,
                             interactionSource = analyzePressSource,
                             modifier = Modifier
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
-                                .size(DesignTokens.MinTouchTarget)
+                                .background(ds.surfaceElevated, CircleShape)
+                                .size(DsSizes.MinTouchTarget)
                                 .pressScale(analyzePressSource)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = "AI Analyze with Gemini",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
+                                tint = ds.accent,
+                                modifier = Modifier.size(DsSizes.IconSmall)
                             )
                         }
                     }
@@ -349,23 +352,23 @@ fun WordParserHudOverlay(
                         onClick = onDismiss,
                         interactionSource = dismissPressSource,
                         modifier = Modifier
-                            .size(DesignTokens.MinTouchTarget)
+                            .size(DsSizes.MinTouchTarget)
                             .pressScale(dismissPressSource)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Dismiss Parser",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = ds.secondary
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+            Spacer(modifier = Modifier.height(DsSpacing.Small))
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+            HorizontalDivider(color = ds.border)
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+            Spacer(modifier = Modifier.height(DsSpacing.Small))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -374,30 +377,30 @@ fun WordParserHudOverlay(
                 Icon(
                     imageVector = Icons.Outlined.Translate,
                     contentDescription = "Translation Symbol",
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(18.dp)
+                    tint = ds.accent,
+                    modifier = Modifier.size(DsSizes.IconSmall)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(DsSpacing.Small))
                 Text(
                     text = parseDetails.translation,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = DsType.Headline.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                    color = ds.primary
                 )
             }
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+            Spacer(modifier = Modifier.height(DsSpacing.Small))
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .padding(12.dp)
+                    .clip(RoundedCornerShape(DsShapes.Input))
+                    .background(ds.surfaceElevated)
+                    .padding(DsSpacing.Medium)
             ) {
                 Text(
                     text = parseDetails.contextNotes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = DsType.Footnote,
+                    color = ds.secondary
                 )
             }
         }
