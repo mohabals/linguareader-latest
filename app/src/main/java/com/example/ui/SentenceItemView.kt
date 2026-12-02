@@ -159,13 +159,14 @@ fun SentenceItemView(
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             isExpanded = !isExpanded
         },
-        // DS PR 7: shared subtle elevation (2dp, black 7%) on the old
+        // DS PR 7: shared subtle elevation (4dp, black 14%) on the old
         // word-chip card. Layout, chips, splitting and behaviour unchanged;
         // the Card's own elevation stays at the default (0). Border stays 1dp.
         modifier = modifier
             .fillMaxWidth()
             .shadow(
                 elevation = DsElevation.Subtle,
+                clip = false,
                 shape = RoundedCornerShape(DsShapes.CardSmall),
                 ambientColor = DsElevation.SubtleShadow,
                 spotColor = DsElevation.SubtleShadow

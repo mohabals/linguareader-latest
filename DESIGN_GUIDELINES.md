@@ -106,13 +106,14 @@ Rules:
 - Borders: very light 1dp (`DsShapes.BorderWidth`), using the Border color.
 - No strong shadows. Depth comes from surface color + the 1dp border, plus
   ONE shared subtle elevation (DS PR 7, see below) — never a heavy shadow.
-  - Subtle elevation (`DsElevation`): a single 2dp ambient shadow in black
-    at 7% (`DsElevation.Subtle` / `DsElevation.SubtleShadow`). Applied ONLY
+  - Subtle elevation (`DsElevation`): a single 4dp ambient shadow in black
+    at 14% (`DsElevation.Subtle` / `DsElevation.SubtleShadow`), applied with
+    `clip = false` so the shadow is not cut off. Applied ONLY
     to the stat cards, the category card (+ its expanded drawer), the
     word-chip reading card, the Settings grouped cards, and the primary
     accent buttons. Borders stay 1dp on all of them. Apply with
     `Modifier.shadow(elevation = DsElevation.Subtle, shape = <the
-    component's existing shape>, ambientColor = DsElevation.SubtleShadow,
+    component's existing shape>, clip = false, ambientColor = DsElevation.SubtleShadow,
     spotColor = DsElevation.SubtleShadow)`; never set a Card/Button
     `elevation` as well, or the shadow doubles. Do NOT add a shadow to the
     bottom nav, the word popup sheet, dialogs, the Discover search field,
@@ -205,7 +206,7 @@ background). No billing / accounts work, no keystore in the repo.
   on the bottom nav only if text stays readable.
 - DS PR 6 — Lucide icons (vector drawables, ISC) on Home / Discover /
   Settings / bottom nav, same sizes, same nav layout.
-- DS PR 7 — subtle depth: one shared elevation (2dp, black 7%) on the stat
+- DS PR 7 — subtle depth: one shared elevation (4dp, black 14%) on the stat
   cards, category card, word-chip card, Settings cards and primary accent
   buttons only; 1dp borders kept; no layout changes. Screenshots
   `ds-depth-home.png` / `ds-depth-settings.png` on ci-artifacts.

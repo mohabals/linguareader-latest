@@ -184,6 +184,7 @@ fun LibraryScreen(
                             .heightIn(min = DsSizes.MinTouchTarget)
                             .shadow(
                                 elevation = DsElevation.Subtle,
+                                clip = false,
                                 shape = RoundedCornerShape(DsShapes.Button),
                                 ambientColor = DsElevation.SubtleShadow,
                                 spotColor = DsElevation.SubtleShadow
@@ -246,13 +247,14 @@ fun LibraryScreen(
 
                                     // Neutral category card (DS PR 3): solid ds.surface,
                                     // 1dp ds.border, no gradient. DS PR 7 adds the shared
-                                    // subtle elevation (2dp, black 7%) — borders unchanged.
+                                    // subtle elevation (4dp, black 14%) — borders unchanged.
                                     Card(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(172.dp)
                                             .shadow(
                                                 elevation = DsElevation.Subtle,
+                                                clip = false,
                                                 shape = RoundedCornerShape(DsShapes.CardSmall),
                                                 ambientColor = DsElevation.SubtleShadow,
                                                 spotColor = DsElevation.SubtleShadow
@@ -411,6 +413,7 @@ fun LibraryScreen(
                                             .fillMaxWidth()
                                             .shadow(
                                                 elevation = DsElevation.Subtle,
+                                                clip = false,
                                                 shape = RoundedCornerShape(DsShapes.CardSmall),
                                                 ambientColor = DsElevation.SubtleShadow,
                                                 spotColor = DsElevation.SubtleShadow
@@ -479,6 +482,7 @@ fun LibraryScreen(
                                                         // primary accent button.
                                                         modifier = Modifier.shadow(
                                                             elevation = DsElevation.Subtle,
+                                                            clip = false,
                                                             shape = RoundedCornerShape(DsShapes.Input),
                                                             ambientColor = DsElevation.SubtleShadow,
                                                             spotColor = DsElevation.SubtleShadow
@@ -725,6 +729,7 @@ fun LibraryScreen(
                                                 // (was a plain 2dp shadow with default colours).
                                                 .shadow(
                                                     elevation = DsElevation.Subtle,
+                                                    clip = false,
                                                     shape = RoundedCornerShape(DsShapes.CardSmall),
                                                     ambientColor = DsElevation.SubtleShadow,
                                                     spotColor = DsElevation.SubtleShadow
@@ -1379,12 +1384,13 @@ fun DashboardStatTile(
 ) {
     val ds = rememberDsPalette()
     Card(
-        // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's own
+        // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's own
         // elevation stays at the default (0) so the shadow comes only from
         // this Modifier — no double shadow. Border stays 1dp.
         modifier = modifier
             .shadow(
                 elevation = DsElevation.Subtle,
+                clip = false,
                 shape = RoundedCornerShape(DsShapes.CardSmall),
                 ambientColor = DsElevation.SubtleShadow,
                 spotColor = DsElevation.SubtleShadow

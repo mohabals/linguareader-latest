@@ -71,12 +71,13 @@ fun SettingsScreen(
     ) {
         // --- Cloud Authentication & Session Controls Profile card ---
         Card(
-            // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
                     elevation = DsElevation.Subtle,
+                    clip = false,
                     shape = RoundedCornerShape(DsShapes.CardSmall),
                     ambientColor = DsElevation.SubtleShadow,
                     spotColor = DsElevation.SubtleShadow
@@ -334,6 +335,7 @@ fun SettingsScreen(
                                                 .fillMaxWidth()
                                                 .shadow(
                                                     elevation = DsElevation.Subtle,
+                                                    clip = false,
                                                     shape = RoundedCornerShape(DsShapes.Input),
                                                     ambientColor = DsElevation.SubtleShadow,
                                                     spotColor = DsElevation.SubtleShadow
@@ -376,6 +378,7 @@ fun SettingsScreen(
                                 .fillMaxWidth()
                                 .shadow(
                                     elevation = DsElevation.Subtle,
+                                    clip = false,
                                     shape = RoundedCornerShape(DsShapes.Input),
                                     ambientColor = DsElevation.SubtleShadow,
                                     spotColor = DsElevation.SubtleShadow
@@ -502,12 +505,13 @@ fun SettingsScreen(
 
         // 1. Text Size Customization Slider (With Preview!)
         Card(
-            // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
                     elevation = DsElevation.Subtle,
+                    clip = false,
                     shape = RoundedCornerShape(DsShapes.CardSmall),
                     ambientColor = DsElevation.SubtleShadow,
                     spotColor = DsElevation.SubtleShadow
@@ -597,12 +601,13 @@ fun SettingsScreen(
         val speechRate by viewModel.speechRate.collectAsState()
 
         Card(
-            // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
                     elevation = DsElevation.Subtle,
+                    clip = false,
                     shape = RoundedCornerShape(DsShapes.CardSmall),
                     ambientColor = DsElevation.SubtleShadow,
                     spotColor = DsElevation.SubtleShadow
@@ -721,12 +726,13 @@ fun SettingsScreen(
 
         // 2. Translation Mode Switch
         Card(
-            // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
                     elevation = DsElevation.Subtle,
+                    clip = false,
                     shape = RoundedCornerShape(DsShapes.CardSmall),
                     ambientColor = DsElevation.SubtleShadow,
                     spotColor = DsElevation.SubtleShadow
@@ -784,12 +790,13 @@ fun SettingsScreen(
 
         // 4. Force App Theme overrides (System / Dark / Light)
         Card(
-            // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
                     elevation = DsElevation.Subtle,
+                    clip = false,
                     shape = RoundedCornerShape(DsShapes.CardSmall),
                     ambientColor = DsElevation.SubtleShadow,
                     spotColor = DsElevation.SubtleShadow
@@ -873,12 +880,13 @@ fun SettingsScreen(
         // 4.1 Visual Theme Type Selection (Natural Tones vs. Liquid Glassy Theme)
         val appThemeStyle by viewModel.appTheme.collectAsState()
         Card(
-            // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
                     elevation = DsElevation.Subtle,
+                    clip = false,
                     shape = RoundedCornerShape(DsShapes.CardSmall),
                     ambientColor = DsElevation.SubtleShadow,
                     spotColor = DsElevation.SubtleShadow
@@ -964,12 +972,13 @@ fun SettingsScreen(
 
         // 4.5. Onboarding Playback Control Panel
         Card(
-            // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
                     elevation = DsElevation.Subtle,
+                    clip = false,
                     shape = RoundedCornerShape(DsShapes.CardSmall),
                     ambientColor = DsElevation.SubtleShadow,
                     spotColor = DsElevation.SubtleShadow
@@ -1019,6 +1028,7 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .shadow(
                             elevation = DsElevation.Subtle,
+                            clip = false,
                             shape = RoundedCornerShape(DsShapes.Input),
                             ambientColor = DsElevation.SubtleShadow,
                             spotColor = DsElevation.SubtleShadow
@@ -1034,12 +1044,13 @@ fun SettingsScreen(
 
         // 5. Hard Reset Database Options (With safety latch!)
         Card(
-            // DS PR 7: shared subtle elevation (2dp, black 7%). The Card's
+            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
                     elevation = DsElevation.Subtle,
+                    clip = false,
                     shape = RoundedCornerShape(DsShapes.CardSmall),
                     ambientColor = DsElevation.SubtleShadow,
                     spotColor = DsElevation.SubtleShadow

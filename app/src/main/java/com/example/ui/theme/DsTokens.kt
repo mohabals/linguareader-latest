@@ -204,10 +204,10 @@ object DsShapes {
  * spotColor = DsElevation.SubtleShadow)` — never set a Card/Button
  * `elevation` as well, or the shadow doubles. */
 object DsElevation {
-    /** The single shared subtle elevation: 2dp ambient shadow. */
-    val Subtle: Dp = 2.dp
-    /** Shadow colour for the subtle elevation: black at 7% opacity. */
-    val SubtleShadow: Color = Color.Black.copy(alpha = 0.07f)
+    /** The single shared subtle elevation: 4dp ambient shadow. */
+    val Subtle: Dp = 4.dp
+    /** Shadow colour for the subtle elevation: black at 14% opacity. */
+    val SubtleShadow: Color = Color.Black.copy(alpha = 0.14f)
 }
 
 /** Sizes — touch targets, icons, content width. */
