@@ -228,6 +228,9 @@ object DsElevation {
  * The composable MUST draw a solid background above it (e.g. a Card with a
  * solid containerColor) — the shadow is drawn behind that background.
  * Pass the card's corner radius (e.g. DsShapes.CardSmall).
+ * Note: the shadow layer is set on the framework Paint, but the rect is
+ * drawn with Canvas.drawRoundRect (which takes a Compose Paint) — the
+ * Compose Canvas has no accessible nativeCanvas in this version.
  */
 fun Modifier.dsShadow(cornerRadius: Dp): Modifier = this.drawBehind {
     val blurPx = DsElevation.Blur.toPx()
@@ -236,15 +239,15 @@ fun Modifier.dsShadow(cornerRadius: Dp): Modifier = this.drawBehind {
     // Opaque fill so the shadow layer has an alpha mask to blur. The Card's
     // own solid background (drawn after drawBehind) covers this rect; only
     // the blurred shadow around the edges remains visible.
-    val frameworkPaint = Paint().asFrameworkPaint().apply {
-        color = android.graphics.Color.WHITE
-        setShadowLayer(blurPx, 0f, dyPx, DsElevation.SubtleShadow.toArgb())
+    val paint = Paint().apply {
+        color = Color.White
+        asFrameworkPaint().setShadowLayer(blurPx, 0f, dyPx, DsElevation.SubtleShadow.toArgb())
     }
     drawIntoCanvas { canvas ->
-        canvas.nativeCanvas.drawRoundRect(
+        canvas.drawRoundRect(
             0f, 0f, size.width, size.height,
             radiusPx, radiusPx,
-            frameworkPaint
+            paint
         )
     }
 }
