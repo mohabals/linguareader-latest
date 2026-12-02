@@ -31,6 +31,28 @@ nav_home() { tap 366 $NAVY 3; }
 nav_feed() { tap 543 $NAVY 3; }
 nav_saved() { tap 721 $NAVY 3; }
 nav_settings() { tap 895 $NAVY 3; }
+# Relaunch our app if the tour left it. BACK on the Discover root exits the
+# app to the launcher, and later nav taps then hit the launcher/Google app
+# instead of our screens. Call after any BACK and before the Home/Settings
+# shots so the ds-*.png files always show our real app.
+ensure_app() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if ! grep -q "com.aistudio.storyreader.fklpwq" /tmp/ui.xml; then
+    echo "App not in foreground, relaunching" >> shots/notes.log
+    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
+    tap_text "Wait" 2 || true
+    tap_text "Continue as Guest" 12 || tap 540 2160 12
+    for i in 1 2 3; do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
+      tap_text "Wait" 2 || true
+      tap_text "Continue as Guest" 5 || tap 540 2160 5
+      sleep 5
+    done
+  fi
+}
 # Robust guest login (DS PR 5 fix): the Pixel Launcher can show an ANR dialog
 # ("Pixel Launcher isn't responding") that swallows the first tap, leaving the
 # tour stuck on Login while the later shots run. Dismiss it via "Wait" if
@@ -56,21 +78,49 @@ nav_home; sleep 2; shot 02b-home-empty; cp shots/02b-home-empty.png shots/ds-sta
 # DS PR 5: ds-states.png is the Home empty-state sanity-check shot.
 tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15; shot 04-results
 adb shell input keyevent 111; sleep 1
-tap_text "Read Live" 18 || tap 353 1087 18; shot 06-reader-open
-# DS PR 5 fix: verify the word popup actually opened before screenshotting.
-# Tap a word, check the popup's Dismiss button is on screen, retry if needed.
-tap 335 493 3
+# Retry the Cairo search if the lossy `input text` garbled it (e.g. "Caior")
+# and Wikipedia found nothing — otherwise there is no Read Live button, the
+# reader steps run on Discover, and the BACK below exits the app to the
+# launcher. Clear via the search-field X, retype, and re-check.
 for i in 1 2; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if grep -qi "Dismiss" /tmp/ui.xml; then break; fi
-  tap 335 493 3
+  if grep -qi "No Wikipedia results found" /tmp/ui.xml; then
+    echo "Cairo search found nothing (try $i), retyping" >> shots/notes.log
+    tap 849 234 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15
+    shot 04-results
+    adb shell input keyevent 111; sleep 1
+  else
+    break
+  fi
 done
-shot 08-reader-tap-word; cp shots/08-reader-tap-word.png shots/ds-states-sheet.png
-# DS PR 5: ds-states-sheet.png is the word-popup sheet sanity-check shot.
-tap 969 397 3; shot 09-reader-expand
-tap 1013 210 3; shot 10-reader-settings
-adb shell input keyevent 4; sleep 2; shot 11-after-back-1
+# Only run the reader steps if Read Live actually exists. If the search still
+# found nothing, skip them (and the BACK) so the tour stays in our app.
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+if grep -qi "Read Live" /tmp/ui.xml; then
+  tap_text "Read Live" 18 || tap 353 1087 18
+  shot 06-reader-open
+  # DS PR 5 fix: verify the word popup actually opened before screenshotting.
+  # Tap a word, check the popup's Dismiss button is on screen, retry if needed.
+  tap 335 493 3
+  for i in 1 2; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Dismiss" /tmp/ui.xml; then break; fi
+    tap 335 493 3
+  done
+  shot 08-reader-tap-word; cp shots/08-reader-tap-word.png shots/ds-states-sheet.png
+  # DS PR 5: ds-states-sheet.png is the word-popup sheet sanity-check shot.
+  tap 969 397 3; shot 09-reader-expand
+  tap 1013 210 3; shot 10-reader-settings
+  adb shell input keyevent 4; sleep 2; shot 11-after-back-1
+else
+  echo "Read Live not found, skipping reader steps" >> shots/notes.log
+  shot 06-reader-open
+  shot 08-reader-tap-word; cp shots/08-reader-tap-word.png shots/ds-states-sheet.png
+fi
+ensure_app
 nav_feed
 # Fullscreen revision: wait for the background translation banner to finish
 # so it does not push the reading content down (or leave a gap) in the shot.
@@ -88,7 +138,7 @@ curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5
 curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5aa/reading-new.png -o shots/reading-new.png || echo "reading-new download failed" >> shots/notes.log
 swipe_up; shot 14-feed-scrolled; tap 97 240 2; shot 14b-after-feed-back
 nav_saved; shot 15-saved
-nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png; cp shots/16-home.png shots/ds-icons-home.png; cp shots/16-home.png shots/ds-depth-home.png
+ensure_app; nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png; cp shots/16-home.png shots/ds-icons-home.png; cp shots/16-home.png shots/ds-depth-home.png
 # DS PR 2: ds-home.png is the Home (Library) sanity-check shot.
 # DS PR 6: ds-icons-home.png is the Lucide-icons Home sanity-check shot.
 # DS PR 7: ds-depth-home.png is the subtle-depth Home sanity-check shot.
@@ -100,14 +150,14 @@ swipe_up; shot 17-home-scrolled
 # the app's back navigation), tap the Settings tab, and assert the Settings
 # title is on screen before screenshotting; retry up to 3 times.
 adb shell input keyevent 111; sleep 1
-nav_settings
+ensure_app; nav_settings
 for i in 1 2 3; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -qi "APPLICATION CONTROL PANEL" /tmp/ui.xml; then break; fi
   echo "Settings title not on screen (try $i), retrying tab tap" >> shots/notes.log
   adb shell input keyevent 111; sleep 1
-  nav_settings
+  ensure_app; nav_settings
 done
 shot 18-settings; cp shots/18-settings.png shots/ds-settings.png; cp shots/18-settings.png shots/ds-icons-settings.png; cp shots/18-settings.png shots/ds-depth-settings.png
 # DS PR 4: ds-settings.png is the Settings sanity-check shot.
