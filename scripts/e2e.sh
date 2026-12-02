@@ -60,8 +60,25 @@ nav_saved; shot 15-saved
 nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png
 # DS PR 2: ds-home.png is the Home (Library) sanity-check shot.
 swipe_up; shot 17-home-scrolled
-nav_settings; shot 18-settings
-swipe_up; shot 19-settings-scrolled
+# DS PR 4 fix: the search keyboard can stay open and cover the bottom nav,
+# so a plain nav_settings tap hits the keyboard and the tour stays on
+# Discover (18/19-settings.png showed Discover + emoji keyboard). Dismiss
+# the keyboard with ESCAPE (keyevent 111 — unlike BACK it does not trigger
+# the app's back navigation), tap the Settings tab, and assert the Settings
+# title is on screen before screenshotting; retry up to 3 times.
+adb shell input keyevent 111; sleep 1
+nav_settings
+for i in 1 2 3; do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "APPLICATION CONTROL PANEL" /tmp/ui.xml; then break; fi
+  echo "Settings title not on screen (try $i), retrying tab tap" >> shots/notes.log
+  adb shell input keyevent 111; sleep 1
+  nav_settings
+done
+shot 18-settings; cp shots/18-settings.png shots/ds-settings.png
+# DS PR 4: ds-settings.png is the Settings sanity-check shot.
+swipe_up; shot 19-settings-scrolled; cp shots/19-settings-scrolled.png shots/ds-settings-scrolled.png
 swipe_up; shot 20-settings-scrolled2
 swipe_up; shot 21-settings-bottom
 nav_discover; shot 22-discover

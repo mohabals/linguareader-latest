@@ -20,8 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +27,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.viewmodel.ReaderViewModel
-import com.example.ui.theme.DesignTokens
+import com.example.ui.theme.DsShapes
+import com.example.ui.theme.DsSizes
+import com.example.ui.theme.DsSpacing
+import com.example.ui.theme.DsType
+import com.example.ui.theme.rememberDsPalette
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -50,6 +52,7 @@ fun SettingsScreen(
 
     var showResetConfirmation by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val ds = rememberDsPalette()
 
     // Scroll state is rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position on tab switch.
@@ -59,45 +62,37 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(settingsScrollState)
-            .padding(horizontal = 24.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(DesignTokens.Space16)
+            .padding(horizontal = DsSpacing.Large, vertical = DsSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(DsSpacing.Medium)
     ) {
         // --- Cloud Authentication & Session Controls Profile card ---
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                containerColor = ds.surfaceElevated
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
-                    )
-                )
-            )
+            border = BorderStroke(DsShapes.BorderWidth, ds.border)
         ) {
-            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
+            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Cloud,
                         contentDescription = "Cloud",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = ds.accent,
+                        modifier = Modifier.size(DsSizes.IconMedium)
                     )
                     Text(
                         text = "Cloud Integration Status",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                        color = ds.primary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DesignTokens.Space12))
+                Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                 currentUser?.let { user ->
                     var showPasswordPanel by remember { mutableStateOf(false) }
@@ -113,58 +108,57 @@ fun SettingsScreen(
                     val isGuest = user.email.contains("guest") || user.uid == "guest_user_uid" || user.uid.startsWith("simulated_")
                     val isVerified = !isGuest && (user.isVerified || viewModel.authRepository.isEmailVerified())
 
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                                .padding(DesignTokens.Space16)
+                                .background(ds.surface, RoundedCornerShape(DsShapes.CardSmall))
+                                .padding(DsSpacing.Medium)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(DsSizes.MinTouchTarget)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    .background(ds.surfaceElevated),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AccountCircle,
                                     contentDescription = "Profile",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = ds.accent,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = user.name.ifEmpty { "Language Learner" },
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    style = DsType.Body.copy(fontWeight = FontWeight.Bold),
+                                    color = ds.primary
                                 )
                                 Text(
                                     text = user.email,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = DsType.Footnote,
+                                    color = ds.secondary
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(DsSpacing.XSmall))
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
                                 ) {
                                     Icon(
                                         imageVector = if (isVerified) Icons.Default.VerifiedUser else Icons.Default.Shield,
                                         contentDescription = "Verification Badge",
-                                        tint = if (isVerified) Color(0xFF00FFCC) else Color(0xFFFFB300),
+                                        tint = if (isVerified) ds.success else ds.accent,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = if (isGuest) "Guest Mode (not synced)" else if (isVerified) "Verified Account" else "Email Verification Pending",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = DesignTokens.LabelFloor,
+                                        style = DsType.Caption.copy(
                                             fontWeight = FontWeight.Bold
                                         ),
-                                        color = if (isVerified) Color(0xFF2E7D32) else Color(0xFFC67100)
+                                        color = if (isVerified) ds.success else ds.accent
                                     )
                                 }
                             }
@@ -183,47 +177,49 @@ fun SettingsScreen(
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(DsShapes.Input),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = ds.accent),
+                                border = BorderStroke(DsShapes.BorderWidth, ds.border)
                             ) {
                                 Icon(imageVector = Icons.Default.Mail, contentDescription = "Mail Resend")
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(DsSpacing.Small))
                                 Text("Resend Verification Email")
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(DsSpacing.XSmall))
 
                         // Togglable Change Password Panel
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), RoundedCornerShape(16.dp)),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f)
+                                .clip(RoundedCornerShape(DsShapes.CardSmall))
+                                .border(DsShapes.BorderWidth, ds.border, RoundedCornerShape(DsShapes.CardSmall)),
+                            color = ds.surface
                         ) {
-                            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
+                            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = DesignTokens.MinTouchTarget)
+                                        .heightIn(min = DsSizes.MinTouchTarget)
                                         .clickable { showPasswordPanel = !showPasswordPanel }
-                                        .padding(vertical = 4.dp),
+                                        .padding(vertical = DsSpacing.XSmall),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.VpnKey,
                                             contentDescription = "Password Update",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
+                                            tint = ds.accent,
+                                            modifier = Modifier.size(DsSizes.IconSmall)
                                         )
                                         Text(
                                             "Security & Password",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                            style = DsType.BodySmall.copy(fontWeight = FontWeight.Bold)
                                         )
                                     }
                                     Icon(
@@ -234,8 +230,8 @@ fun SettingsScreen(
 
                                 AnimatedVisibility(visible = showPasswordPanel) {
                                     Column(
-                                        modifier = Modifier.padding(top = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                                        modifier = Modifier.padding(top = DsSpacing.Small),
+                                        verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                                     ) {
                                         OutlinedTextField(
                                             value = currentPassInput,
@@ -244,7 +240,7 @@ fun SettingsScreen(
                                             singleLine = true,
                                             visualTransformation = PasswordVisualTransformation(),
                                             modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(DsShapes.Input)
                                         )
                                         OutlinedTextField(
                                             value = newPassInput,
@@ -253,15 +249,15 @@ fun SettingsScreen(
                                             singleLine = true,
                                             visualTransformation = PasswordVisualTransformation(),
                                             modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(DsShapes.Input)
                                         )
 
                                         // Simple Strength Meter
                                         if (newPassInput.isNotEmpty()) {
                                             val len = newPassInput.length
                                             val strengthLabel = if (len < 8) "Too short" else if (newPassInput.any { it.isDigit() } && newPassInput.any { it.isUpperCase() }) "Strong" else "Medium"
-                                            val strengthColor = if (len < 8) Color.Red else if (strengthLabel == "Strong") Color.Green else Color.Yellow
-                                            Text("Strength: $strengthLabel", style = MaterialTheme.typography.bodySmall, color = strengthColor)
+                                            val strengthColor = if (len < 8) ds.error else if (strengthLabel == "Strong") ds.success else ds.accent
+                                            Text("Strength: $strengthLabel", style = DsType.Footnote, color = strengthColor)
                                         }
 
                                         OutlinedTextField(
@@ -271,15 +267,15 @@ fun SettingsScreen(
                                             singleLine = true,
                                             visualTransformation = PasswordVisualTransformation(),
                                             modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(DsShapes.Input)
                                         )
 
                                         passwordFeedbackMsg?.let { feedback ->
                                             Text(
                                                 text = feedback,
-                                                color = if (isFeedbackError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                modifier = Modifier.padding(top = 4.dp)
+                                                color = if (isFeedbackError) ds.error else ds.accent,
+                                                style = DsType.Footnote,
+                                                modifier = Modifier.padding(top = DsSpacing.XSmall)
                                             )
                                         }
 
@@ -320,10 +316,14 @@ fun SettingsScreen(
                                             },
                                             enabled = !isPasswordLoading,
                                             modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = RoundedCornerShape(DsShapes.Input),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = ds.accent,
+                                                contentColor = ds.onAccent
+                                            )
                                         ) {
                                             if (isPasswordLoading) {
-                                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                                CircularProgressIndicator(modifier = Modifier.size(DsSizes.IconSmall), strokeWidth = 2.dp, color = ds.onAccent)
                                             } else {
                                                 Text("Commit New Password", fontWeight = FontWeight.Bold)
                                             }
@@ -333,7 +333,7 @@ fun SettingsScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(DsSpacing.XSmall))
 
                         // Immediate Cloud Sync Action Button
                         var isSyncingNow by remember { mutableStateOf(false) }
@@ -349,20 +349,24 @@ fun SettingsScreen(
                             },
                             enabled = !isSyncingNow,
                             modifier = Modifier.fillMaxWidth().testTag("sync_cloud_now_button"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(DsShapes.Input),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ds.accent,
+                                contentColor = ds.onAccent
+                            )
                         ) {
                             if (isSyncingNow) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                                Spacer(modifier = Modifier.width(8.dp))
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = ds.onAccent)
+                                Spacer(modifier = Modifier.width(DsSpacing.Small))
                                 Text("Syncing...", fontWeight = FontWeight.Bold)
                             } else {
                                 Icon(imageVector = Icons.Default.Sync, contentDescription = "Sync Now")
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(DsSpacing.Small))
                                 Text("Sync Cloud Library & Progress", fontWeight = FontWeight.Bold)
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(DsSpacing.XSmall))
 
                         // Standard Logout Action Button
                         OutlinedButton(
@@ -371,14 +375,14 @@ fun SettingsScreen(
                                 Toast.makeText(context, "Logged out successfully.", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
+                                contentColor = ds.error
                             ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
+                            border = BorderStroke(DsShapes.BorderWidth, ds.error),
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(DsShapes.Input)
                         ) {
                             Icon(imageVector = Icons.Default.ExitToApp, contentDescription = "Exit")
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(DsSpacing.Small))
                             Text("Log Out Session", fontWeight = FontWeight.Bold)
                         }
 
@@ -386,14 +390,14 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = { showDeleteDialog = true },
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
+                                contentColor = ds.error
                             ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                            border = BorderStroke(DsShapes.BorderWidth, ds.error),
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(DsShapes.Input)
                         ) {
                             Icon(imageVector = Icons.Default.DeleteForever, contentDescription = "Delete Account")
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(DsSpacing.Small))
                             Text("Delete Account permanently", fontWeight = FontWeight.Bold)
                         }
                     }
@@ -402,12 +406,12 @@ fun SettingsScreen(
                     if (showDeleteDialog) {
                         AlertDialog(
                             onDismissRequest = { showDeleteDialog = false; deleteConfirmText = "" },
-                            title = { Text("Permanently Delete Account?", fontWeight = FontWeight.Bold) },
+                            title = { Text("Permanently Delete Account?", style = DsType.Title3.copy(fontWeight = FontWeight.Bold)) },
                             text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Space8)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
                                     Text(
                                         text = "Warning: This action is irreversible. All your local and synchronised Firestore history, streak tallies, XP points, and settings profiles will be permanently destroyed.\n\nPlease type \"DELETE\" in the field below to confirm your decision:",
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = DsType.BodySmall
                                     )
                                     OutlinedTextField(
                                         value = deleteConfirmText,
@@ -415,7 +419,7 @@ fun SettingsScreen(
                                         placeholder = { Text("DELETE") },
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = RoundedCornerShape(DsShapes.Input)
                                     )
                                 }
                             },
@@ -436,23 +440,28 @@ fun SettingsScreen(
                                         }
                                     },
                                     enabled = deleteConfirmText.trim() == "DELETE",
-                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                                    colors = ButtonDefaults.textButtonColors(contentColor = ds.error)
                                 ) {
                                     Text("I Confirm Deletion", fontWeight = FontWeight.Bold)
                                 }
                             },
                             dismissButton = {
-                                TextButton(onClick = { showDeleteDialog = false; deleteConfirmText = "" }) {
+                                TextButton(
+                                    onClick = { showDeleteDialog = false; deleteConfirmText = "" },
+                                    colors = ButtonDefaults.textButtonColors(contentColor = ds.secondary)
+                                ) {
                                     Text("Dismiss")
                                 }
-                            }
+                            },
+                            shape = RoundedCornerShape(DsShapes.CardSmall),
+                            containerColor = ds.surfaceElevated
                         )
                     }
                 } ?: run {
                     Text(
                         text = "Sign in to compile, manage, and synchronize your progress automatically with Firebase.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = DsType.Footnote,
+                        color = ds.secondary
                     )
                 }
             }
@@ -461,47 +470,39 @@ fun SettingsScreen(
         // 1. Text Size Customization Slider (With Preview!)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                containerColor = ds.surfaceElevated
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.05f)
-                    )
-                )
-            )
+            border = BorderStroke(DsShapes.BorderWidth, ds.border)
         ) {
-            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
+            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
                         imageVector = Icons.Default.FormatSize,
                         contentDescription = "Font Settings",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = ds.accent,
+                        modifier = Modifier.size(DsSizes.IconMedium)
                     )
                     Text(
                         text = "Reader Text Size",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                        color = ds.primary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                 // Interactive Text Preview Box
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
-                        .padding(16.dp),
+                        .clip(RoundedCornerShape(DsShapes.CardSmall))
+                        .background(ds.surface)
+                        .padding(DsSpacing.Medium),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -509,41 +510,42 @@ fun SettingsScreen(
                             text = "Un día, la tortuga desafió a la liebre...",
                             fontSize = (18 * fontSizeScale).sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = ds.primary,
                             textAlign = TextAlign.Center
                         )
                         if (showTranslationAlways) {
-                            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                            Spacer(modifier = Modifier.height(DsSpacing.Small))
                             Text(
                                 text = "One day, the tortoise challenged the hare...",
                                 fontSize = (14 * fontSizeScale).sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                color = ds.secondary,
                                 textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("A", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("A", style = DsType.Footnote.copy(fontWeight = FontWeight.Bold), color = ds.secondary)
                     Slider(
                         value = fontSizeScale,
                         onValueChange = { viewModel.fontSizeScale.value = it },
                         valueRange = 0.8f..1.6f,
                         steps = 4,
-                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                        modifier = Modifier.weight(1f).padding(horizontal = DsSpacing.Small),
                         colors = SliderDefaults.colors(
-                            thumbColor = MaterialTheme.colorScheme.primary,
-                            activeTrackColor = MaterialTheme.colorScheme.primary
+                            thumbColor = ds.accent,
+                            activeTrackColor = ds.accent,
+                            inactiveTrackColor = ds.border
                         )
                     )
-                    Text("A", fontSize = 24.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+                    Text("A", style = DsType.Title2.copy(fontWeight = FontWeight.Black), color = ds.accent)
                 }
             }
         }
@@ -554,39 +556,31 @@ fun SettingsScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                containerColor = ds.surfaceElevated
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.05f)
-                    )
-                )
-            )
+            border = BorderStroke(DsShapes.BorderWidth, ds.border)
         ) {
-            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
+            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
                         imageVector = Icons.Default.VolumeUp,
                         contentDescription = "Auditory Pronunciation Settings",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = ds.accent,
+                        modifier = Modifier.size(DsSizes.IconMedium)
                     )
                     Text(
                         text = "Speech Synthesis Auditory Controls",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                        color = ds.primary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DesignTokens.Space12))
+                Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                 // Pitch Setting Row
                 Row(
@@ -597,21 +591,21 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Speech Pitch: ${"%.2f".format(speechPitch)}x",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = DsType.BodySmall.copy(fontWeight = FontWeight.Bold),
+                            color = ds.primary
                         )
                         Text(
                             text = "Adjust the tonal frequency of language voices",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = DsType.Caption,
+                            color = ds.secondary
                         )
                     }
                     IconButton(onClick = { viewModel.speechPitch.value = 1.0f }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Reset Pitch",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(16.dp)
+                            tint = ds.secondary,
+                            modifier = Modifier.size(DsSizes.IconSmall)
                         )
                     }
                 }
@@ -621,12 +615,17 @@ fun SettingsScreen(
                     valueRange = 0.5f..1.8f,
                     modifier = Modifier.fillMaxWidth(),
                     colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary
+                        thumbColor = ds.accent,
+                        activeTrackColor = ds.accent,
+                        inactiveTrackColor = ds.border
                     )
                 )
 
-                Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                HorizontalDivider(
+                    color = ds.border,
+                    thickness = DsShapes.BorderWidth,
+                    modifier = Modifier.padding(vertical = DsSpacing.Small)
+                )
 
                 // Rate Setting Row
                 Row(
@@ -637,21 +636,21 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Speech Speed/Rate: ${"%.2f".format(speechRate)}x",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = DsType.BodySmall.copy(fontWeight = FontWeight.Bold),
+                            color = ds.primary
                         )
                         Text(
                             text = "Modify speech rate - slower speed is perfect for beginners",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = DsType.Caption,
+                            color = ds.secondary
                         )
                     }
                     IconButton(onClick = { viewModel.speechRate.value = 1.0f }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Reset Rate",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(16.dp)
+                            tint = ds.secondary,
+                            modifier = Modifier.size(DsSizes.IconSmall)
                         )
                     }
                 }
@@ -661,8 +660,9 @@ fun SettingsScreen(
                     valueRange = 0.5f..1.8f,
                     modifier = Modifier.fillMaxWidth(),
                     colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary
+                        thumbColor = ds.accent,
+                        activeTrackColor = ds.accent,
+                        inactiveTrackColor = ds.border
                     )
                 )
             }
@@ -671,49 +671,41 @@ fun SettingsScreen(
         // 2. Translation Mode Switch
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                containerColor = ds.surfaceElevated
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.05f)
-                    )
-                )
-            )
+            border = BorderStroke(DsShapes.BorderWidth, ds.border)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(DesignTokens.Space16),
+                    .padding(DsSpacing.Medium),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8),
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Default.Translate,
                         contentDescription = "Translation Settings",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = ds.accent,
+                        modifier = Modifier.size(DsSizes.IconMedium)
                     )
                     Column {
                         Text(
                             text = "Always Show Translations",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                            color = ds.primary
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = if (showTranslationAlways) "Translations displayed inline immediately" else "Translations revealed only on interaction",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = DsType.Footnote,
+                            color = ds.secondary
                         )
                     }
                 }
@@ -721,8 +713,10 @@ fun SettingsScreen(
                     checked = showTranslationAlways,
                     onCheckedChange = { viewModel.showTranslationAlways.value = it },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                        checkedThumbColor = ds.onAccent,
+                        checkedTrackColor = ds.accent,
+                        uncheckedThumbColor = ds.onAccent,
+                        uncheckedTrackColor = ds.border
                     )
                 )
             }
@@ -731,43 +725,35 @@ fun SettingsScreen(
         // 4. Force App Theme overrides (System / Dark / Light)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                containerColor = ds.surfaceElevated
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.05f)
-                    )
-                )
-            )
+            border = BorderStroke(DsShapes.BorderWidth, ds.border)
         ) {
-            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
+            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Palette,
                         contentDescription = "Visual Palette Settings",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = ds.accent,
+                        modifier = Modifier.size(DsSizes.IconMedium)
                     )
                     Text(
                         text = "Application Theme Mode",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                        color = ds.primary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     listOf(
                         Triple(null, Icons.Default.SettingsSuggest, "System"),
@@ -778,32 +764,32 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(DesignTokens.CornerMedium))
+                                .clip(RoundedCornerShape(DsShapes.Input))
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                    if (isSelected) ds.accent
+                                    else ds.surface
                                 )
                                 .clickable { viewModel.isDarkMode.value = mode }
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
+                                .padding(vertical = DsSpacing.Medium, horizontal = DsSpacing.XSmall),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
                             ) {
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = text,
-                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (isSelected) ds.onAccent
+                                    else ds.secondary
                                 )
                                 Text(
                                     text = text,
-                                    style = MaterialTheme.typography.labelMedium.copy(
+                                    style = DsType.Caption.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurface
+                                    color = if (isSelected) ds.onAccent
+                                    else ds.primary
                                 )
                             }
                         }
@@ -816,50 +802,42 @@ fun SettingsScreen(
         val appThemeStyle by viewModel.appTheme.collectAsState()
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                containerColor = ds.surfaceElevated
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.05f)
-                    )
-                )
-            )
+            border = BorderStroke(DsShapes.BorderWidth, ds.border)
         ) {
-            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
+            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Palette,
                         contentDescription = "Visual Design Paradigm",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = ds.accent,
+                        modifier = Modifier.size(DsSizes.IconMedium)
                     )
                     Text(
                         text = "Visual Theme Style",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                        color = ds.primary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                Spacer(modifier = Modifier.height(DsSpacing.Small))
                 Text(
                     text = "Switch between Cupertino's WWDC25 Liquid Glass design paradigm with moving wallpaper refraction, or the classic Natural earthy tones.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = DsType.Footnote,
+                    color = ds.secondary
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     listOf(
                         Pair("natural", "Natural Tones"),
@@ -869,32 +847,32 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(DesignTokens.CornerMedium))
+                                .clip(RoundedCornerShape(DsShapes.Input))
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                    if (isSelected) ds.accent
+                                    else ds.surface
                                 )
                                 .clickable { viewModel.appTheme.value = themeCode }
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
+                                .padding(vertical = DsSpacing.Medium, horizontal = DsSpacing.XSmall),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
                             ) {
                                 Icon(
                                     imageVector = if (themeCode == "glassy") Icons.Default.Layers else Icons.Default.Spa,
                                     contentDescription = themeLabel,
-                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (isSelected) ds.onAccent
+                                    else ds.secondary
                                 )
                                 Text(
                                     text = themeLabel,
-                                    style = MaterialTheme.typography.labelMedium.copy(
+                                    style = DsType.Caption.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.onSurface
+                                    color = if (isSelected) ds.onAccent
+                                    else ds.primary
                                 )
                             }
                         }
@@ -906,59 +884,51 @@ fun SettingsScreen(
         // 4.5. Onboarding Playback Control Panel
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                containerColor = ds.surfaceElevated
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.05f)
-                    )
-                )
-            )
+            border = BorderStroke(DsShapes.BorderWidth, ds.border)
         ) {
-            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
+            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Launch,
                         contentDescription = "Onboarding Replay Icon",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = ds.accent,
+                        modifier = Modifier.size(DsSizes.IconMedium)
                     )
                     Text(
                         text = "Customize Experience",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                        color = ds.primary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                 Text(
                     text = "If you want to modify your avatar name, your mother tongue language translation index, or change target languages, you can re-run the onboarding configuration setup.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = DsType.Footnote,
+                    color = ds.secondary
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                 Button(
                     onClick = {
                         viewModel.resetOnboarding()
                         Toast.makeText(context, "Redirecting to premium setup wizard...", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    colors = ButtonDefaults.buttonColors(containerColor = ds.accent, contentColor = ds.onAccent),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(DesignTokens.CornerMedium)
+                    shape = RoundedCornerShape(DsShapes.Input)
                 ) {
                     Icon(Icons.Default.Celebration, contentDescription = "Rerun")
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(DsSpacing.Small))
                     Text("Re-enact Premium Onboarding Setup", fontWeight = FontWeight.Bold)
                 }
             }
@@ -967,56 +937,48 @@ fun SettingsScreen(
         // 5. Hard Reset Database Options (With safety latch!)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.15f)
+                containerColor = ds.surfaceElevated
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.3f),
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
-                    )
-                )
-            )
+            border = BorderStroke(DsShapes.BorderWidth, ds.border)
         ) {
-            Column(modifier = Modifier.padding(DesignTokens.Space16)) {
+            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8)
+                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = "Reset Safety Warning",
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(24.dp)
+                        tint = ds.error,
+                        modifier = Modifier.size(DsSizes.IconMedium)
                     )
                     Text(
                         text = "Factory System Reset",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.error
+                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
+                        color = ds.error
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                Spacer(modifier = Modifier.height(DsSpacing.Small))
 
                 Text(
                     text = "This will erase all custom added category groups, bilingual story feeds, current bookmarks, and saved cards, restoring the default classic bilingual fables.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+                    style = DsType.Footnote,
+                    color = ds.error
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                 Button(
                     onClick = { showResetConfirmation = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.buttonColors(containerColor = ds.error, contentColor = ds.onError),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(DesignTokens.CornerMedium)
+                    shape = RoundedCornerShape(DsShapes.Input)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = "Reset system")
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(DsSpacing.Small))
                     Text("Revert to Classic Defaults", fontWeight = FontWeight.Bold)
                 }
             }
@@ -1028,12 +990,12 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showResetConfirmation = false },
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Text("Confirm Hard Reset?")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
+                    Icon(Icons.Default.DeleteForever, contentDescription = null, tint = ds.error)
+                    Text("Confirm Hard Reset?", style = DsType.Title3.copy(fontWeight = FontWeight.Bold))
                 }
             },
-            text = { Text("Are you absolutely sure you want to reset everything? This action cannot be undone.") },
+            text = { Text("Are you absolutely sure you want to reset everything? This action cannot be undone.", style = DsType.BodySmall) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -1041,17 +1003,21 @@ fun SettingsScreen(
                         showResetConfirmation = false
                         Toast.makeText(context, "System loaded classic defaults successfully!", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = ds.error, contentColor = ds.onError)
                 ) {
                     Text("Yes, Reset Everything")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showResetConfirmation = false }) {
+                TextButton(
+                    onClick = { showResetConfirmation = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = ds.secondary)
+                ) {
                     Text("Cancel")
                 }
             },
-            shape = RoundedCornerShape(DesignTokens.CornerLarge)
+            shape = RoundedCornerShape(DsShapes.CardSmall),
+            containerColor = ds.surfaceElevated
         )
     }
 }
