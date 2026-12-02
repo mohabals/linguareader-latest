@@ -50,7 +50,8 @@ for i in $(seq 1 20); do
   if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
   sleep 15
 done
-shot 13-feed; cp shots/13-feed.png shots/reading-fullscreen.png
+shot 13-feed; cp shots/13-feed.png shots/reading-fullscreen.png; cp shots/13-feed.png shots/ds-reading.png
+# DS PR 3: ds-reading.png is the Reading (Feed) sanity-check shot; ds-home.png is retaken below for the category-card fix.
 # Preserve the earlier mockups (ci-artifacts bf20f5aa) so this run's force-push does not wipe them.
 curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5aa/reading-old.png -o shots/reading-old.png || echo "reading-old download failed" >> shots/notes.log
 curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5aa/reading-new.png -o shots/reading-new.png || echo "reading-new download failed" >> shots/notes.log
