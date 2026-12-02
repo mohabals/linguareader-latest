@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -149,14 +148,14 @@ fun LibraryScreen(
                     DashboardStatTile(
                         label = "Categories",
                         value = "${groups.size}",
-                        icon = vectorResource(R.drawable.lucide_folder_open),
+                        icon = painterResource(R.drawable.lucide_folder_open),
                         onClick = { showCategoriesDialog = true },
                         modifier = Modifier.weight(1f)
                     )
                     DashboardStatTile(
                         label = "Stories",
                         value = "${allStories.size}",
-                        icon = vectorResource(R.drawable.lucide_book_open),
+                        icon = painterResource(R.drawable.lucide_book_open),
                         onClick = { showStoriesDialog = true },
                         modifier = Modifier.weight(1f)
                     )
@@ -164,7 +163,7 @@ fun LibraryScreen(
                     DashboardStatTile(
                         label = "Bookmarks",
                         value = "$bookmarkedCount",
-                        icon = vectorResource(R.drawable.lucide_circle_check),
+                        icon = painterResource(R.drawable.lucide_circle_check),
                         onClick = { showBookmarksDialog = true },
                         modifier = Modifier.weight(1f)
                     )
@@ -661,7 +660,7 @@ fun LibraryScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
-                            icon = vectorResource(R.drawable.lucide_newspaper),
+                            icon = painterResource(R.drawable.lucide_newspaper),
                             message = "No spotlight articles found.",
                             actionLabel = "Refresh",
                             onAction = { viewModel.loadAutomaticWikipediaArticles(wikiLang) }
@@ -866,7 +865,7 @@ fun LibraryScreen(
                             if (allStories.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     EmptyState(
-                                        icon = vectorResource(R.drawable.lucide_book),
+                                        icon = painterResource(R.drawable.lucide_book),
                                         message = "No stories in your library yet.",
                                         actionLabel = "Browse Discover",
                                         onAction = onNavigateToDiscover
@@ -938,7 +937,7 @@ fun LibraryScreen(
                             if (bookmarkedStories.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     EmptyState(
-                                        icon = vectorResource(R.drawable.lucide_bookmark),
+                                        icon = painterResource(R.drawable.lucide_bookmark),
                                         message = "No active bookmarks.",
                                         actionLabel = "Read a story",
                                         onAction = onNavigateToFeed
@@ -1336,7 +1335,9 @@ fun LibraryScreen(
 fun DashboardStatTile(
     label: String,
     value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    // DS PR 6 fix: Painter (from painterResource), not ImageVector —
+    // vectorResource does not resolve in this project's Compose version.
+    icon: androidx.compose.ui.graphics.painter.Painter,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1359,7 +1360,7 @@ fun DashboardStatTile(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
-                imageVector = icon,
+                painter = icon,
                 contentDescription = null,
                 tint = ds.accent,
                 modifier = Modifier.size(DsSizes.IconSmall)

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.SentenceCard
 import com.example.model.Story
 import com.example.ui.theme.DsShapes
@@ -160,7 +162,9 @@ fun BilingualFeedComponent(
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
-                            icon = Icons.Default.MenuBook,
+                            // DS PR 6 fix: Painter (EmptyState takes a Painter
+                            // now — vectorResource does not resolve here).
+                            icon = painterResource(R.drawable.lucide_book_open),
                             message = "No sentences loaded.",
                             actionLabel = "Browse Discover",
                             onAction = onNavigateToDiscover

@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.vectorResource
 import com.example.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -760,9 +759,12 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     listOf(
-                        Triple(null, vectorResource(R.drawable.lucide_settings_2), "System"),
-                        Triple(false, vectorResource(R.drawable.lucide_sun), "Light"),
-                        Triple(true, vectorResource(R.drawable.lucide_moon), "Dark")
+                        // DS PR 6 fix: painterResource, not vectorResource —
+                        // vectorResource does not resolve in this project's
+                        // Compose version, so the icon is a Painter.
+                        Triple(null, painterResource(R.drawable.lucide_settings_2), "System"),
+                        Triple(false, painterResource(R.drawable.lucide_sun), "Light"),
+                        Triple(true, painterResource(R.drawable.lucide_moon), "Dark")
                     ).forEach { (mode, icon, text) ->
                         val isSelected = isDarkMode == mode
                         Box(
@@ -782,7 +784,7 @@ fun SettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
                             ) {
                                 Icon(
-                                    imageVector = icon,
+                                    painter = icon,
                                     contentDescription = text,
                                     tint = if (isSelected) ds.onAccent
                                     else ds.secondary

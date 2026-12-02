@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -112,7 +113,9 @@ fun SavedScreen(
                 // one-off empty state; the longer explanatory body and the
                 // button's leading icon are dropped for consistency.
                 EmptyState(
-                    icon = Icons.Default.StarBorder,
+                    // DS PR 6 fix: Painter (EmptyState takes a Painter now —
+                    // vectorResource does not resolve here).
+                    icon = painterResource(R.drawable.lucide_bookmark),
                     message = "Saved reviews is empty",
                     actionLabel = "Start reading",
                     onAction = onNavigateToFeed
