@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.DsShapes
@@ -30,10 +30,14 @@ import com.example.ui.theme.rememberDsPalette
  * Shared empty state (DS PR 5): icon + one short message + one action
  * button. Static, no animation. Tokens only — icon and message in
  * [DsPalette.secondary], action button in accent/on-accent.
+ * DS PR 6 fix: `icon` is a [Painter] (loaded with `painterResource` from a
+ * Lucide drawable), not an ImageVector — `vectorResource` does not
+ * resolve in this project's Compose version, so the icon is passed as a
+ * Painter instead.
  */
 @Composable
 fun EmptyState(
-    icon: ImageVector,
+    icon: Painter,
     message: String,
     actionLabel: String,
     onAction: () -> Unit,
@@ -45,7 +49,7 @@ fun EmptyState(
         modifier = modifier.padding(DsSpacing.Large)
     ) {
         Icon(
-            imageVector = icon,
+            painter = icon,
             contentDescription = null,
             tint = ds.secondary,
             modifier = Modifier.size(64.dp)

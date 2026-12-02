@@ -16,14 +16,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
@@ -249,7 +247,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 onClick = { currentScreen = ReaderScreenType.DISCOVER },
                                 icon = {
                                     Icon(
-                                        imageVector = if (currentScreen == ReaderScreenType.DISCOVER) Icons.Filled.Explore else Icons.Outlined.Explore,
+                                        painter = painterResource(R.drawable.lucide_compass),
                                         contentDescription = "Discover Content",
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -262,7 +260,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 onClick = { currentScreen = ReaderScreenType.LIBRARY },
                                 icon = {
                                     Icon(
-                                        imageVector = if (currentScreen == ReaderScreenType.LIBRARY) Icons.Filled.Home else Icons.Outlined.Home,
+                                        painter = painterResource(R.drawable.lucide_house),
                                         contentDescription = "Home",
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -275,7 +273,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 onClick = { currentScreen = ReaderScreenType.FEED },
                                 icon = {
                                     Icon(
-                                        imageVector = if (currentScreen == ReaderScreenType.FEED) Icons.Filled.MenuBook else Icons.Outlined.MenuBook,
+                                        painter = painterResource(R.drawable.lucide_book_open),
                                         contentDescription = "Reading Feed",
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -288,7 +286,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 onClick = { currentScreen = ReaderScreenType.SAVED },
                                 icon = {
                                     Icon(
-                                        imageVector = if (currentScreen == ReaderScreenType.SAVED) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                        painter = painterResource(R.drawable.lucide_bookmark),
                                         contentDescription = "Saved Reviews",
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -301,7 +299,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 onClick = { currentScreen = ReaderScreenType.SETTINGS },
                                 icon = {
                                     Icon(
-                                        imageVector = if (currentScreen == ReaderScreenType.SETTINGS) Icons.Filled.Settings else Icons.Outlined.Settings,
+                                        painter = painterResource(R.drawable.lucide_settings),
                                         contentDescription = "Settings",
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -387,7 +385,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 .size(48.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ArrowBack,
+                                painter = painterResource(R.drawable.lucide_arrow_left),
                                 contentDescription = "Go Home",
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
@@ -435,7 +433,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.MoreVert,
+                                    painter = painterResource(R.drawable.lucide_ellipsis_vertical),
                                     contentDescription = "Reading options",
                                     tint = MaterialTheme.colorScheme.onBackground
                                 )
@@ -452,7 +450,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.ViewStream,
+                                            painter = painterResource(R.drawable.lucide_rows_3),
                                             contentDescription = null,
                                             tint = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -466,7 +464,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.ViewAgenda,
+                                            painter = painterResource(R.drawable.lucide_layout_list),
                                             contentDescription = null,
                                             tint = if (readViewMode == "classic") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -480,7 +478,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.Search,
+                                            painter = painterResource(R.drawable.lucide_search),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

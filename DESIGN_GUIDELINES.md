@@ -134,13 +134,27 @@ Lottie or Rive unless clearly needed AND license-checked (see §8). Durations
 
 ## 7. Iconography — Lucide
 
-- ONE icon library: **Lucide** (license ISC).
-- Adoption is a separate small PR ("icons") AFTER the tokens PR. It must
-  check the license, use a Compose Lucide icon package or vector exports,
-  verify that it builds, and keep icon sizes as tokens (20/24dp). If it
-  cannot be adopted cleanly, report why instead of forcing it.
-- Until that PR lands, keep the existing Material icons; do not mix a second
-  icon set in.
+- ONE icon library: **Lucide** (license ISC). Adopted in DS PR 6.
+- Only the icons the app actually uses are bundled, as Android Vector
+  Drawables in `app/src/main/res/drawable/lucide_*.xml` (converted from the
+  Lucide 24×24 stroke SVGs; stroke-width 2, round caps/joins). Do not add
+  icons that are not used.
+- The Compose `lucide-compose` package (`io.github.thelacspace:lucide-compose`)
+  was NOT used: it requires Kotlin 2.3.21 and JetBrains Compose 1.10.3,
+  while this project uses Kotlin 2.2.10 and AndroidX Compose BOM 2024.09.00
+  (Compose 1.7.x). Adopting it would drag in a major Compose upgrade.
+- The full Lucide license text (ISC, plus the Feather MIT notice for the
+  icons Lucide derives from Feather) lives at `docs/LUCIDE_LICENSE.txt`.
+  A `.txt` license file must NOT go in `res/drawable/` — aapt rejects
+  non-drawable files there.
+- Icon sizes stay as tokens (20/24dp); the bottom nav keeps its 24dp icons
+  in 52dp pockets, and the selected/unselected nav states use the SAME
+  Lucide icon (Lucide is outline-style only; selection is shown by
+  lift/scale/dot/accent colour, not by a filled variant).
+- One exception: the Warning icon in SettingsScreen is still a Material
+  icon — no Lucide equivalent exists (`triangle-alert` / `alert-triangle` /
+  `circle-alert` / `octagon-alert` are all absent from Lucide main), and a
+  plain `triangle` would lose the exclamation. Do not force a bad match.
 
 ## 8. Assets & licensing — do not bundle without checking
 
