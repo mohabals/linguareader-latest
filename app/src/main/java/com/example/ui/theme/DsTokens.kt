@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -28,7 +29,8 @@ import androidx.compose.ui.unit.sp
  *   font is ever bundled — license-checked first).
  * - Spacing: 4pt grid — 4 / 8 / 16 / 24 / 32dp. No 12dp step.
  * - Shapes: card 16–20dp, button 12–16dp, input 12dp, 1dp borders, no
- *   strong shadows.
+ *   strong shadows. The single sanctioned shadow is the subtle elevation
+ *   ([DsElevation], DS PR 7): 2dp, black at 7%.
  * - Sizes: touch targets >= 48dp; icons 20/24dp.
  * - States: every component has a fixed shape plus Normal / Pressed /
  *   Disabled states.
@@ -191,6 +193,21 @@ object DsShapes {
     val Sheet = 28.dp
     /** Hairline border width (very light 1dp borders). */
     val BorderWidth = 1.dp
+}
+
+/** Subtle depth (DS PR 7) — the single shared elevation for a premium feel.
+ * One value only: a 2dp ambient shadow in black at 7% opacity. Applied
+ * ONLY to stat cards, the category card, the word-chip card, settings cards
+ * and primary buttons. Borders stay a light 1dp; no heavy shadows anywhere.
+ * Apply with `Modifier.shadow(elevation = DsElevation.Subtle, shape =
+ * <the component's existing shape>, ambientColor = DsElevation.SubtleShadow,
+ * spotColor = DsElevation.SubtleShadow)` — never set a Card/Button
+ * `elevation` as well, or the shadow doubles. */
+object DsElevation {
+    /** The single shared subtle elevation: 2dp ambient shadow. */
+    val Subtle: Dp = 2.dp
+    /** Shadow colour for the subtle elevation: black at 7% opacity. */
+    val SubtleShadow: Color = Color.Black.copy(alpha = 0.07f)
 }
 
 /** Sizes — touch targets, icons, content width. */

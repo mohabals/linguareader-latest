@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 import com.example.util.LanguageUtils
+import androidx.compose.ui.draw.shadow
+import com.example.ui.theme.DsElevation
 import com.example.ui.theme.DsShapes
 import com.example.ui.theme.DsSizes
 import com.example.ui.theme.DsSpacing
@@ -157,8 +159,17 @@ fun SentenceItemView(
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             isExpanded = !isExpanded
         },
+        // DS PR 7: shared subtle elevation (2dp, black 7%) on the old
+        // word-chip card. Layout, chips, splitting and behaviour unchanged;
+        // the Card's own elevation stays at the default (0). Border stays 1dp.
         modifier = modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = DsElevation.Subtle,
+                shape = RoundedCornerShape(DsShapes.CardSmall),
+                ambientColor = DsElevation.SubtleShadow,
+                spotColor = DsElevation.SubtleShadow
+            )
             .testTag("sentence_card_$index")
             .animateContentSize(
                 animationSpec = spring(
