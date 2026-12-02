@@ -455,9 +455,7 @@ fun SettingsScreen(
                                 ) {
                                     Text("Dismiss")
                                 }
-                            },
-                            shape = RoundedCornerShape(DsShapes.CardSmall),
-                            containerColor = ds.surfaceElevated
+                            }
                         )
                     }
                 } ?: run {
@@ -1021,9 +1019,7 @@ fun SettingsScreen(
                 ) {
                     Text("Cancel")
                 }
-            },
-            shape = RoundedCornerShape(DsShapes.CardSmall),
-            containerColor = ds.surfaceElevated
+            }
         )
     }
 }
