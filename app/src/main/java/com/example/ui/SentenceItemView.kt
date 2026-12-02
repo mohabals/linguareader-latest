@@ -76,7 +76,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 import com.example.util.LanguageUtils
 import androidx.compose.ui.draw.shadow
-import com.example.ui.theme.DsElevation
+import com.example.ui.theme.dsShadow
 import com.example.ui.theme.DsShapes
 import com.example.ui.theme.DsSizes
 import com.example.ui.theme.DsSpacing
@@ -164,13 +164,7 @@ fun SentenceItemView(
         // the Card's own elevation stays at the default (0). Border stays 1dp.
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = DsElevation.Subtle,
-                clip = false,
-                shape = RoundedCornerShape(DsShapes.CardSmall),
-                ambientColor = DsElevation.SubtleShadow,
-                spotColor = DsElevation.SubtleShadow
-            )
+            .dsShadow(DsShapes.CardSmall)
             .testTag("sentence_card_$index")
             .animateContentSize(
                 animationSpec = spring(

@@ -47,7 +47,7 @@ import com.example.R
 import com.example.model.Story
 import com.example.model.StoryGroup
 import com.example.viewmodel.ReaderViewModel
-import com.example.ui.theme.DsElevation
+import com.example.ui.theme.dsShadow
 import com.example.ui.theme.DsShapes
 import com.example.ui.theme.DsSizes
 import com.example.ui.theme.DsSpacing
@@ -143,7 +143,7 @@ fun LibraryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Small),
+                        .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Medium),
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     DashboardStatTile(
@@ -174,7 +174,7 @@ fun LibraryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Small),
+                        .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Medium),
                     horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
                 ) {
                     Button(
@@ -182,13 +182,7 @@ fun LibraryScreen(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = DsSizes.MinTouchTarget)
-                            .shadow(
-                                elevation = DsElevation.Subtle,
-                                clip = false,
-                                shape = RoundedCornerShape(DsShapes.Button),
-                                ambientColor = DsElevation.SubtleShadow,
-                                spotColor = DsElevation.SubtleShadow
-                            ),
+                            .dsShadow(DsShapes.Button),
                         shape = RoundedCornerShape(DsShapes.Button),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ds.accent,
@@ -219,7 +213,7 @@ fun LibraryScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                Spacer(modifier = Modifier.height(DsSpacing.Medium))
 
                 // 3. Responsive Collections Grid (fits 100% inside screen width, zero overlap)
                 BoxWithConstraints(
@@ -234,7 +228,7 @@ fun LibraryScreen(
                     }
                     val groupRows = remember(groups, columns) { groups.chunked(columns) }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Medium)) {
                         groupRows.forEach { rowGroups ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -252,13 +246,7 @@ fun LibraryScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(172.dp)
-                                            .shadow(
-                                                elevation = DsElevation.Subtle,
-                                                clip = false,
-                                                shape = RoundedCornerShape(DsShapes.CardSmall),
-                                                ambientColor = DsElevation.SubtleShadow,
-                                                spotColor = DsElevation.SubtleShadow
-                                            )
+                                            .dsShadow(DsShapes.CardSmall)
                                             .clickable {
                                                 expandedGroupId = if (isExpanded) null else group.id
                                             },
@@ -411,13 +399,7 @@ fun LibraryScreen(
                                     Card(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .shadow(
-                                                elevation = DsElevation.Subtle,
-                                                clip = false,
-                                                shape = RoundedCornerShape(DsShapes.CardSmall),
-                                                ambientColor = DsElevation.SubtleShadow,
-                                                spotColor = DsElevation.SubtleShadow
-                                            ),
+                                            .dsShadow(DsShapes.CardSmall),
                                         colors = CardDefaults.cardColors(containerColor = ds.surface),
                                         shape = RoundedCornerShape(DsShapes.CardSmall),
                                         border = androidx.compose.foundation.BorderStroke(DsShapes.BorderWidth, ds.border)
@@ -480,13 +462,7 @@ fun LibraryScreen(
                                                         onClick = { showCreateStoryDialog = expGroup },
                                                         // DS PR 7: shared subtle elevation on this
                                                         // primary accent button.
-                                                        modifier = Modifier.shadow(
-                                                            elevation = DsElevation.Subtle,
-                                                            clip = false,
-                                                            shape = RoundedCornerShape(DsShapes.Input),
-                                                            ambientColor = DsElevation.SubtleShadow,
-                                                            spotColor = DsElevation.SubtleShadow
-                                                        ),
+                                                        modifier = Modifier.dsShadow(DsShapes.Input),
                                                         colors = ButtonDefaults.buttonColors(
                                                             containerColor = ds.accent,
                                                             contentColor = ds.onAccent
@@ -714,7 +690,7 @@ fun LibraryScreen(
                             automaticWikiArticles.chunked(wikiColumns)
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Medium)) {
                             wikiRows.forEach { rowArticles ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -727,13 +703,7 @@ fun LibraryScreen(
                                                 .height(216.dp)
                                                 // DS PR 7: unified to the shared subtle elevation
                                                 // (was a plain 2dp shadow with default colours).
-                                                .shadow(
-                                                    elevation = DsElevation.Subtle,
-                                                    clip = false,
-                                                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                                                    ambientColor = DsElevation.SubtleShadow,
-                                                    spotColor = DsElevation.SubtleShadow
-                                                )
+                                                .dsShadow(DsShapes.CardSmall)
                                                 .clip(RoundedCornerShape(DsShapes.CardSmall))
                                                 .clickable {
                                                     viewModel.selectAndTranslateWikipediaArticle(
@@ -1388,13 +1358,7 @@ fun DashboardStatTile(
         // elevation stays at the default (0) so the shadow comes only from
         // this Modifier — no double shadow. Border stays 1dp.
         modifier = modifier
-            .shadow(
-                elevation = DsElevation.Subtle,
-                clip = false,
-                shape = RoundedCornerShape(DsShapes.CardSmall),
-                ambientColor = DsElevation.SubtleShadow,
-                spotColor = DsElevation.SubtleShadow
-            )
+            .dsShadow(DsShapes.CardSmall)
             .clickable { onClick() },
         colors = CardDefaults.cardColors(
             containerColor = ds.surfaceElevated

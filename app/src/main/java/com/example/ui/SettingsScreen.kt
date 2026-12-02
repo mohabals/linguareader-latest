@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.viewmodel.ReaderViewModel
-import com.example.ui.theme.DsElevation
+import com.example.ui.theme.dsShadow
 import com.example.ui.theme.DsShapes
 import com.example.ui.theme.DsSizes
 import com.example.ui.theme.DsSpacing
@@ -75,13 +75,7 @@ fun SettingsScreen(
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DsElevation.Subtle,
-                    clip = false,
-                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                    ambientColor = DsElevation.SubtleShadow,
-                    spotColor = DsElevation.SubtleShadow
-                ),
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -333,13 +327,7 @@ fun SettingsScreen(
                                             // primary accent button.
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .shadow(
-                                                    elevation = DsElevation.Subtle,
-                                                    clip = false,
-                                                    shape = RoundedCornerShape(DsShapes.Input),
-                                                    ambientColor = DsElevation.SubtleShadow,
-                                                    spotColor = DsElevation.SubtleShadow
-                                                ),
+                                                .dsShadow(DsShapes.Input),
                                             shape = RoundedCornerShape(DsShapes.Input),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = ds.accent,
@@ -376,13 +364,7 @@ fun SettingsScreen(
                             // accent button.
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .shadow(
-                                    elevation = DsElevation.Subtle,
-                                    clip = false,
-                                    shape = RoundedCornerShape(DsShapes.Input),
-                                    ambientColor = DsElevation.SubtleShadow,
-                                    spotColor = DsElevation.SubtleShadow
-                                )
+                                .dsShadow(DsShapes.Input)
                                 .testTag("sync_cloud_now_button"),
                             shape = RoundedCornerShape(DsShapes.Input),
                             colors = ButtonDefaults.buttonColors(
@@ -509,13 +491,7 @@ fun SettingsScreen(
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DsElevation.Subtle,
-                    clip = false,
-                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                    ambientColor = DsElevation.SubtleShadow,
-                    spotColor = DsElevation.SubtleShadow
-                ),
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -605,13 +581,7 @@ fun SettingsScreen(
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DsElevation.Subtle,
-                    clip = false,
-                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                    ambientColor = DsElevation.SubtleShadow,
-                    spotColor = DsElevation.SubtleShadow
-                ),
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -730,13 +700,7 @@ fun SettingsScreen(
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DsElevation.Subtle,
-                    clip = false,
-                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                    ambientColor = DsElevation.SubtleShadow,
-                    spotColor = DsElevation.SubtleShadow
-                ),
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -794,13 +758,7 @@ fun SettingsScreen(
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DsElevation.Subtle,
-                    clip = false,
-                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                    ambientColor = DsElevation.SubtleShadow,
-                    spotColor = DsElevation.SubtleShadow
-                ),
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -884,13 +842,7 @@ fun SettingsScreen(
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DsElevation.Subtle,
-                    clip = false,
-                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                    ambientColor = DsElevation.SubtleShadow,
-                    spotColor = DsElevation.SubtleShadow
-                ),
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -976,13 +928,7 @@ fun SettingsScreen(
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DsElevation.Subtle,
-                    clip = false,
-                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                    ambientColor = DsElevation.SubtleShadow,
-                    spotColor = DsElevation.SubtleShadow
-                ),
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated
@@ -1026,13 +972,7 @@ fun SettingsScreen(
                     // DS PR 7: shared subtle elevation on this primary accent button.
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(
-                            elevation = DsElevation.Subtle,
-                            clip = false,
-                            shape = RoundedCornerShape(DsShapes.Input),
-                            ambientColor = DsElevation.SubtleShadow,
-                            spotColor = DsElevation.SubtleShadow
-                        ),
+                        .dsShadow(DsShapes.Input),
                     shape = RoundedCornerShape(DsShapes.Input)
                 ) {
                     Icon(painter = painterResource(R.drawable.lucide_party_popper), contentDescription = "Rerun")
@@ -1048,13 +988,7 @@ fun SettingsScreen(
             // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DsElevation.Subtle,
-                    clip = false,
-                    shape = RoundedCornerShape(DsShapes.CardSmall),
-                    ambientColor = DsElevation.SubtleShadow,
-                    spotColor = DsElevation.SubtleShadow
-                ),
+                .dsShadow(DsShapes.CardSmall),
             shape = RoundedCornerShape(DsShapes.CardSmall),
             colors = CardDefaults.cardColors(
                 containerColor = ds.surfaceElevated

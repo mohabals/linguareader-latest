@@ -182,8 +182,8 @@ fun BilingualFeedComponent(
                             .fillMaxWidth()
                             .weight(1f)
                             .testTag("sentences_bilingual_feed"),
-                        contentPadding = PaddingValues(top = 0.dp, bottom = 140.dp),
-                        verticalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                        contentPadding = PaddingValues(top = DsSpacing.Medium, bottom = 140.dp),
+                        verticalArrangement = Arrangement.spacedBy(DsSpacing.Medium),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         itemsIndexed(
