@@ -60,7 +60,8 @@ nav_saved; shot 15-saved
 nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png
 # DS PR 2: ds-home.png is the Home (Library) sanity-check shot.
 swipe_up; shot 17-home-scrolled
-nav_settings; shot 18-settings
+nav_settings; shot 18-settings; cp shots/18-settings.png shots/ds-settings.png
+# DS PR 4: ds-settings.png is the Settings sanity-check shot.
 swipe_up; shot 19-settings-scrolled
 swipe_up; shot 20-settings-scrolled2
 swipe_up; shot 21-settings-bottom
