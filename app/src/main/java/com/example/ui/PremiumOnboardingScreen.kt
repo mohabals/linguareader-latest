@@ -421,10 +421,12 @@ fun WelcomeStepView(
                 .alpha(titleAlpha),
             contentAlignment = Alignment.Center
         ) {
+            // Hoisted out of the Canvas draw scope (DrawScope is not a @Composable context).
+            val decoCircleColor = MaterialTheme.colorScheme.surfaceContainerHigh
             Canvas(modifier = Modifier.fillMaxSize()) {
                 // Solid decorative circle behind the star (stock M3, no gradient).
                 drawCircle(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = decoCircleColor,
                     radius = 60.dp.toPx(),
                     center = Offset(size.width / 2f, size.height / 2f)
                 )

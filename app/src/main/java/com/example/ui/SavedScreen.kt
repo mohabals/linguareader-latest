@@ -197,7 +197,7 @@ fun SavedScreen(
                                         style = MaterialTheme.typography.displayMedium.copy(
                                             fontWeight = FontWeight.Black,
                                             fontSize = 48.sp,
-                                            color = MaterialTheme.colorScheme.onInverseSurface.copy(alpha = 0.11f)
+                                            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.11f)
                                         ),
                                         modifier = Modifier.align(Alignment.TopEnd)
                                     )
@@ -213,14 +213,14 @@ fun SavedScreen(
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     letterSpacing = 1.sp,
-                                                    color = MaterialTheme.colorScheme.onInverseSurface.copy(alpha = 0.6f)
+                                                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.6f)
                                                 )
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = group.name,
                                                 style = MaterialTheme.typography.titleLarge.copy(
-                                                    color = MaterialTheme.colorScheme.onInverseSurface,
+                                                    color = MaterialTheme.colorScheme.inverseOnSurface,
                                                     fontWeight = FontWeight.Bold
                                                 ),
                                                 maxLines = 1,
@@ -228,7 +228,7 @@ fun SavedScreen(
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Surface(
-                                                color = MaterialTheme.colorScheme.onInverseSurface.copy(alpha = 0.18f),
+                                                color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.18f),
                                                 shape = RoundedCornerShape(8.dp)
                                             ) {
                                                 val countText = "  " + pluralStringResource(R.plurals.story_review_count, groupStories.size, groupStories.size) + "  "
@@ -236,7 +236,7 @@ fun SavedScreen(
                                                     text = countText,
                                                     style = MaterialTheme.typography.labelSmall.copy(
                                                         fontSize = 12.sp,
-                                                        color = MaterialTheme.colorScheme.onInverseSurface,
+                                                        color = MaterialTheme.colorScheme.inverseOnSurface,
                                                         fontWeight = FontWeight.Bold
                                                     ),
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -257,7 +257,7 @@ fun SavedScreen(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .clip(RoundedCornerShape(12.dp))
-                                                            .background(MaterialTheme.colorScheme.onInverseSurface.copy(alpha = 0.08f))
+                                                            .background(MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.08f))
                                                             .clickable {
                                                                 selectedStoryForReview = story
                                                             }
@@ -267,27 +267,27 @@ fun SavedScreen(
                                                         Icon(
                                                             imageVector = Icons.Default.MenuBook,
                                                             contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.onInverseSurface,
+                                                            tint = MaterialTheme.colorScheme.inverseOnSurface,
                                                             modifier = Modifier.size(16.dp)
                                                         )
                                                         Spacer(modifier = Modifier.width(8.dp))
                                                         Text(
                                                             text = story.title,
                                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                                            color = MaterialTheme.colorScheme.onInverseSurface,
+                                                            color = MaterialTheme.colorScheme.inverseOnSurface,
                                                             maxLines = 1,
                                                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                                             modifier = Modifier.weight(1f)
                                                         )
                                                         Surface(
-                                                            color = MaterialTheme.colorScheme.onInverseSurface.copy(alpha = 0.15f),
+                                                            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.15f),
                                                             shape = RoundedCornerShape(8.dp)
                                                         ) {
                                                             Text(
                                                                 text = " $storySavedCount ",
                                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                                     fontSize = 12.sp,
-                                                                    color = MaterialTheme.colorScheme.onInverseSurface,
+                                                                    color = MaterialTheme.colorScheme.inverseOnSurface,
                                                                     fontWeight = FontWeight.Bold
                                                                 ),
                                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -308,13 +308,13 @@ fun SavedScreen(
                                                 modifier = Modifier
                                                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                                     .clip(RoundedCornerShape(12.dp))
-                                                    .background(MaterialTheme.colorScheme.onInverseSurface.copy(alpha = 0.25f)),
+                                                    .background(MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.25f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
                                                     imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                                     contentDescription = "Expand Review List",
-                                                    tint = MaterialTheme.colorScheme.onInverseSurface,
+                                                    tint = MaterialTheme.colorScheme.inverseOnSurface,
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                             }
