@@ -248,10 +248,12 @@ ds10_sheets() { # $1 = light | dark
   tap_text "Reading options" 2
   shot "ds10-readermenu-$1"
   adb shell input keyevent 4; sleep 1
-  # Library delete: Home, tap "Delete Story" on a story row, then Cancel.
+  # Library delete: Home, tap "Delete Group" (red trash on the group card),
+  # then Cancel. (The story delete needs the group expanded first, so the
+  # group delete is the reliable trigger for this confirmation sheet.)
   tap 97 240 2
   ensure_app; nav_home; sleep 1
-  tap_text "Delete Story" 2
+  tap_text "Delete Group" 2
   shot "ds10-librarydelete-$1"
   tap_text "Cancel" 2 || adb shell input keyevent 4; sleep 1
   # Settings delete: Settings, scroll to top, tap "Delete Account
