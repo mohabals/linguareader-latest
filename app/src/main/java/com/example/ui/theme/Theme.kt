@@ -1,7 +1,6 @@
 package com.example.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -16,10 +15,12 @@ val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 // DS PR 9 (ds-9-stock-m3): stock Material Design 3 — no custom color
 // schemes. Uses the Compose default lightColorScheme() / darkColorScheme().
-// Dynamic color stays off by default.
+// Dynamic color stays off by default. darkTheme has NO default: the caller
+// (MainActivity) resolves the app setting — System/Light/Dark — and passes
+// the resolved value, so the system theme is never read here.
 @Composable
 fun MyApplicationTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
