@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
@@ -302,18 +301,7 @@ fun ReaderScreen(
 
     // Custom Import Overlay Sheet/Dialog supporting both text paste and `.txt` file selector
     if (showImportDialog) {
-        Dialog(onDismissRequest = { showImportDialog = false }) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                tonalElevation = 0.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .widthIn(max = 450.dp)
-                    .heightIn(max = 560.dp)
-            ) {
+        ModalBottomSheet(onDismissRequest = { showImportDialog = false }) {
                 var textInput by remember { mutableStateOf("") }
                 var appendInsteadOfReplace by remember { mutableStateOf(false) }
 
@@ -465,39 +453,37 @@ fun ReaderScreen(
                         }
                     }
                 }
-            }
         }
     }
 
     // Delete All Confirmation Dialog
     if (showClearDialog) {
-        AlertDialog(
-            shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            onDismissRequest = { showClearDialog = false },
-            title = { Text("Clear Current Story?") },
-            text = { Text("Are you sure you want to permanently clear all sentences for '${activeStory?.title}'? Saved starred reviews inside this story will be deleted.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.clearActiveStorySentences()
-                        showClearDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text("Clear")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showClearDialog = false },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text("Cancel")
+        ModalBottomSheet(onDismissRequest = { showClearDialog = false }) {
+            Column(Modifier.padding(24.dp)) {
+                Text("Clear Current Story?")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("Are you sure you want to permanently clear all sentences for '${activeStory?.title}'? Saved starred reviews inside this story will be deleted.")
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = { showClearDialog = false },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text("Cancel")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            viewModel.clearActiveStorySentences()
+                            showClearDialog = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text("Clear")
+                    }
                 }
             }
-        )
+        }
     }
 }

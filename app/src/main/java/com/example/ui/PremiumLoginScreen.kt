@@ -848,10 +848,10 @@ fun PremiumLoginScreen(
 
     // Terms and conditions dialog
     if (showTermsDialog) {
-        AlertDialog(
-            onDismissRequest = { showTermsDialog = false },
-            title = { Text("Terms of Service & Privacy Policy") },
-            text = {
+        ModalBottomSheet(onDismissRequest = { showTermsDialog = false }) {
+            Column(Modifier.padding(24.dp)) {
+                Text("Terms of Service & Privacy Policy")
+                Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
                         text = "By registering and creating an account with Bilingual StoryReader, you agree to our terms of data, reading sync algorithms, and privacy frameworks:\n\n" +
@@ -862,13 +862,18 @@ fun PremiumLoginScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showTermsDialog = false }) {
-                    Text("I Understand")
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { showTermsDialog = false }) {
+                        Text("I Understand")
+                    }
                 }
             }
-        )
+        }
     }
 }
 

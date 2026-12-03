@@ -31,7 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
@@ -773,16 +772,7 @@ fun LibraryScreen(
 
             // Popups / Overlays for each top stat tile when pressed
             if (showCategoriesDialog) {
-                Dialog(onDismissRequest = { showCategoriesDialog = false }) {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                            .widthIn(max = 400.dp)
-                    ) {
+                ModalBottomSheet(onDismissRequest = { showCategoriesDialog = false }) {
                         Column(modifier = Modifier.padding(24.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -831,20 +821,10 @@ fun LibraryScreen(
                             }
                         }
                     }
-                }
             }
 
             if (showStoriesDialog) {
-                Dialog(onDismissRequest = { showStoriesDialog = false }) {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                            .widthIn(max = 400.dp)
-                    ) {
+                ModalBottomSheet(onDismissRequest = { showStoriesDialog = false }) {
                         Column(modifier = Modifier.padding(24.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -902,20 +882,10 @@ fun LibraryScreen(
                             }
                         }
                     }
-                }
             }
 
             if (showBookmarksDialog) {
-                Dialog(onDismissRequest = { showBookmarksDialog = false }) {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                            .widthIn(max = 400.dp)
-                    ) {
+                ModalBottomSheet(onDismissRequest = { showBookmarksDialog = false }) {
                         Column(modifier = Modifier.padding(24.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -978,7 +948,6 @@ fun LibraryScreen(
                             }
                         }
                     }
-                }
             }
         }
 
@@ -995,15 +964,7 @@ fun LibraryScreen(
 
     // Dialog Create Category Group
     if (showCreateGroupDialog) {
-        Dialog(onDismissRequest = { showCreateGroupDialog = false }) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
+        ModalBottomSheet(onDismissRequest = { showCreateGroupDialog = false }) {
                 var groupNameInput by remember { mutableStateOf("") }
 
                 Column(
@@ -1046,69 +1007,57 @@ fun LibraryScreen(
                     }
                 }
             }
-        }
     }
 
     // Confirm before deleting a group (and all its stories).
     groupPendingDelete?.let { group ->
-        AlertDialog(
-            shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            onDismissRequest = { groupPendingDelete = null },
-            title = { Text("Delete group?") },
-            text = { Text("“${group.name}” and all its stories will be permanently deleted.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteGroup(group)
-                        groupPendingDelete = null
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete") }
-            },
-            dismissButton = {
-                TextButton(onClick = { groupPendingDelete = null }) { Text("Cancel") }
+        ModalBottomSheet(onDismissRequest = { groupPendingDelete = null }) {
+            Column(Modifier.padding(24.dp)) {
+                Text("Delete group?")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("“${group.name}” and all its stories will be permanently deleted.")
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { groupPendingDelete = null }) { Text("Cancel") }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteGroup(group)
+                            groupPendingDelete = null
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) { Text("Delete") }
+                }
             }
-        )
+        }
     }
 
     // Confirm before deleting a story.
     storyPendingDelete?.let { story ->
-        AlertDialog(
-            shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            onDismissRequest = { storyPendingDelete = null },
-            title = { Text("Delete story?") },
-            text = { Text("“${story.title}” and its sentences will be permanently deleted.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteStory(story)
-                        storyPendingDelete = null
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete") }
-            },
-            dismissButton = {
-                TextButton(onClick = { storyPendingDelete = null }) { Text("Cancel") }
+        ModalBottomSheet(onDismissRequest = { storyPendingDelete = null }) {
+            Column(Modifier.padding(24.dp)) {
+                Text("Delete story?")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("“${story.title}” and its sentences will be permanently deleted.")
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { storyPendingDelete = null }) { Text("Cancel") }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteStory(story)
+                            storyPendingDelete = null
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) { Text("Delete") }
+                }
             }
-        )
+        }
     }
 
     // Google Translate Shortcut App Launcher overlay dialog (Premium Add-On)
     showGTranslateShortcutDialog?.let { currentLabel ->
-        Dialog(onDismissRequest = { showGTranslateShortcutDialog = null }) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .widthIn(max = 410.dp)
-            ) {
+        ModalBottomSheet(onDismissRequest = { showGTranslateShortcutDialog = null }) {
                 var translateTextInput by remember { mutableStateOf("") }
                 
                 Column(
@@ -1187,21 +1136,11 @@ fun LibraryScreen(
                     }
                 }
             }
-        }
     }
 
     // Dialog Create Story inside selected Category Group (Contains Direct File Import contract)
     showCreateStoryDialog?.let { targetGroup ->
-        Dialog(onDismissRequest = { showCreateStoryDialog = null }) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .widthIn(max = 450.dp)
-            ) {
+        ModalBottomSheet(onDismissRequest = { showCreateStoryDialog = null }) {
                 var storyTitleInput by remember { mutableStateOf("") }
                 var rawBilingualContentInput by remember { mutableStateOf("") }
 
@@ -1319,7 +1258,6 @@ fun LibraryScreen(
                     }
                 }
             }
-        }
     }
 }
 

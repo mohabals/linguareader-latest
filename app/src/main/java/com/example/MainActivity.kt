@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -22,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 // --- FIREBASE IMPORTS ADDED SOBERLY HERE ---
@@ -66,7 +66,7 @@ enum class ReaderScreenType {
     DISCOVER, LIBRARY, FEED, SAVED, SETTINGS
 }
 
-@OptIn(ExperimentalAnimationApi::class)
+@OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MainAppContainer(viewModel: ReaderViewModel) {
     val isLoggedIn by viewModel.isLoggedIn.collectAsState()
@@ -356,52 +356,65 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     tint = MaterialTheme.colorScheme.onBackground
                                 )
                             }
-                            DropdownMenu(
-                                expanded = showFeedMenu,
-                                onDismissRequest = { showFeedMenu = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Bilingual Feed") },
-                                    onClick = {
-                                        readViewMode = "side-by-side_feed"
-                                        showFeedMenu = false
-                                    },
-                                    leadingIcon = {
+                        }
+                        if (showFeedMenu) {
+                            ModalBottomSheet(onDismissRequest = { showFeedMenu = false }) {
+                                Column(Modifier.padding(24.dp)) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                readViewMode = "side-by-side_feed"
+                                                showFeedMenu = false
+                                            }
+                                            .padding(vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.ViewList,
                                             contentDescription = null,
                                             tint = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        Spacer(modifier = Modifier.width(16.dp))
+                                        Text("Bilingual Feed")
                                     }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Single Cards") },
-                                    onClick = {
-                                        readViewMode = "classic"
-                                        showFeedMenu = false
-                                    },
-                                    leadingIcon = {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                readViewMode = "classic"
+                                                showFeedMenu = false
+                                            }
+                                            .padding(vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.List,
                                             contentDescription = null,
                                             tint = if (readViewMode == "classic") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        Spacer(modifier = Modifier.width(16.dp))
+                                        Text("Single Cards")
                                     }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Discover stories") },
-                                    onClick = {
-                                        showFeedMenu = false
-                                        currentScreen = ReaderScreenType.DISCOVER
-                                    },
-                                    leadingIcon = {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                showFeedMenu = false
+                                                currentScreen = ReaderScreenType.DISCOVER
+                                            }
+                                            .padding(vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.Search,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        Spacer(modifier = Modifier.width(16.dp))
+                                        Text("Discover stories")
                                     }
-                                )
+                                }
                             }
                         }
                     }

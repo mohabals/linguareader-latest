@@ -1,12 +1,9 @@
 package com.example.ui
 
 import android.widget.Toast
-import androidx.compose.animation.*
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,7 +11,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -62,7 +58,7 @@ data class WordParsingInfo(
     val contextNotes: String
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun BilingualFeedComponent(
     viewModel: ReaderViewModel,
@@ -209,19 +205,9 @@ fun BilingualFeedComponent(
             }
         }
 
-        // Expanded Interactive Word Parser HUD Panel (Anchored to custom overlay sheet)
-        // Fade + slight slide (Polish PR D): 180ms, slides from a quarter of
-        // its height instead of the full height.
-        AnimatedVisibility(
-            visible = selectedWordInfo != null,
-            enter = slideInVertically(animationSpec = tween(180), initialOffsetY = { it / 4 }) + fadeIn(animationSpec = tween(180)),
-            exit = slideOutVertically(animationSpec = tween(180), targetOffsetY = { it / 4 }) + fadeOut(animationSpec = tween(180)),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                .zIndex(10f)
-        ) {
-            selectedWordInfo?.let { parseDetails ->
+        // Expanded Interactive Word Parser HUD Panel (stock ModalBottomSheet)
+        selectedWordInfo?.let { parseDetails ->
+            ModalBottomSheet(onDismissRequest = { selectedWordInfo = null }) {
                 WordParserHudOverlay(
                     parseDetails = parseDetails,
                     onSpeak = { viewModel.speakText(parseDetails.word) },
@@ -243,37 +229,19 @@ fun WordParserHudOverlay(
     onAnalyze: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    Column(
         modifier = modifier
             .fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 480.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = 16.dp,
-                    top = 8.dp,
-                    end = 16.dp,
-                    bottom = 16.dp
-                )
-        ) {
-            // Drag handle (DS PR 5): visual only, centred at the top of the
-            // sheet. It does not drag-to-dismiss; dismissal stays via the
-            // Dismiss button (current behaviour, unchanged).
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .width(32.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(MaterialTheme.colorScheme.outlineVariant)
+            .heightIn(max = 480.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(
+                start = 16.dp,
+                top = 8.dp,
+                end = 16.dp,
+                bottom = 16.dp
             )
-            Spacer(modifier = Modifier.height(8.dp))
+    ) {
+        Spacer(modifier = Modifier.height(8.dp))
             // Word title & quick TTS row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -391,7 +359,6 @@ fun WordParserHudOverlay(
                 )
             }
         }
-    }
 }
 
 // Built-in word breakdowns dictionary for classic tales to ensure a real, high-quality translation engine

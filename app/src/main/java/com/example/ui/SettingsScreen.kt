@@ -402,13 +402,10 @@ fun SettingsScreen(
 
                     // Delete Confirm Dialog Modal
                     if (showDeleteDialog) {
-                        AlertDialog(
-                            shape = RoundedCornerShape(28.dp),
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp,
-                            onDismissRequest = { showDeleteDialog = false; deleteConfirmText = "" },
-                            title = { Text("Permanently Delete Account?", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
-                            text = {
+                        ModalBottomSheet(onDismissRequest = { showDeleteDialog = false; deleteConfirmText = "" }) {
+                            Column(Modifier.padding(24.dp)) {
+                                Text("Permanently Delete Account?", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(
                                         text = "Warning: This action is irreversible. All your local and synchronised Firestore history, streak tallies, XP points, and settings profiles will be permanently destroyed.\n\nPlease type \"DELETE\" in the field below to confirm your decision:",
@@ -423,38 +420,38 @@ fun SettingsScreen(
                                         shape = RoundedCornerShape(12.dp)
                                     )
                                 }
-                            },
-                            confirmButton = {
-                                TextButton(
-                                    onClick = {
-                                        if (deleteConfirmText.trim() == "DELETE") {
-                                            viewModel.deleteAccount { res ->
-                                                if (res.isSuccess) {
-                                                    Toast.makeText(context, "Account permanently removed. Farewell!", Toast.LENGTH_LONG).show()
-                                                } else {
-                                                    Toast.makeText(context, "Failure: ${res.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(
+                                        onClick = { showDeleteDialog = false; deleteConfirmText = "" },
+                                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    ) {
+                                        Text("Dismiss")
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    TextButton(
+                                        onClick = {
+                                            if (deleteConfirmText.trim() == "DELETE") {
+                                                viewModel.deleteAccount { res ->
+                                                    if (res.isSuccess) {
+                                                        Toast.makeText(context, "Account permanently removed. Farewell!", Toast.LENGTH_LONG).show()
+                                                    } else {
+                                                        Toast.makeText(context, "Failure: ${res.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                                                    }
                                                 }
+                                                showDeleteDialog = false
+                                            } else {
+                                                Toast.makeText(context, "Incorrect confirmation token.", Toast.LENGTH_SHORT).show()
                                             }
-                                            showDeleteDialog = false
-                                        } else {
-                                            Toast.makeText(context, "Incorrect confirmation token.", Toast.LENGTH_SHORT).show()
-                                        }
-                                    },
-                                    enabled = deleteConfirmText.trim() == "DELETE",
-                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                                ) {
-                                    Text("I Confirm Deletion", fontWeight = FontWeight.Bold)
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(
-                                    onClick = { showDeleteDialog = false; deleteConfirmText = "" },
-                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
-                                ) {
-                                    Text("Dismiss")
+                                        },
+                                        enabled = deleteConfirmText.trim() == "DELETE",
+                                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                                    ) {
+                                        Text("I Confirm Deletion", fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
-                        )
+                        }
                     }
                 } ?: run {
                     Text(
@@ -910,38 +907,35 @@ fun SettingsScreen(
 
     // Safety Latch Double Confirmation Dialog
     if (showResetConfirmation) {
-        AlertDialog(
-            shape = RoundedCornerShape(28.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            onDismissRequest = { showResetConfirmation = false },
-            title = {
+        ModalBottomSheet(onDismissRequest = { showResetConfirmation = false }) {
+            Column(Modifier.padding(24.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     Text("Confirm Hard Reset?", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                 }
-            },
-            text = { Text("Are you absolutely sure you want to reset everything? This action cannot be undone.", style = MaterialTheme.typography.bodyLarge) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.resetDatabase()
-                        showResetConfirmation = false
-                        Toast.makeText(context, "System loaded classic defaults successfully!", Toast.LENGTH_SHORT).show()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
-                ) {
-                    Text("Yes, Reset Everything")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showResetConfirmation = false },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
-                ) {
-                    Text("Cancel")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("Are you absolutely sure you want to reset everything? This action cannot be undone.", style = MaterialTheme.typography.bodyLarge)
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = { showResetConfirmation = false },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ) {
+                        Text("Cancel")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            viewModel.resetDatabase()
+                            showResetConfirmation = false
+                            Toast.makeText(context, "System loaded classic defaults successfully!", Toast.LENGTH_SHORT).show()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
+                    ) {
+                        Text("Yes, Reset Everything")
+                    }
                 }
             }
-        )
+        }
     }
 }
