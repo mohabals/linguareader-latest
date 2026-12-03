@@ -86,7 +86,6 @@ class UserCloudRepository(
                     "longestStreak" to 0,
                     "shields" to 0,
                     "themeMode" to "System",
-                    "appThemeStyle" to "natural",
                     "fontSizeScale" to 1.0,
                     "showTranslationAlways" to false,
                     "preferredWikiSourceLang" to "es",

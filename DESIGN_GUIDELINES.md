@@ -1,12 +1,12 @@
 # Design Guidelines — Bilingual Reader
 
 Modern Minimalist design system (user-approved 2026-12-02). Premium
-iOS-inspired, selective Liquid Glass, Arabic RTL + Russian/English LTR.
+iOS-inspired, Arabic RTL + Russian/English LTR.
 Keep the current layout: old bottom nav, full-screen reading (PR #32), old
 word-chip reading card.
 
 The single source of truth for values is
-`app/src/main/java/com/example/ui/theme/DsTokens.kt` (`DsColors`, `DsGlass`,
+`app/src/main/java/com/example/ui/theme/DsTokens.kt` (`DsColors`,
 `DsType`, `DsSpacing`, `DsShapes`, `DsSizes`, `DsStates`). Do not hard-code
 a color, size, radius or spacing in a screen — use the token. DS PR 1 defines
 the tokens; DS PR 2–5 apply them screen by screen.
@@ -45,16 +45,10 @@ Dark theme (matching, same roles, inverted luminance):
 
 Rules:
 
-- Opaque surfaces only. No alpha below 1.0 on any surface, except the two
-  sanctioned translucent cases below.
+- Opaque surfaces only. No alpha below 1.0 on any surface, except the one
+  sanctioned translucent case below.
 - The modal scrim is black at 32% (`DsColors.Scrim`). It is the only
   translucent full-screen element.
-- Selective Liquid Glass (`DsGlass`): translucent ONLY for the bottom nav,
-  floating controls, reading tools and some overlays. Never for a whole
-  screen or a whole app surface. Always paired with a 1dp border, and only
-  where text stays readable. Light glass is white at 72%, dark glass is
-  black at 60%. DS PR 5 applies glass to the bottom nav and verifies
-  readability; do not spread it further without a readability check.
 
 ## 2. Typography
 
@@ -210,8 +204,7 @@ background). No billing / accounts work, no keystore in the repo.
 - DS PR 3 — Reading screen (keep PR #32 full-screen layout + old word-chip
   card, 48dp targets, Arabic RTL + Russian LTR correct).
 - DS PR 4 — Profile / Settings.
-- DS PR 5 — bottom nav / sheets / empty states / skeleton + selective glass
-  on the bottom nav only if text stays readable.
+- DS PR 5 — bottom nav / sheets / empty states / skeleton.
 - DS PR 6 — Lucide icons (vector drawables, ISC) on Home / Discover /
   Settings / bottom nav, same sizes, same nav layout.
 - DS PR 7 — subtle depth: one shared elevation (black 14%, blur 16dp, dy 4dp) on the stat

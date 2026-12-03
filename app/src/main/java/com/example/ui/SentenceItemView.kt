@@ -98,7 +98,6 @@ fun SentenceItemView(
     translationLanguage: String = "",
     originalLanguage: String = "",
     onWordSelected: ((String) -> Unit)? = null,
-    isGlassy: Boolean = false,
     onAnalyze: (() -> Unit)? = null,
     onRevealTranslation: () -> Unit = {},
     onSpeak: ((String) -> Unit)? = null,

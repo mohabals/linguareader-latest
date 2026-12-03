@@ -134,24 +134,21 @@ fun PremiumOnboardingScreen(
     val premiumAccent = Color(0xFF655D4D) // Premium gold-accented sand
     val secondaryPremiumAccent = Color(0xFFC5B59E)
 
-    val appThemeStyle = LocalAppThemeStyle.current
     Box(
         modifier = modifier
             .fillMaxSize()
             .drawBehind {
-                if (appThemeStyle != "glassy") {
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = if (isDark) {
-                                listOf(Color(0xFF332F28), startGradientBgColor, endGradientBgColor)
-                            } else {
-                                listOf(Color(0xFFF9F7F0), startGradientBgColor, endGradientBgColor)
-                            },
-                            center = Offset(gradientShiftX, gradientShiftY),
-                            radius = 1200f
-                        )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = if (isDark) {
+                            listOf(Color(0xFF332F28), startGradientBgColor, endGradientBgColor)
+                        } else {
+                            listOf(Color(0xFFF9F7F0), startGradientBgColor, endGradientBgColor)
+                        },
+                        center = Offset(gradientShiftX, gradientShiftY),
+                        radius = 1200f
                     )
-                }
+                )
             }
             .statusBarsPadding()
             .navigationBarsPadding(),
@@ -535,7 +532,7 @@ fun UserNameStepView(
         
         Spacer(modifier = Modifier.height(DesignTokens.Space24))
 
-        // Premium elegant Glassmorphic text field block
+        // Premium elegant text field block
         Surface(
             shape = RoundedCornerShape(DesignTokens.CornerLarge),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),

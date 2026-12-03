@@ -87,19 +87,10 @@ private val DarkColorScheme =
         inversePrimary = M3DarkInversePrimary
     )
 
-// The "glassy" style keeps its animated background (GlassyBackground) but
-// its surfaces are the same opaque M3 roles as the standard theme — the
-// redesign removes translucent surfaces everywhere. The glassy style is
-// otherwise unchanged here; PR2/PR3/PR4 replace its components with the
-// opaque M3 surfaces.
-private val GlassyLightColorScheme = LightColorScheme
-private val GlassyDarkColorScheme = DarkColorScheme
-
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
-    appThemeStyle: String = "natural",
     content: @Composable () -> Unit,
 ) {
     val colorScheme =
@@ -107,10 +98,6 @@ fun MyApplicationTheme(
             dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 val context = LocalContext.current
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            }
-
-            appThemeStyle == "glassy" -> {
-                if (darkTheme) GlassyDarkColorScheme else GlassyLightColorScheme
             }
 
             darkTheme -> DarkColorScheme

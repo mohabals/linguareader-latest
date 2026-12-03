@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -73,22 +72,17 @@ fun VerificationPendingScreen(
         label = "envelope_pulse"
     )
 
-    val isGlassy = LocalAppThemeStyle.current == "glassy"
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
-                if (isGlassy) {
-                    Brush.verticalGradient(colors = listOf(Color.Transparent, Color.Transparent))
-                } else {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
-                        )
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surface,
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
                     )
-                }
+                )
             )
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {

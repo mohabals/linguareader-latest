@@ -24,7 +24,6 @@ data class FirestoreUserAccount(
     val longestStreak: Int = 0,
     val shields: Int = 0,
     val themeMode: String = "System",
-    val appThemeStyle: String = "natural",
     val fontSizeScale: Double = 1.0,
     val showTranslationAlways: Boolean = false,
     val activeStoryCloudId: String? = null,
