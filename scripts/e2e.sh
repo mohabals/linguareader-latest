@@ -203,13 +203,18 @@ set_sys_theme() { # $1 = yes (system Dark) | no (system Light)
 set_app_theme() { # $1 = System | Light | Dark
   ensure_app; nav_settings; sleep 1
   adb shell input keyevent 111; sleep 1
-  # Settings may be scrolled down from earlier shots; scroll back toward
-  # the top until the Application Theme Mode picker is on screen, then tap.
-  for j in 1 2 3 4 5; do
-    if tap_exact "$1" 2; then break; fi
-    adb shell input swipe 540 600 540 1700 400; sleep 1
+  # The Application Theme Mode picker sits ~70% down the Settings list and
+  # the scroll position is rememberSaveable, so it can be anywhere. Scroll
+  # to the very top first (known start), then scan DOWN in small 600px
+  # steps, trying the exact tap after each step — uiautomator only lists
+  # visible nodes, and a small step cannot jump over the picker row.
+  for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  for j in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if tap_exact "$1" 2; then return 0; fi
+    adb shell input swipe 540 1500 540 900 400; sleep 1
   done
-  sleep 2
+  echo "APP THEME TAP FAILED after full scan: $1" >> shots/notes.log
+  return 1
 }
 theme_shots() { # $1 = suffix (sysdark-applight | syslight-appdark | sysdark-appsystem | light)
   ensure_app; nav_discover; shot "theme-discover-$1"
