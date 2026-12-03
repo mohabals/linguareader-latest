@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,9 +56,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import com.example.R
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -70,11 +71,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
-import com.example.ui.theme.DsShapes
-import com.example.ui.theme.DsSizes
-import com.example.ui.theme.DsSpacing
-import com.example.ui.theme.DsType
-import com.example.ui.theme.rememberDsPalette
 import com.example.util.LanguageUtils
 import com.example.viewmodel.ReaderViewModel
 
@@ -147,12 +143,11 @@ fun DiscoverScreen(
         )
     }
 
-    val ds = rememberDsPalette()
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ds.background)
+            .background(MaterialTheme.colorScheme.background)
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }
@@ -164,7 +159,7 @@ fun DiscoverScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(top = DsSpacing.Medium, start = DsSpacing.Medium, end = DsSpacing.Medium)
+                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
         ) {
             // Single top Wikipedia search bar
             OutlinedTextField(
@@ -177,9 +172,9 @@ fun DiscoverScreen(
                 placeholder = { Text("Search Wikipedia") },
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(R.drawable.lucide_search),
+                        imageVector = Icons.Default.Search,
                         contentDescription = "Search Wikipedia",
-                        tint = ds.secondary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 trailingIcon = {
@@ -192,7 +187,7 @@ fun DiscoverScreen(
                                     viewModel.searchWikipedia()
                                 }
                             ) {
-                                Icon(painter = painterResource(R.drawable.lucide_x), contentDescription = "Clear")
+                                Icon(imageVector = Icons.Default.Close, contentDescription = "Clear")
                             }
                         }
                         IconButton(
@@ -201,14 +196,14 @@ fun DiscoverScreen(
                                 viewModel.searchWikipedia()
                             },
                             modifier = Modifier.background(
-                                ds.surfaceElevated,
+                                MaterialTheme.colorScheme.surface,
                                 CircleShape
                             )
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.lucide_arrow_right),
+                                imageVector = Icons.Default.ArrowForward,
                                 contentDescription = "Search",
-                                tint = ds.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -221,32 +216,32 @@ fun DiscoverScreen(
                         viewModel.searchWikipedia()
                     }
                 ),
-                shape = RoundedCornerShape(DsShapes.Card),
+                shape = RoundedCornerShape(20.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ds.accent,
-                    unfocusedBorderColor = ds.border,
-                    focusedContainerColor = ds.surface,
-                    unfocusedContainerColor = ds.surface
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("wikipedia_search_bar")
             )
 
-            Spacer(modifier = Modifier.height(DsSpacing.Small))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Source language selector
             Text(
                 text = "Source language",
-                style = DsType.Caption,
-                color = ds.secondary
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(DsSpacing.XSmall))
+            Spacer(modifier = Modifier.height(4.dp))
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = DsSpacing.Small)
+                    .padding(bottom = 8.dp)
             ) {
                 items(wikiLangs, key = { it.first }, contentType = { "lang" }) { (code, label) ->
                     val selected = wikiLang == code
@@ -267,7 +262,7 @@ fun DiscoverScreen(
                         leadingIcon = if (selected) {
                             {
                                 Icon(
-                                    painter = painterResource(R.drawable.lucide_check),
+                                    imageVector = Icons.Default.Check,
                                     contentDescription = "Selected",
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -280,15 +275,15 @@ fun DiscoverScreen(
             // Target translation language selector
             Text(
                 text = "Translate to",
-                style = DsType.Caption,
-                color = ds.secondary
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(DsSpacing.XSmall))
+            Spacer(modifier = Modifier.height(4.dp))
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = DsSpacing.Small)
+                    .padding(bottom = 8.dp)
                     .testTag("wikipedia_target_language_row")
             ) {
                 items(wikiTargetLangs, key = { it.first }, contentType = { "lang" }) { (code, label) ->
@@ -308,7 +303,7 @@ fun DiscoverScreen(
                         leadingIcon = if (selected) {
                             {
                                 Icon(
-                                    painter = painterResource(R.drawable.lucide_check),
+                                    imageVector = Icons.Default.Check,
                                     contentDescription = "Selected",
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -321,9 +316,9 @@ fun DiscoverScreen(
             if (LanguageUtils.toIsoCode(wikiLang) == LanguageUtils.toIsoCode(targetLang)) {
                 Text(
                     text = "Source and translation language are the same (${LanguageUtils.toDisplayName(targetLang)}). Pick a different target language.",
-                    style = DsType.Caption,
-                    color = ds.error,
-                    modifier = Modifier.padding(bottom = DsSpacing.Small)
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
 
@@ -347,53 +342,53 @@ fun DiscoverScreen(
             }
             if (wikiLoading && !backgroundTranslation) {
                 // Static skeleton placeholders for the search results while
-                // they load (DS PR 5): same shape as a result card (CardSmall,
-                // surfaceElevated, 1dp border, 54dp thumb + two text bars in
-                // ds.surface). No spinner, no animation.
+                // they load: same shape as a result card (16dp corners,
+                // surface, 1dp border, 54dp thumb + two text bars in
+                // surfaceContainerLow). No spinner, no animation.
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = DsSpacing.Small)
+                        .padding(vertical = 8.dp)
                 ) {
                     repeat(3) {
                         Card(
-                            shape = RoundedCornerShape(DsShapes.CardSmall),
+                            shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = ds.surfaceElevated
+                                containerColor = MaterialTheme.colorScheme.surface
                             ),
                             border = BorderStroke(
-                                DsShapes.BorderWidth,
-                                ds.border
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(DsSpacing.Medium),
+                                modifier = Modifier.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(54.dp)
-                                        .clip(RoundedCornerShape(DsShapes.ButtonSmall))
-                                        .background(ds.surface)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                 )
-                                Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Column(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.7f)
-                                            .height(DsSpacing.Medium)
-                                            .background(ds.surface, RoundedCornerShape(4.dp))
+                                            .height(16.dp)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(4.dp))
                                     )
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.45f)
-                                            .height(DsSpacing.Small)
-                                            .background(ds.surface, RoundedCornerShape(4.dp))
+                                            .height(8.dp)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(4.dp))
                                     )
                                 }
                             }
@@ -407,17 +402,17 @@ fun DiscoverScreen(
                 // above.
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = ds.surfaceElevated
+                        containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    shape = RoundedCornerShape(DsShapes.Input),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = DsSpacing.Small)
+                        .padding(vertical = 8.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(DsSpacing.Medium)
+                            .padding(16.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -426,12 +421,12 @@ fun DiscoverScreen(
                         ) {
                             Text(
                                 text = bannerText,
-                                style = DsType.BodySmall,
+                                style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Medium,
                                 color = if (isWikiError) {
-                                    ds.error
+                                    MaterialTheme.colorScheme.error
                                 } else {
-                                    ds.primary
+                                    MaterialTheme.colorScheme.onSurface
                                 }
                             )
                         }
@@ -440,14 +435,14 @@ fun DiscoverScreen(
                                 progress = { wikiProgress },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = DsSpacing.Small)
+                                    .padding(top = 8.dp)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(DsSpacing.XSmall))
+            Spacer(modifier = Modifier.height(4.dp))
 
             if (tWikiSearch.isEmpty() && !wikiLoading) {
                 LazyColumn(
@@ -455,35 +450,35 @@ fun DiscoverScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small),
-                    contentPadding = PaddingValues(bottom = DsSpacing.Large)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     if (recentSearches.isEmpty() && offlineCaches.isEmpty()) {
                         item {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = DsSpacing.Large),
+                                    .padding(top = 24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.lucide_book_open),
+                                    imageVector = Icons.Default.MenuBook,
                                     contentDescription = null,
-                                    tint = ds.accent,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(64.dp)
                                 )
-                                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = "Search Wikipedia above to read live or import an article.",
-                                    style = DsType.BodySmall,
-                                    color = ds.secondary,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
-                                Spacer(modifier = Modifier.height(DsSpacing.XSmall))
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Your recent searches and saved offline articles will show up here.",
-                                    style = DsType.Footnote,
-                                    color = ds.secondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -498,19 +493,19 @@ fun DiscoverScreen(
                             ) {
                                 Text(
                                     text = "Recent searches",
-                                    style = DsType.Caption,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = ds.secondary
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
                                 TextButton(onClick = { viewModel.clearRecentSearches() }) {
-                                    Text("Clear", style = DsType.Caption)
+                                    Text("Clear", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small),
-                                verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 recentSearches.forEach { q ->
                                     SuggestionChip(
@@ -530,17 +525,17 @@ fun DiscoverScreen(
                         item {
                             Text(
                                 text = "Saved offline",
-                                style = DsType.Caption,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = ds.secondary,
-                                modifier = Modifier.padding(top = DsSpacing.XSmall)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp)
                             )
                         }
                         items(offlineCaches, key = { it.title }, contentType = { "cache" }) { cached ->
                             Card(
-                                shape = RoundedCornerShape(DsShapes.Input),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = ds.surfaceElevated
+                                    containerColor = MaterialTheme.colorScheme.surface
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -557,38 +552,38 @@ fun DiscoverScreen(
                                     )
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(DsSpacing.Medium),
+                                    modifier = Modifier.padding(16.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.lucide_book),
+                                        imageVector = Icons.Default.Book,
                                         contentDescription = null,
-                                        tint = ds.accent,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(22.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = cached.title,
-                                            style = DsType.BodySmall,
+                                            style = MaterialTheme.typography.bodyLarge,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = "${cached.lang.uppercase()} → ${cached.targetLang.uppercase()}",
-                                            style = DsType.Caption,
-                                            color = ds.secondary
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     Surface(
-                                        color = ds.surfaceElevated,
-                                        shape = RoundedCornerShape(DsShapes.ButtonSmall)
+                                        color = MaterialTheme.colorScheme.surface,
+                                        shape = RoundedCornerShape(12.dp)
                                     ) {
                                         Text(
                                             text = "Offline",
-                                            style = DsType.Caption,
+                                            style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = DsSpacing.Small, vertical = DsSpacing.XSmall),
-                                            color = ds.primary
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }
@@ -599,25 +594,25 @@ fun DiscoverScreen(
             } else {
                 LazyColumn(
                     state = discoverResultsListState,
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = DsSpacing.Large)
+                    contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     items(wikiSuggestions, key = { it.pageId }, contentType = { "article" }) { article ->
                         Card(
-                            shape = RoundedCornerShape(DsShapes.CardSmall),
+                            shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = ds.surfaceElevated
+                                containerColor = MaterialTheme.colorScheme.surface
                             ),
                             border = BorderStroke(
                                 1.dp,
-                                ds.border
+                                MaterialTheme.colorScheme.outlineVariant
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.Top,
                                     modifier = Modifier.fillMaxWidth()
@@ -630,47 +625,47 @@ fun DiscoverScreen(
                                                 .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
                                                 .crossfade(true)
                                                 .build(),
-                                            error = painterResource(R.drawable.lucide_book_open),
+                                            error = rememberVectorPainter(Icons.Default.MenuBook),
                                             contentDescription = article.title,
                                             modifier = Modifier
                                                 .size(54.dp)
-                                                .clip(RoundedCornerShape(DsShapes.ButtonSmall))
-                                                .background(ds.surface),
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceContainerLow),
                                             contentScale = ContentScale.Crop
                                         )
-                                        Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                     } else {
                                         Box(
                                             modifier = Modifier
                                                 .size(54.dp)
-                                                .clip(RoundedCornerShape(DsShapes.ButtonSmall))
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .background(
-                                                    ds.surfaceElevated
+                                                    MaterialTheme.colorScheme.surface
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                painter = painterResource(R.drawable.lucide_book_open),
+                                                imageVector = Icons.Default.MenuBook,
                                                 contentDescription = null,
-                                                tint = ds.accent,
-                                                modifier = Modifier.size(DsSizes.IconMedium)
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(24.dp)
                                             )
                                         }
-                                        Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                     }
 
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = article.title,
-                                            style = DsType.Headline,
+                                            style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = ds.primary
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         if (!article.description.isNullOrEmpty()) {
                                             Text(
                                                 text = article.description,
-                                                style = DsType.Footnote,
-                                                color = ds.accent,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.primary,
                                                 fontWeight = FontWeight.Medium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -679,21 +674,21 @@ fun DiscoverScreen(
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 Text(
                                     text = article.snippet,
-                                    style = DsType.Footnote,
-                                    color = ds.secondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
 
-                                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Button(
                                         onClick = {
@@ -705,22 +700,22 @@ fun DiscoverScreen(
                                             onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
-                                        shape = RoundedCornerShape(DsShapes.Input),
+                                        shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = ds.accent,
-                                            contentColor = ds.onAccent
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
                                         ),
-                                        modifier = Modifier.weight(1.5f).heightIn(min = DsSizes.MinTouchTarget)
+                                        modifier = Modifier.weight(1.5f).heightIn(min = 48.dp)
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.lucide_book_open),
+                                            imageVector = Icons.Default.MenuBook,
                                             contentDescription = null,
-                                            modifier = Modifier.size(DsSizes.IconSmall)
+                                            modifier = Modifier.size(20.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "Read Live",
-                                            style = DsType.Caption,
+                                            style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -731,18 +726,18 @@ fun DiscoverScreen(
                                             onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
-                                        shape = RoundedCornerShape(DsShapes.Input),
-                                        modifier = Modifier.weight(1f).heightIn(min = DsSizes.MinTouchTarget)
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.lucide_download),
+                                            imageVector = Icons.Default.Download,
                                             contentDescription = null,
-                                            modifier = Modifier.size(DsSizes.IconSmall)
+                                            modifier = Modifier.size(20.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(DsSpacing.XSmall))
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = "Import",
-                                            style = DsType.Caption
+                                            style = MaterialTheme.typography.bodySmall
                                         )
                                     }
                                 }

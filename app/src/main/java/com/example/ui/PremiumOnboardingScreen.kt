@@ -22,10 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,15 +73,12 @@ fun PremiumOnboardingScreen(
     modifier: Modifier = Modifier
 ) {
     var currentStep by remember { mutableStateOf(OnboardingStep.WELCOME) }
-    
     // Captured inputs
     var userName by remember { mutableStateOf("") }
     var nativeLang by remember { mutableStateOf("") }
     var targetLang by remember { mutableStateOf("") }
-    
     var nativeLangObj by remember { mutableStateOf<OnboardingLanguage?>(null) }
     var targetLangObj by remember { mutableStateOf<OnboardingLanguage?>(null) }
-    
     var dailyGoalMinutes by remember { mutableStateOf(10) }
     var dailyGoalSentences by remember { mutableStateOf(10) }
     var accountCreatedState by remember { mutableStateOf(false) }
@@ -105,51 +100,13 @@ fun PremiumOnboardingScreen(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    // Background infinite shifting ambient gradient variables
-    val infiniteTransition = rememberInfiniteTransition(label = "ShiftingBackground")
-    val gradientShiftX by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(20000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "BgShiftX"
-    )
-    val gradientShiftY by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(15000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "BgShiftY"
-    )
-
     // Base color pallet
     val isDark = LocalIsDarkTheme.current
-    val startGradientBgColor = if (isDark) Color(0xFF100F11) else Color(0xFFFAF9F6)
-    val endGradientBgColor = if (isDark) Color(0xFF1E1C22) else Color(0xFFEFF1ED)
-    
-    val premiumAccent = Color(0xFF655D4D) // Premium gold-accented sand
-    val secondaryPremiumAccent = Color(0xFFC5B59E)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .drawBehind {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = if (isDark) {
-                            listOf(Color(0xFF332F28), startGradientBgColor, endGradientBgColor)
-                        } else {
-                            listOf(Color(0xFFF9F7F0), startGradientBgColor, endGradientBgColor)
-                        },
-                        center = Offset(gradientShiftX, gradientShiftY),
-                        radius = 1200f
-                    )
-                )
-            }
+            .background(MaterialTheme.colorScheme.surface)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
@@ -181,14 +138,13 @@ fun PremiumOnboardingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space8),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OnboardingStep.values().filter { it != OnboardingStep.LOADING }.forEach { s ->
                             val isActive = s == step
                             val isCompleted = s.ordinal < step.ordinal
-                            
-                            val progressColor = if (isActive) {
+                                                    val progressColor = if (isActive) {
                                 MaterialTheme.colorScheme.primary
                             } else if (isCompleted) {
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
@@ -409,7 +365,7 @@ fun WelcomeStepView(
             Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .clip(RoundedCornerShape(DesignTokens.CornerLarge))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -421,7 +377,7 @@ fun WelcomeStepView(
                 )
             }
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space24))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
                 text = "Welcome.",
@@ -455,7 +411,7 @@ fun WelcomeStepView(
             )
         }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Space32))
+        Spacer(modifier = Modifier.height(32.dp))
 
         // Moving abstract beautiful canvas decoration
         Box(
@@ -466,14 +422,9 @@ fun WelcomeStepView(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val waveBrush = Brush.linearGradient(
-                    colors = listOf(Color(0xFFC5B59E), Color(0xFFEAD8C3), Color(0xFFFAF9F6).copy(alpha = 0f)),
-                    start = Offset(0f, size.height / 2),
-                    end = Offset(size.width, size.height / 2)
-                )
-                // Ambient fluid gradient blobs
+                // Solid decorative circle behind the star (stock M3, no gradient).
                 drawCircle(
-                    brush = waveBrush,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     radius = 60.dp.toPx(),
                     center = Offset(size.width / 2f, size.height / 2f)
                 )
@@ -487,7 +438,7 @@ fun WelcomeStepView(
             )
         }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Space32))
+        Spacer(modifier = Modifier.height(32.dp))
 
         Button(
             onClick = onContinue,
@@ -495,7 +446,7 @@ fun WelcomeStepView(
                 .fillMaxWidth()
                 .height(56.dp)
                 .scale(buttonScale),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             ),
@@ -525,16 +476,15 @@ fun UserNameStepView(
             text = "What should we call you?",
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = DesignTokens.Title
+                fontSize = 22.sp
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
-        
-        Spacer(modifier = Modifier.height(DesignTokens.Space24))
+            Spacer(modifier = Modifier.height(24.dp))
 
         // Premium elegant text field block
         Surface(
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
             border = BorderStroke(
                 width = 1.5.dp,
@@ -548,7 +498,7 @@ fun UserNameStepView(
         ) {
             Box(
                 modifier = Modifier
-                    .padding(horizontal = DesignTokens.Space16, vertical = DesignTokens.Space16)
+                    .padding(horizontal = 16.dp, vertical = 16.dp)
                     .fillMaxWidth(),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -606,7 +556,7 @@ fun UserNameStepView(
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
                             RoundedCornerShape(12.dp)
                         )
-                        .padding(horizontal = DesignTokens.Space16, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = "Hello, $name 👋",
@@ -619,7 +569,7 @@ fun UserNameStepView(
             }
         }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Space32))
+        Spacer(modifier = Modifier.height(32.dp))
 
         Button(
             onClick = onContinue,
@@ -627,7 +577,7 @@ fun UserNameStepView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
@@ -670,7 +620,7 @@ fun LanguagePickerStepView(
             text = heading,
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = DesignTokens.Title
+                fontSize = 22.sp
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -687,7 +637,7 @@ fun LanguagePickerStepView(
             onValueChange = { searchQuery = it },
             placeholder = { Text("Search languages...") },
             leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
-            shape = RoundedCornerShape(DesignTokens.CornerMedium),
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 12.dp)
@@ -701,13 +651,12 @@ fun LanguagePickerStepView(
         ) {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = DesignTokens.Space8),
+                contentPadding = PaddingValues(bottom = 8.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(filteredLanguages) { lang ->
                     val isSelected = selectedLanguage?.code == lang.code
-                    
-                    val scale by animateFloatAsState(
+                                    val scale by animateFloatAsState(
                         targetValue = if (isSelected) 1.02f else 1f,
                         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
                         label = "LangScale"
@@ -735,7 +684,7 @@ fun LanguagePickerStepView(
                     ) {
                         Row(
                             modifier = Modifier
-                                .padding(horizontal = 16.dp, vertical = DesignTokens.Space12),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -770,7 +719,7 @@ fun LanguagePickerStepView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
-                shape = RoundedCornerShape(DesignTokens.CornerLarge),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
             ) {
@@ -791,7 +740,7 @@ fun LanguagePickerStepView(
                             )
                         )
                     }
-                    Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = selectedLanguage.sampleGreeting,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
@@ -836,7 +785,7 @@ fun LanguagePickerStepView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
@@ -870,7 +819,7 @@ fun JourneyPreviewStepView(
             text = "Perfect, $userName.",
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Black,
-                fontSize = DesignTokens.Title
+                fontSize = 22.sp
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -886,21 +835,20 @@ fun JourneyPreviewStepView(
 
         // Custom Staggered Animation statistics preview boxes
         val items = listOf(
-            Triple("Books & Stories", "📚 Hand-curated contextual fables for exposure.", Color(0xFFFFF9C4)),
-            Triple("Dynamic Vocabulary", "🧠 Interactive tap definition & spaced memory.", Color(0xFFE8EAF6)),
-            Triple("Continuous Streaks", "🔥 Secure with Streak protection Shields.", Color(0xFFFFF3E0)),
-            Triple("Adaptive Statistics", "📈 Beautiful contribution grids & milestones.", Color(0xFFE8F5E9))
+            Triple("Books & Stories", "📚 Hand-curated contextual fables for exposure.", MaterialTheme.colorScheme.primaryContainer),
+            Triple("Dynamic Vocabulary", "🧠 Interactive tap definition & spaced memory.", MaterialTheme.colorScheme.secondaryContainer),
+            Triple("Continuous Streaks", "🔥 Secure with Streak protection Shields.", MaterialTheme.colorScheme.tertiaryContainer),
+            Triple("Adaptive Statistics", "📈 Beautiful contribution grids & milestones.", MaterialTheme.colorScheme.errorContainer)
         )
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items.forEachIndexed { index, (title, desc, color) ->
                 val delayTime = index * 180
                 var visible by remember { mutableStateOf(false) }
-                
-                LaunchedEffect(animateCards) {
+                            LaunchedEffect(animateCards) {
                     delay(delayTime.toLong())
                     visible = true
                 }
@@ -917,7 +865,7 @@ fun JourneyPreviewStepView(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(DesignTokens.Space16),
+                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
@@ -940,7 +888,7 @@ fun JourneyPreviewStepView(
                                     fontSize = 20.sp
                                 )
                             }
-                            Spacer(modifier = Modifier.width(DesignTokens.Space12))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
                                     text = title,
@@ -950,7 +898,7 @@ fun JourneyPreviewStepView(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = desc,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.LabelFloor),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                 )
                             }
@@ -960,14 +908,14 @@ fun JourneyPreviewStepView(
             }
         }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Space24))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = onContinue,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             )
@@ -1002,7 +950,7 @@ fun GoalSelectionStepView(
             text = "How much would you like to read each day?",
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = DesignTokens.Title,
+                fontSize = 22.sp,
                 lineHeight = 28.sp
             ),
             color = MaterialTheme.colorScheme.onBackground
@@ -1021,10 +969,9 @@ fun GoalSelectionStepView(
             options.forEach { (count, tier, bio) ->
                 val isSelected = selectedValue == count
                 val isRecommended = count == recommendedValue
-                
-                Surface(
+                            Surface(
                     onClick = { onGoalSelected(count) },
-                    shape = RoundedCornerShape(DesignTokens.CornerLarge),
+                    shape = RoundedCornerShape(16.dp),
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                     } else {
@@ -1061,12 +1008,11 @@ fun GoalSelectionStepView(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "$tier: $bio",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.LabelFloor),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        
-                        // Recommended accent highlight indicator
+                                            // Recommended accent highlight indicator
                         if (isRecommended && !isSelected) {
                             Surface(
                                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -1075,7 +1021,7 @@ fun GoalSelectionStepView(
                             ) {
                                 Text(
                                     text = " POPULAR ",
-                                    fontSize = DesignTokens.LabelFloor,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -1093,14 +1039,14 @@ fun GoalSelectionStepView(
             }
         }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Space24))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = onContinue,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             )
@@ -1124,18 +1070,18 @@ fun CreateAccountStepView(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(bottom = DesignTokens.Space24)
+            modifier = Modifier.padding(bottom = 24.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFFFF3E0)),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.LockOpen,
-                    tint = Color(0xFFFF9800),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     contentDescription = null,
                     modifier = Modifier.size(36.dp)
                 )
@@ -1146,7 +1092,7 @@ fun CreateAccountStepView(
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground
             )
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Personalization complete! Create an account to unlock your customized library.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -1166,7 +1112,7 @@ fun CreateAccountStepView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(DesignTokens.CornerMedium),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
                 Row(
@@ -1179,7 +1125,7 @@ fun CreateAccountStepView(
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Continue with Google",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -1194,7 +1140,7 @@ fun CreateAccountStepView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(DesignTokens.CornerMedium),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
                 Row(
@@ -1207,7 +1153,7 @@ fun CreateAccountStepView(
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Continue with Apple",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -1222,7 +1168,7 @@ fun CreateAccountStepView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(DesignTokens.CornerMedium),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
                 Row(
@@ -1235,7 +1181,7 @@ fun CreateAccountStepView(
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Continue with Email",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -1261,13 +1207,11 @@ fun LoadingStepView(
             "Creating your reading journey...",
             "Almost ready..."
         )
-        
-        // Progress ticks
+            // Progress ticks
         for (i in 1..100) {
             delay(25)
             loadingPercent = i / 100f
-            
-            // Periodically cycle text captions
+                    // Periodically cycle text captions
             when (i) {
                 25 -> captionText = captions[1]
                 50 -> captionText = captions[2]
@@ -1300,7 +1244,7 @@ fun LoadingStepView(
             )
         }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Space24))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = captionText,
@@ -1331,17 +1275,17 @@ fun FinalWelcomeStepView(
                 modifier = Modifier
                     .size(72.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE8F5E9)),
+                    .background(MaterialTheme.colorScheme.tertiaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.DoneAll,
-                    tint = Color(0xFF4CAF50),
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     contentDescription = null,
                     modifier = Modifier.size(36.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(DesignTokens.Space16))
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "Welcome, $userName.",
                 style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
@@ -1361,24 +1305,24 @@ fun FinalWelcomeStepView(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.dp),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f),
             border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
         ) {
             Column(
-                modifier = Modifier.padding(DesignTokens.Space16),
+                modifier = Modifier.padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = "TODAY'S ADAPTIVE GOAL",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = DesignTokens.LabelFloor,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.5.sp,
                         color = MaterialTheme.colorScheme.primary
                     )
                 )
-                Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.MenuBook,
@@ -1393,23 +1337,23 @@ fun FinalWelcomeStepView(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Build language mastery through daily reading immersion",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = DesignTokens.LabelFloor),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Space24))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = onStartReading,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(DesignTokens.CornerLarge),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary
             ),

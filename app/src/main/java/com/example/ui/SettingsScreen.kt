@@ -19,10 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import com.example.R
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -30,12 +27,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.viewmodel.ReaderViewModel
-import com.example.ui.theme.dsShadow
-import com.example.ui.theme.DsShapes
-import com.example.ui.theme.DsSizes
-import com.example.ui.theme.DsSpacing
-import com.example.ui.theme.DsType
-import com.example.ui.theme.rememberDsPalette
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -56,7 +47,6 @@ fun SettingsScreen(
 
     var showResetConfirmation by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val ds = rememberDsPalette()
 
     // Scroll state is rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position on tab switch.
@@ -66,41 +56,38 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(settingsScrollState)
-            .padding(horizontal = DsSpacing.Large, vertical = DsSpacing.Small),
-        verticalArrangement = Arrangement.spacedBy(DsSpacing.Medium)
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // --- Cloud Authentication & Session Controls Profile card ---
         Card(
-            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
-            // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
-                .fillMaxWidth()
-                .dsShadow(DsShapes.CardSmall),
-            shape = RoundedCornerShape(DsShapes.CardSmall),
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ds.surfaceElevated
+                containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = BorderStroke(DsShapes.BorderWidth, ds.border)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.lucide_cloud),
+                        imageVector = Icons.Default.Cloud,
                         contentDescription = "Cloud",
-                        tint = ds.accent,
-                        modifier = Modifier.size(DsSizes.IconMedium)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Cloud Integration Status",
-                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                        color = ds.primary
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 currentUser?.let { user ->
                     var showPasswordPanel by remember { mutableStateOf(false) }
@@ -116,57 +103,57 @@ fun SettingsScreen(
                     val isGuest = user.email.contains("guest") || user.uid == "guest_user_uid" || user.uid.startsWith("simulated_")
                     val isVerified = !isGuest && (user.isVerified || viewModel.authRepository.isEmailVerified())
 
-                    Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(ds.surface, RoundedCornerShape(DsShapes.CardSmall))
-                                .padding(DsSpacing.Medium)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp))
+                                .padding(16.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(DsSizes.MinTouchTarget)
+                                    .size(48.dp)
                                     .clip(CircleShape)
-                                    .background(ds.surfaceElevated),
+                                    .background(MaterialTheme.colorScheme.surface),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.lucide_circle_user_round),
+                                    imageVector = Icons.Default.AccountCircle,
                                     contentDescription = "Profile",
-                                    tint = ds.accent,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = user.name.ifEmpty { "Language Learner" },
-                                    style = DsType.Body.copy(fontWeight = FontWeight.Bold),
-                                    color = ds.primary
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = user.email,
-                                    style = DsType.Footnote,
-                                    color = ds.secondary
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Spacer(modifier = Modifier.height(DsSpacing.XSmall))
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
-                                        painter = painterResource(if (isVerified) R.drawable.lucide_shield_check else R.drawable.lucide_shield),
+                                        imageVector = if (isVerified) Icons.Default.Verified else Icons.Default.Shield,
                                         contentDescription = "Verification Badge",
-                                        tint = if (isVerified) ds.success else ds.accent,
+                                        tint = if (isVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = if (isGuest) "Guest Mode (not synced)" else if (isVerified) "Verified Account" else "Email Verification Pending",
-                                        style = DsType.Caption.copy(
+                                        style = MaterialTheme.typography.bodySmall.copy(
                                             fontWeight = FontWeight.Bold
                                         ),
-                                        color = if (isVerified) ds.success else ds.accent
+                                        color = if (isVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
@@ -185,61 +172,61 @@ fun SettingsScreen(
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(DsShapes.Input),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = ds.accent),
-                                border = BorderStroke(DsShapes.BorderWidth, ds.border)
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             ) {
-                                Icon(painter = painterResource(R.drawable.lucide_mail), contentDescription = "Mail Resend")
-                                Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                Icon(imageVector = Icons.Default.Email, contentDescription = "Mail Resend")
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Resend Verification Email")
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(DsSpacing.XSmall))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         // Togglable Change Password Panel
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(DsShapes.CardSmall))
-                                .border(DsShapes.BorderWidth, ds.border, RoundedCornerShape(DsShapes.CardSmall)),
-                            color = ds.surface
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
-                            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = DsSizes.MinTouchTarget)
+                                        .heightIn(min = 48.dp)
                                         .clickable { showPasswordPanel = !showPasswordPanel }
-                                        .padding(vertical = DsSpacing.XSmall),
+                                        .padding(vertical = 4.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.lucide_key_round),
+                                            imageVector = Icons.Default.Key,
                                             contentDescription = "Password Update",
-                                            tint = ds.accent,
-                                            modifier = Modifier.size(DsSizes.IconSmall)
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
                                         )
                                         Text(
                                             "Security & Password",
-                                            style = DsType.BodySmall.copy(fontWeight = FontWeight.Bold)
+                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
                                         )
                                     }
                                     Icon(
-                                        painter = painterResource(if (showPasswordPanel) R.drawable.lucide_chevron_up else R.drawable.lucide_chevron_down),
+                                        imageVector = if (showPasswordPanel) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                         contentDescription = "Expand"
                                     )
                                 }
 
                                 AnimatedVisibility(visible = showPasswordPanel) {
                                     Column(
-                                        modifier = Modifier.padding(top = DsSpacing.Small),
-                                        verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                                        modifier = Modifier.padding(top = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         OutlinedTextField(
                                             value = currentPassInput,
@@ -248,7 +235,7 @@ fun SettingsScreen(
                                             singleLine = true,
                                             visualTransformation = PasswordVisualTransformation(),
                                             modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(DsShapes.Input)
+                                            shape = RoundedCornerShape(12.dp)
                                         )
                                         OutlinedTextField(
                                             value = newPassInput,
@@ -257,15 +244,15 @@ fun SettingsScreen(
                                             singleLine = true,
                                             visualTransformation = PasswordVisualTransformation(),
                                             modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(DsShapes.Input)
+                                            shape = RoundedCornerShape(12.dp)
                                         )
 
                                         // Simple Strength Meter
                                         if (newPassInput.isNotEmpty()) {
                                             val len = newPassInput.length
                                             val strengthLabel = if (len < 8) "Too short" else if (newPassInput.any { it.isDigit() } && newPassInput.any { it.isUpperCase() }) "Strong" else "Medium"
-                                            val strengthColor = if (len < 8) ds.error else if (strengthLabel == "Strong") ds.success else ds.accent
-                                            Text("Strength: $strengthLabel", style = DsType.Footnote, color = strengthColor)
+                                            val strengthColor = if (len < 8) MaterialTheme.colorScheme.error else if (strengthLabel == "Strong") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
+                                            Text("Strength: $strengthLabel", style = MaterialTheme.typography.bodySmall, color = strengthColor)
                                         }
 
                                         OutlinedTextField(
@@ -275,15 +262,15 @@ fun SettingsScreen(
                                             singleLine = true,
                                             visualTransformation = PasswordVisualTransformation(),
                                             modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(DsShapes.Input)
+                                            shape = RoundedCornerShape(12.dp)
                                         )
 
                                         passwordFeedbackMsg?.let { feedback ->
                                             Text(
                                                 text = feedback,
-                                                color = if (isFeedbackError) ds.error else ds.accent,
-                                                style = DsType.Footnote,
-                                                modifier = Modifier.padding(top = DsSpacing.XSmall)
+                                                color = if (isFeedbackError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                modifier = Modifier.padding(top = 4.dp)
                                             )
                                         }
 
@@ -323,19 +310,16 @@ fun SettingsScreen(
                                                 }
                                             },
                                             enabled = !isPasswordLoading,
-                                            // DS PR 7: shared subtle elevation on this
-                                            // primary accent button.
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .dsShadow(DsShapes.Input),
-                                            shape = RoundedCornerShape(DsShapes.Input),
+                                                .fillMaxWidth(),
+                                            shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(
-                                                containerColor = ds.accent,
-                                                contentColor = ds.onAccent
+                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                contentColor = MaterialTheme.colorScheme.onPrimary
                                             )
                                         ) {
                                             if (isPasswordLoading) {
-                                                CircularProgressIndicator(modifier = Modifier.size(DsSizes.IconSmall), strokeWidth = 2.dp, color = ds.onAccent)
+                                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                                             } else {
                                                 Text("Commit New Password", fontWeight = FontWeight.Bold)
                                             }
@@ -345,7 +329,7 @@ fun SettingsScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(DsSpacing.XSmall))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         // Immediate Cloud Sync Action Button
                         var isSyncingNow by remember { mutableStateOf(false) }
@@ -360,30 +344,27 @@ fun SettingsScreen(
                                 }
                             },
                             enabled = !isSyncingNow,
-                            // DS PR 7: shared subtle elevation on this primary
-                            // accent button.
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .dsShadow(DsShapes.Input)
                                 .testTag("sync_cloud_now_button"),
-                            shape = RoundedCornerShape(DsShapes.Input),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = ds.accent,
-                                contentColor = ds.onAccent
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             if (isSyncingNow) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = ds.onAccent)
-                                Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Syncing...", fontWeight = FontWeight.Bold)
                             } else {
-                                Icon(painter = painterResource(R.drawable.lucide_refresh_cw), contentDescription = "Sync Now")
-                                Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                Icon(imageVector = Icons.Default.Refresh, contentDescription = "Sync Now")
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Sync Cloud Library & Progress", fontWeight = FontWeight.Bold)
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(DsSpacing.XSmall))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         // Standard Logout Action Button
                         OutlinedButton(
@@ -392,14 +373,14 @@ fun SettingsScreen(
                                 Toast.makeText(context, "Logged out successfully.", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = ds.error
+                                contentColor = MaterialTheme.colorScheme.error
                             ),
-                            border = BorderStroke(DsShapes.BorderWidth, ds.error),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(DsShapes.Input)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(painter = painterResource(R.drawable.lucide_log_out), contentDescription = "Exit")
-                            Spacer(modifier = Modifier.width(DsSpacing.Small))
+                            Icon(imageVector = Icons.Default.Logout, contentDescription = "Exit")
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text("Log Out Session", fontWeight = FontWeight.Bold)
                         }
 
@@ -407,14 +388,14 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = { showDeleteDialog = true },
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = ds.error
+                                contentColor = MaterialTheme.colorScheme.error
                             ),
-                            border = BorderStroke(DsShapes.BorderWidth, ds.error),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(DsShapes.Input)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(painter = painterResource(R.drawable.lucide_trash), contentDescription = "Delete Account")
-                            Spacer(modifier = Modifier.width(DsSpacing.Small))
+                            Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete Account")
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text("Delete Account permanently", fontWeight = FontWeight.Bold)
                         }
                     }
@@ -422,16 +403,16 @@ fun SettingsScreen(
                     // Delete Confirm Dialog Modal
                     if (showDeleteDialog) {
                         AlertDialog(
-                            shape = RoundedCornerShape(DsShapes.Sheet),
-                            containerColor = ds.surfaceElevated,
+                            shape = RoundedCornerShape(28.dp),
+                            containerColor = MaterialTheme.colorScheme.surface,
                             tonalElevation = 0.dp,
                             onDismissRequest = { showDeleteDialog = false; deleteConfirmText = "" },
-                            title = { Text("Permanently Delete Account?", style = DsType.Title3.copy(fontWeight = FontWeight.Bold)) },
+                            title = { Text("Permanently Delete Account?", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
                             text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(
                                         text = "Warning: This action is irreversible. All your local and synchronised Firestore history, streak tallies, XP points, and settings profiles will be permanently destroyed.\n\nPlease type \"DELETE\" in the field below to confirm your decision:",
-                                        style = DsType.BodySmall
+                                        style = MaterialTheme.typography.bodyLarge
                                     )
                                     OutlinedTextField(
                                         value = deleteConfirmText,
@@ -439,7 +420,7 @@ fun SettingsScreen(
                                         placeholder = { Text("DELETE") },
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(DsShapes.Input)
+                                        shape = RoundedCornerShape(12.dp)
                                     )
                                 }
                             },
@@ -460,7 +441,7 @@ fun SettingsScreen(
                                         }
                                     },
                                     enabled = deleteConfirmText.trim() == "DELETE",
-                                    colors = ButtonDefaults.textButtonColors(contentColor = ds.error)
+                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                                 ) {
                                     Text("I Confirm Deletion", fontWeight = FontWeight.Bold)
                                 }
@@ -468,7 +449,7 @@ fun SettingsScreen(
                             dismissButton = {
                                 TextButton(
                                     onClick = { showDeleteDialog = false; deleteConfirmText = "" },
-                                    colors = ButtonDefaults.textButtonColors(contentColor = ds.secondary)
+                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
                                 ) {
                                     Text("Dismiss")
                                 }
@@ -478,8 +459,8 @@ fun SettingsScreen(
                 } ?: run {
                     Text(
                         text = "Sign in to compile, manage, and synchronize your progress automatically with Firebase.",
-                        style = DsType.Footnote,
-                        color = ds.secondary
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -487,44 +468,41 @@ fun SettingsScreen(
 
         // 1. Text Size Customization Slider (With Preview!)
         Card(
-            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
-            // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
-                .fillMaxWidth()
-                .dsShadow(DsShapes.CardSmall),
-            shape = RoundedCornerShape(DsShapes.CardSmall),
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ds.surfaceElevated
+                containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = BorderStroke(DsShapes.BorderWidth, ds.border)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.lucide_type),
+                        imageVector = Icons.Default.TextFields,
                         contentDescription = "Font Settings",
-                        tint = ds.accent,
-                        modifier = Modifier.size(DsSizes.IconMedium)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Reader Text Size",
-                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                        color = ds.primary
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Interactive Text Preview Box
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(DsShapes.CardSmall))
-                        .background(ds.surface)
-                        .padding(DsSpacing.Medium),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -532,42 +510,42 @@ fun SettingsScreen(
                             text = "Un día, la tortuga desafió a la liebre...",
                             fontSize = (18 * fontSizeScale).sp,
                             fontWeight = FontWeight.Bold,
-                            color = ds.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
                         if (showTranslationAlways) {
-                            Spacer(modifier = Modifier.height(DsSpacing.Small))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "One day, the tortoise challenged the hare...",
                                 fontSize = (14 * fontSizeScale).sp,
-                                color = ds.secondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(DsSpacing.Medium))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("A", style = DsType.Footnote.copy(fontWeight = FontWeight.Bold), color = ds.secondary)
+                    Text("A", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Slider(
                         value = fontSizeScale,
                         onValueChange = { viewModel.fontSizeScale.value = it },
                         valueRange = 0.8f..1.6f,
                         steps = 4,
-                        modifier = Modifier.weight(1f).padding(horizontal = DsSpacing.Small),
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                         colors = SliderDefaults.colors(
-                            thumbColor = ds.accent,
-                            activeTrackColor = ds.accent,
-                            inactiveTrackColor = ds.border
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )
-                    Text("A", style = DsType.Title2.copy(fontWeight = FontWeight.Black), color = ds.accent)
+                    Text("A", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -577,36 +555,33 @@ fun SettingsScreen(
         val speechRate by viewModel.speechRate.collectAsState()
 
         Card(
-            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
-            // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
-                .fillMaxWidth()
-                .dsShadow(DsShapes.CardSmall),
-            shape = RoundedCornerShape(DsShapes.CardSmall),
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ds.surfaceElevated
+                containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = BorderStroke(DsShapes.BorderWidth, ds.border)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.lucide_volume_2),
+                        imageVector = Icons.Default.VolumeUp,
                         contentDescription = "Auditory Pronunciation Settings",
-                        tint = ds.accent,
-                        modifier = Modifier.size(DsSizes.IconMedium)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Speech Synthesis Auditory Controls",
-                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                        color = ds.primary
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Pitch Setting Row
                 Row(
@@ -617,21 +592,21 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Speech Pitch: ${"%.2f".format(speechPitch)}x",
-                            style = DsType.BodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = ds.primary
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Adjust the tonal frequency of language voices",
-                            style = DsType.Caption,
-                            color = ds.secondary
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = { viewModel.speechPitch.value = 1.0f }) {
                         Icon(
-                            painter = painterResource(R.drawable.lucide_refresh_cw),
+                            imageVector = Icons.Default.Refresh,
                             contentDescription = "Reset Pitch",
-                            tint = ds.secondary,
-                            modifier = Modifier.size(DsSizes.IconSmall)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -641,16 +616,16 @@ fun SettingsScreen(
                     valueRange = 0.5f..1.8f,
                     modifier = Modifier.fillMaxWidth(),
                     colors = SliderDefaults.colors(
-                        thumbColor = ds.accent,
-                        activeTrackColor = ds.accent,
-                        inactiveTrackColor = ds.border
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                        inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
 
                 HorizontalDivider(
-                    color = ds.border,
-                    thickness = DsShapes.BorderWidth,
-                    modifier = Modifier.padding(vertical = DsSpacing.Small)
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(vertical = 8.dp)
                 )
 
                 // Rate Setting Row
@@ -662,21 +637,21 @@ fun SettingsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Speech Speed/Rate: ${"%.2f".format(speechRate)}x",
-                            style = DsType.BodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = ds.primary
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Modify speech rate - slower speed is perfect for beginners",
-                            style = DsType.Caption,
-                            color = ds.secondary
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = { viewModel.speechRate.value = 1.0f }) {
                         Icon(
-                            painter = painterResource(R.drawable.lucide_refresh_cw),
+                            imageVector = Icons.Default.Refresh,
                             contentDescription = "Reset Rate",
-                            tint = ds.secondary,
-                            modifier = Modifier.size(DsSizes.IconSmall)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -686,9 +661,9 @@ fun SettingsScreen(
                     valueRange = 0.5f..1.8f,
                     modifier = Modifier.fillMaxWidth(),
                     colors = SliderDefaults.colors(
-                        thumbColor = ds.accent,
-                        activeTrackColor = ds.accent,
-                        inactiveTrackColor = ds.border
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                        inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
             }
@@ -696,46 +671,43 @@ fun SettingsScreen(
 
         // 2. Translation Mode Switch
         Card(
-            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
-            // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
-                .fillMaxWidth()
-                .dsShadow(DsShapes.CardSmall),
-            shape = RoundedCornerShape(DsShapes.CardSmall),
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ds.surfaceElevated
+                containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = BorderStroke(DsShapes.BorderWidth, ds.border)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(DsSpacing.Medium),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.lucide_languages),
+                        imageVector = Icons.Default.Translate,
                         contentDescription = "Translation Settings",
-                        tint = ds.accent,
-                        modifier = Modifier.size(DsSizes.IconMedium)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
                     Column {
                         Text(
                             text = "Always Show Translations",
-                            style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                            color = ds.primary
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = if (showTranslationAlways) "Translations displayed inline immediately" else "Translations revealed only on interaction",
-                            style = DsType.Footnote,
-                            color = ds.secondary
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -743,10 +715,10 @@ fun SettingsScreen(
                     checked = showTranslationAlways,
                     onCheckedChange = { viewModel.showTranslationAlways.value = it },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = ds.onAccent,
-                        checkedTrackColor = ds.accent,
-                        uncheckedThumbColor = ds.onAccent,
-                        uncheckedTrackColor = ds.border
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
             }
@@ -754,79 +726,73 @@ fun SettingsScreen(
 
         // 4. Force App Theme overrides (System / Dark / Light)
         Card(
-            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
-            // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
-                .fillMaxWidth()
-                .dsShadow(DsShapes.CardSmall),
-            shape = RoundedCornerShape(DsShapes.CardSmall),
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ds.surfaceElevated
+                containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = BorderStroke(DsShapes.BorderWidth, ds.border)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.lucide_palette),
+                        imageVector = Icons.Default.Palette,
                         contentDescription = "Visual Palette Settings",
-                        tint = ds.accent,
-                        modifier = Modifier.size(DsSizes.IconMedium)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Application Theme Mode",
-                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                        color = ds.primary
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DsSpacing.Medium))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
-                        // DS PR 6 fix: painterResource, not vectorResource —
-                        // vectorResource does not resolve in this project's
-                        // Compose version, so the icon is a Painter.
-                        Triple(null, painterResource(R.drawable.lucide_settings_2), "System"),
-                        Triple(false, painterResource(R.drawable.lucide_sun), "Light"),
-                        Triple(true, painterResource(R.drawable.lucide_moon), "Dark")
+                        Triple(null, Icons.Default.Settings, "System"),
+                        Triple(false, Icons.Default.LightMode, "Light"),
+                        Triple(true, Icons.Default.DarkMode, "Dark")
                     ).forEach { (mode, icon, text) ->
                         val isSelected = isDarkMode == mode
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(DsShapes.Input))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isSelected) ds.accent
-                                    else ds.surface
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceContainerLow
                                 )
                                 .clickable { viewModel.isDarkMode.value = mode }
-                                .padding(vertical = DsSpacing.Medium, horizontal = DsSpacing.XSmall),
+                                .padding(vertical = 16.dp, horizontal = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(DsSpacing.XSmall)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    painter = icon,
+                                    imageVector = icon,
                                     contentDescription = text,
-                                    tint = if (isSelected) ds.onAccent
-                                    else ds.secondary
+                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = text,
-                                    style = DsType.Caption.copy(
+                                    style = MaterialTheme.typography.bodySmall.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) ds.onAccent
-                                    else ds.primary
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -837,59 +803,54 @@ fun SettingsScreen(
 
         // 4.5. Onboarding Playback Control Panel
         Card(
-            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
-            // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
-                .fillMaxWidth()
-                .dsShadow(DsShapes.CardSmall),
-            shape = RoundedCornerShape(DsShapes.CardSmall),
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ds.surfaceElevated
+                containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = BorderStroke(DsShapes.BorderWidth, ds.border)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.lucide_external_link),
+                        imageVector = Icons.Default.OpenInNew,
                         contentDescription = "Onboarding Replay Icon",
-                        tint = ds.accent,
-                        modifier = Modifier.size(DsSizes.IconMedium)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Customize Experience",
-                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                        color = ds.primary
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = "If you want to modify your avatar name, your mother tongue language translation index, or change target languages, you can re-run the onboarding configuration setup.",
-                    style = DsType.Footnote,
-                    color = ds.secondary
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(DsSpacing.Medium))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
                     onClick = {
                         viewModel.resetOnboarding()
                         Toast.makeText(context, "Redirecting to premium setup wizard...", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ds.accent, contentColor = ds.onAccent),
-                    // DS PR 7: shared subtle elevation on this primary accent button.
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .dsShadow(DsShapes.Input),
-                    shape = RoundedCornerShape(DsShapes.Input)
+                        .fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(painter = painterResource(R.drawable.lucide_party_popper), contentDescription = "Rerun")
-                    Spacer(modifier = Modifier.width(DsSpacing.Small))
+                    Icon(imageVector = Icons.Default.Celebration, contentDescription = "Rerun")
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text("Re-enact Premium Onboarding Setup", fontWeight = FontWeight.Bold)
                 }
             }
@@ -897,53 +858,50 @@ fun SettingsScreen(
 
         // 5. Hard Reset Database Options (With safety latch!)
         Card(
-            // DS PR 7: shared subtle elevation (4dp, black 14%). The Card's
-            // own elevation stays at the default (0). Border stays 1dp.
             modifier = Modifier
-                .fillMaxWidth()
-                .dsShadow(DsShapes.CardSmall),
-            shape = RoundedCornerShape(DsShapes.CardSmall),
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ds.surfaceElevated
+                containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = BorderStroke(DsShapes.BorderWidth, ds.border)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Column(modifier = Modifier.padding(DsSpacing.Medium)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = "Reset Safety Warning",
-                        tint = ds.error,
-                        modifier = Modifier.size(DsSizes.IconMedium)
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Factory System Reset",
-                        style = DsType.Title3.copy(fontWeight = FontWeight.Bold),
-                        color = ds.error
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
 
-                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = "This will erase all custom added category groups, bilingual story feeds, current bookmarks, and saved cards, restoring the default classic bilingual fables.",
-                    style = DsType.Footnote,
-                    color = ds.error
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
 
-                Spacer(modifier = Modifier.height(DsSpacing.Medium))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
                     onClick = { showResetConfirmation = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = ds.error, contentColor = ds.onError),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(DsShapes.Input)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(painter = painterResource(R.drawable.lucide_refresh_cw), contentDescription = "Reset system")
-                    Spacer(modifier = Modifier.width(DsSpacing.Small))
+                    Icon(imageVector = Icons.Default.Refresh, contentDescription = "Reset system")
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text("Revert to Classic Defaults", fontWeight = FontWeight.Bold)
                 }
             }
@@ -953,17 +911,17 @@ fun SettingsScreen(
     // Safety Latch Double Confirmation Dialog
     if (showResetConfirmation) {
         AlertDialog(
-            shape = RoundedCornerShape(DsShapes.Sheet),
-            containerColor = ds.surfaceElevated,
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             onDismissRequest = { showResetConfirmation = false },
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
-                    Icon(painter = painterResource(R.drawable.lucide_trash), contentDescription = null, tint = ds.error)
-                    Text("Confirm Hard Reset?", style = DsType.Title3.copy(fontWeight = FontWeight.Bold))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    Text("Confirm Hard Reset?", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                 }
             },
-            text = { Text("Are you absolutely sure you want to reset everything? This action cannot be undone.", style = DsType.BodySmall) },
+            text = { Text("Are you absolutely sure you want to reset everything? This action cannot be undone.", style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -971,7 +929,7 @@ fun SettingsScreen(
                         showResetConfirmation = false
                         Toast.makeText(context, "System loaded classic defaults successfully!", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ds.error, contentColor = ds.onError)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
                 ) {
                     Text("Yes, Reset Everything")
                 }
@@ -979,7 +937,7 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showResetConfirmation = false },
-                    colors = ButtonDefaults.textButtonColors(contentColor = ds.secondary)
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
                 ) {
                     Text("Cancel")
                 }
