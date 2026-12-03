@@ -22,7 +22,9 @@ class GreetingScreenshotTest {
 
   @Test
   fun greeting_screenshot() {
-    composeTestRule.setContent { MyApplicationTheme { Text("Bilingual Fable Reader") } }
+    // darkTheme is explicit (no default): the test renders light so the
+    // golden screenshot never depends on the system theme.
+    composeTestRule.setContent { MyApplicationTheme(darkTheme = false) { Text("Bilingual Fable Reader") } }
 
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/greeting.png")
   }
