@@ -72,7 +72,6 @@ fun ReaderScreen(
     val ds = rememberDsPalette()
 
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
-    val isGlassy = com.example.ui.theme.LocalAppThemeStyle.current == "glassy"
 
     var showImportDialog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
@@ -256,7 +255,6 @@ fun ReaderScreen(
                             alwaysShowTranslation = false,
                             translationLanguage = activeStory?.translationLanguage.orEmpty(),
                             originalLanguage = activeStory?.language.orEmpty(),
-                            isGlassy = isGlassy,
                             onAnalyze = {
                                 com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
                             },

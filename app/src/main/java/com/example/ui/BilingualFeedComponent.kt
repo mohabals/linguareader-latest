@@ -56,8 +56,6 @@ import com.example.ui.theme.DsShapes
 import com.example.ui.theme.DsSizes
 import com.example.ui.theme.DsSpacing
 import com.example.ui.theme.DsType
-import com.example.ui.theme.GlassyCard
-import com.example.ui.theme.LocalAppThemeStyle
 import com.example.ui.theme.rememberDsPalette
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
@@ -134,9 +132,6 @@ fun BilingualFeedComponent(
         feedListState.scrollToItem(targetScroll)
     }
 
-    val appThemeStyle = LocalAppThemeStyle.current
-    val isGlassy = appThemeStyle == "glassy"
-
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -211,7 +206,6 @@ fun BilingualFeedComponent(
                                 originalLanguage = activeStory?.language.orEmpty(),
                                 onWordSelected = selectWord,
                                 selectedWord = selectedWordInfo?.word,
-                                isGlassy = isGlassy,
                                 onAnalyze = {
                                     com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
                                 },
@@ -261,18 +255,13 @@ fun WordParserHudOverlay(
     modifier: Modifier = Modifier
 ) {
     val ds = rememberDsPalette()
-    GlassyCard(
+    Card(
         shape = RoundedCornerShape(DsShapes.Sheet),
-        depth = 6.dp,
-        isClearVariant = false,
+        colors = CardDefaults.cardColors(containerColor = ds.surface),
+        border = BorderStroke(DsShapes.BorderWidth, ds.border),
         modifier = modifier
             .fillMaxWidth()
             .shadow(16.dp, shape = RoundedCornerShape(DsShapes.Sheet))
-            // Opaque solid background: GlassyCard is translucent by design in
-            // both themes (liquid-glass surface / 50% surfaceVariant), so feed
-            // text bled through the sheet. This solid layer sits underneath
-            // the glass surface and makes the popup fully opaque.
-            .background(ds.surface, RoundedCornerShape(DsShapes.Sheet))
     ) {
         Column(
             modifier = Modifier

@@ -19,15 +19,13 @@ import androidx.compose.ui.unit.sp
  * Modern Minimalist design system — central tokens (DS PR 1).
  *
  * Single source of truth for the Bilingual Reader design system (user-approved
- * 2026-12-02): premium iOS-inspired, selective Liquid Glass, Arabic RTL +
+ * 2026-12-02): premium iOS-inspired, Arabic RTL +
  * Russian/English LTR. This file DEFINES the tokens only; it does not change
  * any screen. Screens adopt these tokens in DS PR 2–5.
  *
  * Rules (see DESIGN_GUIDELINES.md at the repo root for the full guide):
- * - Colors: opaque roles only. The only translucency is selective Liquid
- *   Glass ([DsGlass]) for the bottom nav, floating controls, reading tools
- *   and some overlays — never whole screens, and only where text stays
- *   readable. The modal scrim ([DsColors.Scrim]) is black at 32%.
+ * - Colors: opaque roles only. The modal scrim ([DsColors.Scrim]) is black
+ *   at 32%.
  * - Type: fixed scale only. Headings Semibold/Bold, body Regular, captions
  *   1–2 steps smaller. Font is the system font ([DsType.AppFontFamily]), which
  *   supports Arabic + Cyrillic (Noto Sans is an approved alternative if a
@@ -86,22 +84,8 @@ object DsColors {
     val DarkError = Color(0xFFFF453A)
     val DarkOnError = Color(0xFFFFFFFF)
 
-    /** The only translucent element besides selective glass: modal scrim, black 32%. */
+    /** Modal scrim, black 32%. */
     val Scrim = Color(0x52000000)
-}
-
-/** Selective Liquid Glass — translucent surfaces for the bottom nav, floating
- * controls, reading tools and some overlays ONLY. Never for whole screens.
- * Always paired with a 1dp [DsShapes.BorderWidth] border and only over a
- * background where text stays readable (DS PR 5 applies this to the bottom
- * nav and verifies readability). */
-object DsGlass {
-    /** Light glass surface: white at 72%. */
-    val LightSurface = Color(0xB8FFFFFF)
-    /** Dark glass surface: black at 60%. */
-    val DarkSurface = Color(0x99000000)
-    val LightBorder = DsColors.LightBorder
-    val DarkBorder = DsColors.DarkBorder
 }
 
 /** Fixed type scale (sp). Headings Semibold/Bold, body Regular, captions
@@ -277,8 +261,7 @@ object DsStates {
 }
 
 /** Semantic palette — the [DsColors] roles grouped so a screen picks the
- * light or dark set in one place. Opaque only; see [DsGlass] for the single
- * sanctioned translucency. */
+ * light or dark set in one place. Opaque only. */
 data class DsPalette(
     val background: Color,
     val surface: Color,

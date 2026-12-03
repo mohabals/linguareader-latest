@@ -99,29 +99,26 @@ fun PremiumLoginScreen(
     val isDark = LocalIsDarkTheme.current
     val startBg = if (isDark) Color(0xFF0F0E10) else Color(0xFFF9F9FB)
     val endBg = if (isDark) Color(0xFF161519) else Color(0xFFF1F0F5)
-    val appThemeStyle = LocalAppThemeStyle.current
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .drawBehind {
-                if (appThemeStyle != "glassy") {
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(startBg, endBg)
-                        )
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(startBg, endBg)
                     )
-                    drawCircle(
-                        color = Color(0xFF00FFCC).copy(alpha = if (isDark) 0.08f else 0.04f),
-                        radius = 400f,
-                        center = Offset(size.width * 0.15f, size.height * 0.25f)
-                    )
-                    drawCircle(
-                        color = Color(0xFFFF007F).copy(alpha = if (isDark) 0.06f else 0.03f),
-                        radius = 500f,
-                        center = Offset(size.width * 0.85f, size.height * 0.75f)
-                    )
-                }
+                )
+                drawCircle(
+                    color = Color(0xFF00FFCC).copy(alpha = if (isDark) 0.08f else 0.04f),
+                    radius = 400f,
+                    center = Offset(size.width * 0.15f, size.height * 0.25f)
+                )
+                drawCircle(
+                    color = Color(0xFFFF007F).copy(alpha = if (isDark) 0.06f else 0.03f),
+                    radius = 500f,
+                    center = Offset(size.width * 0.85f, size.height * 0.75f)
+                )
             },
         contentAlignment = Alignment.Center
     ) {
@@ -195,20 +192,15 @@ fun PremiumLoginScreen(
             }
 
             // Main Card
-            val isGlassy = appThemeStyle == "glassy"
             Card(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (isGlassy) Modifier.glassySurface(shape = RoundedCornerShape(24.dp), depth = 4.dp)
-                        else Modifier
-                    ),
+                    .fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isGlassy) Color.Transparent else MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
-                elevation = CardDefaults.cardElevation(defaultElevation = if (isGlassy) 0.dp else 2.dp),
-                border = if (isGlassy) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
             ) {
                 Column(
                     modifier = Modifier.padding(DesignTokens.Space16),

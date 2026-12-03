@@ -62,7 +62,6 @@ import androidx.compose.ui.zIndex
 import com.example.model.SentenceCard
 import com.example.model.WikiElementType
 import com.example.model.WikipediaArticle
-import com.example.ui.theme.LocalAppThemeStyle
 import com.example.ui.theme.DesignTokens
 import com.example.util.LanguageUtils
 import com.example.viewmodel.ReaderViewModel
@@ -84,7 +83,6 @@ fun WikipediaReaderComponent(
 
     val listState = rememberLazyListState()
     val context = LocalContext.current
-    val isGlassy = LocalAppThemeStyle.current == "glassy"
     var isConfigOpen by remember { mutableStateOf(false) }
     var selectedWordInfo by remember(article.title, article.lang) {
         mutableStateOf<WordParsingInfo?>(null)
@@ -323,7 +321,6 @@ fun WikipediaReaderComponent(
                                 originalLanguage = article.lang,
                                 onWordSelected = selectWord,
                                 selectedWord = selectedWordInfo?.word,
-                                isGlassy = isGlassy,
                                 onAnalyze = null,
                                 onSpeak = speakText,
                                 showMarkStoppedButton = false,

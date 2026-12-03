@@ -99,7 +99,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     // Global Settings State Flows (User-controlled attributes)
     val fontSizeScale = MutableStateFlow(1f)
     val isDarkMode = MutableStateFlow<Boolean?>(null) // null = system, true = dark, false = light
-    val appTheme = MutableStateFlow("natural") // "natural" or "glassy"
     val showTranslationAlways = MutableStateFlow(true)
     val speechPitch = MutableStateFlow(1.0f)
     val speechRate = MutableStateFlow(1.0f)
@@ -678,17 +677,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             "light" -> false
             else -> null
         }
-        appTheme.value = sharedPrefs.getString("key_app_theme", "natural") ?: "natural"
         showTranslationAlways.value = sharedPrefs.getBoolean("key_show_translation", true)
         speechPitch.value = sharedPrefs.getFloat("key_speech_pitch", 1.0f)
         speechRate.value = sharedPrefs.getFloat("key_speech_rate", 1.0f)
 
         // Save settings automatically when changed
-        viewModelScope.launch {
-            appTheme.collect { theme ->
-                sharedPrefs.edit().putString("key_app_theme", theme).apply()
-            }
-        }
         viewModelScope.launch {
             fontSizeScale.collect { sharedPrefs.edit().putFloat("key_font_size", it).apply() }
         }

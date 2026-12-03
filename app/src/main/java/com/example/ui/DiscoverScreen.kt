@@ -57,7 +57,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.example.R
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -71,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
-import com.example.ui.theme.LocalAppThemeStyle
 import com.example.ui.theme.DsShapes
 import com.example.ui.theme.DsSizes
 import com.example.ui.theme.DsSpacing
@@ -154,10 +152,7 @@ fun DiscoverScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                if (LocalAppThemeStyle.current == "glassy") Color.Transparent
-                else ds.background
-            )
+            .background(ds.background)
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }

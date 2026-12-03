@@ -138,7 +138,7 @@ curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5
 curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5aa/reading-new.png -o shots/reading-new.png || echo "reading-new download failed" >> shots/notes.log
 swipe_up; shot 14-feed-scrolled; tap 97 240 2; shot 14b-after-feed-back
 nav_saved; shot 15-saved
-ensure_app; nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png; cp shots/16-home.png shots/ds-icons-home.png; cp shots/16-home.png shots/ds-depth-home.png
+ensure_app; nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png; cp shots/16-home.png shots/ds-icons-home.png; cp shots/16-home.png shots/ds-depth-home.png; cp shots/16-home.png shots/ds8-home.png
 # DS PR 2: ds-home.png is the Home (Library) sanity-check shot.
 # DS PR 6: ds-icons-home.png is the Lucide-icons Home sanity-check shot.
 # DS PR 7: ds-depth-home.png is the subtle-depth Home sanity-check shot.
@@ -159,11 +159,11 @@ for i in 1 2 3; do
   adb shell input keyevent 111; sleep 1
   ensure_app; nav_settings
 done
-shot 18-settings; cp shots/18-settings.png shots/ds-settings.png; cp shots/18-settings.png shots/ds-icons-settings.png; cp shots/18-settings.png shots/ds-depth-settings.png
+shot 18-settings; cp shots/18-settings.png shots/ds-settings.png; cp shots/18-settings.png shots/ds-icons-settings.png; cp shots/18-settings.png shots/ds-depth-settings.png; cp shots/18-settings.png shots/ds8-settings.png
 # DS PR 4: ds-settings.png is the Settings sanity-check shot.
 # DS PR 6: ds-icons-settings.png is the Lucide-icons Settings sanity-check shot.
 # DS PR 7: ds-depth-settings.png is the subtle-depth Settings sanity-check shot.
-swipe_up; shot 19-settings-scrolled; cp shots/19-settings-scrolled.png shots/ds-settings-scrolled.png
+swipe_up; shot 19-settings-scrolled; cp shots/19-settings-scrolled.png shots/ds-settings-scrolled.png; cp shots/19-settings-scrolled.png shots/ds8-settings-scrolled.png
 swipe_up; shot 20-settings-scrolled2
 swipe_up; shot 21-settings-bottom
 nav_discover; shot 22-discover

@@ -23,12 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +46,6 @@ import com.example.ui.pressScale
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
 import com.example.ui.theme.DesignTokens
-import com.example.ui.theme.DsGlass
 import com.example.ui.theme.DsShapes
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
@@ -67,19 +63,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: ReaderViewModel = viewModel()
             val isDarkModeSetting by viewModel.isDarkMode.collectAsState()
-            val appThemeStyle by viewModel.appTheme.collectAsState()
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             val darkTheme = when (isDarkModeSetting) {
                 null -> systemDark
                 true -> true
                 false -> false
             }
-            MyApplicationTheme(darkTheme = darkTheme, appThemeStyle = appThemeStyle) {
-                CompositionLocalProvider(com.example.ui.theme.LocalAppThemeStyle provides appThemeStyle) {
-                    com.example.ui.theme.GlassyBackground {
-                        MainAppContainer(viewModel)
-                    }
-                }
+            MyApplicationTheme(darkTheme = darkTheme) {
+                MainAppContainer(viewModel)
             }
         }
     }
@@ -183,7 +174,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = if (com.example.ui.theme.LocalAppThemeStyle.current == "glassy") Color.Transparent else MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (currentScreen != ReaderScreenType.FEED) {
                 AnimatedVisibility(
@@ -242,7 +233,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            GlassyNavItem(
+                            PlainNavItem(
                                 selected = currentScreen == ReaderScreenType.DISCOVER,
                                 onClick = { currentScreen = ReaderScreenType.DISCOVER },
                                 icon = {
@@ -255,7 +246,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 label = "Explore"
                             )
 
-                            GlassyNavItem(
+                            PlainNavItem(
                                 selected = currentScreen == ReaderScreenType.LIBRARY,
                                 onClick = { currentScreen = ReaderScreenType.LIBRARY },
                                 icon = {
@@ -268,7 +259,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 label = "Home"
                             )
 
-                            GlassyNavItem(
+                            PlainNavItem(
                                 selected = currentScreen == ReaderScreenType.FEED,
                                 onClick = { currentScreen = ReaderScreenType.FEED },
                                 icon = {
@@ -281,7 +272,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 label = "Active Read"
                             )
 
-                            GlassyNavItem(
+                            PlainNavItem(
                                 selected = currentScreen == ReaderScreenType.SAVED,
                                 onClick = { currentScreen = ReaderScreenType.SAVED },
                                 icon = {
@@ -294,7 +285,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 label = "Reviews"
                             )
 
-                            GlassyNavItem(
+                            PlainNavItem(
                                 selected = currentScreen == ReaderScreenType.SETTINGS,
                                 onClick = { currentScreen = ReaderScreenType.SETTINGS },
                                 icon = {
@@ -320,7 +311,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(if (com.example.ui.theme.LocalAppThemeStyle.current == "glassy") Color.Transparent else MaterialTheme.colorScheme.background)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
             // Background job progress (feature-progress): shown on
             // non-Discover tabs while a Read Live translation or an Import
@@ -534,7 +525,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
 }
 
 @Composable
-fun RowScope.GlassyNavItem(
+fun RowScope.PlainNavItem(
     selected: Boolean,
     onClick: () -> Unit,
     icon: @Composable () -> Unit,
@@ -544,7 +535,6 @@ fun RowScope.GlassyNavItem(
     val ds = rememberDsPalette()
     val liftOffset by animateDpAsState(targetValue = if (selected) (-10).dp else 0.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "NavItemLift")
     val scale by animateFloatAsState(targetValue = if (selected) 1.18f else 1.0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "DockIconScale")
-    val pocketShadowElevation by animateDpAsState(targetValue = if (selected) 6.dp else 1.5.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow), label = "PocketShadow")
 
     // DS PR 5: tokenized content color. Dark selected stays the deliberate
     // brand teal (#00FFCC); everything else comes from ds.*. The teal is
@@ -556,15 +546,9 @@ fun RowScope.GlassyNavItem(
         if (selected) ds.accent else ds.secondary
     }
 
-    // DS PR 5: selective glass via DsGlass (light white 72% / dark black
-    // 60%). One surface for both states; selected is distinguished by the
-    // lift, scale and dot, not by pocket opacity. Icons stay readable:
-    // accent/teal + secondary on the glass in both themes.
-    val pocketColor = if (isDark) DsGlass.DarkSurface else DsGlass.LightSurface
-
-    val pocketBlurEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        android.graphics.RenderEffect.createBlurEffect(15f, 15f, android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect()
-    } else null
+    // DS PR 8: opaque pocket, no translucency, blur or specular shadow.
+    // Selected is distinguished by the lift, scale and dot.
+    val pocketColor = if (selected) ds.surfaceElevated else ds.surface
 
     // Press-scale (Polish PR D): 100ms, graphicsLayer lambda, on the nav
     // item itself. Composes with the selected-state scale on the inner Box.
@@ -593,23 +577,11 @@ fun RowScope.GlassyNavItem(
                     scaleY = scale
                 }
                 .size(52.dp)
-                .shadow(
-                    elevation = pocketShadowElevation,
-                    shape = RoundedCornerShape(22.dp),
-                    clip = false,
-                    ambientColor = if (isDark) Color(0xFF00FFCC).copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
-                    spotColor = if (isDark) Color(0xFFFF007F).copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.10f)
-                )
-                .drawBehind {
-                    drawRoundRect(color = pocketColor, cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()))
-                }
+                .background(pocketColor, RoundedCornerShape(22.dp))
                 .border(width = DsShapes.BorderWidth, color = ds.border, shape = RoundedCornerShape(22.dp))
                 .clip(RoundedCornerShape(22.dp)),
             contentAlignment = Alignment.Center
         ) {
-            if (pocketBlurEffect != null) {
-                Box(modifier = Modifier.fillMaxSize().graphicsLayer { renderEffect = pocketBlurEffect })
-            }
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 icon()
             }
