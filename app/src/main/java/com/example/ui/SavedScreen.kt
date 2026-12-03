@@ -14,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,9 +28,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -55,7 +51,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.res.pluralStringResource
 import com.example.R
-import com.example.ui.theme.DesignTokens
 
 @Composable
 fun SavedScreen(
@@ -108,14 +103,8 @@ fun SavedScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                // DS PR 5: use the shared EmptyState (icon + short text +
-                // one action). Same icon, message and action as the previous
-                // one-off empty state; the longer explanatory body and the
-                // button's leading icon are dropped for consistency.
                 EmptyState(
-                    // DS PR 6 fix: Painter (EmptyState takes a Painter now —
-                    // vectorResource does not resolve here).
-                    icon = painterResource(R.drawable.lucide_bookmark),
+                    icon = Icons.Default.Bookmark,
                     message = "Saved reviews is empty",
                     actionLabel = "Start reading",
                     onAction = onNavigateToFeed
@@ -174,7 +163,6 @@ fun SavedScreen(
                         ) { index, group ->
                             val isExpanded = expandedGroupId == group.id
                             val groupStories = savedStories.filter { it.groupId == group.id }
-                            val gradientColors = getCollectionGradient(group.id)
                             
                             val animatedCardHeight by animateDpAsState(
                                 targetValue = if (isExpanded) 380.dp else 174.dp,
@@ -189,24 +177,19 @@ fun SavedScreen(
                                 modifier = Modifier
                                     .width(300.dp)
                                     .height(animatedCardHeight)
-                                    .shadow(
-                                        elevation = if (isExpanded) 12.dp else 4.dp,
-                                        shape = RoundedCornerShape(DesignTokens.CornerLarge)
-                                    )
-                                    .clip(RoundedCornerShape(DesignTokens.CornerLarge))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable {
                                         expandedGroupId = if (isExpanded) null else group.id
                                         coroutineScope.launch {
                                             listState.animateScrollToItem(index)
                                         }
                                     },
-                                colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.inverseSurface)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(brush = Brush.linearGradient(colors = gradientColors))
-                                        .padding(DesignTokens.Space16)
+                                        .padding(16.dp)
                                 ) {
                                     // Background Watermark Index
                                     Text(
@@ -214,7 +197,7 @@ fun SavedScreen(
                                         style = MaterialTheme.typography.displayMedium.copy(
                                             fontWeight = FontWeight.Black,
                                             fontSize = 48.sp,
-                                            color = Color.White.copy(alpha = 0.11f)
+                                            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.11f)
                                         ),
                                         modifier = Modifier.align(Alignment.TopEnd)
                                     )
@@ -227,36 +210,36 @@ fun SavedScreen(
                                             Text(
                                                 text = "REVIEW CATEGORY",
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = DesignTokens.LabelFloor,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     letterSpacing = 1.sp,
-                                                    color = Color.White.copy(alpha = 0.6f)
+                                                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.6f)
                                                 )
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = group.name,
                                                 style = MaterialTheme.typography.titleLarge.copy(
-                                                    color = Color.White,
+                                                    color = MaterialTheme.colorScheme.inverseOnSurface,
                                                     fontWeight = FontWeight.Bold
                                                 ),
                                                 maxLines = 1,
                                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                             )
-                                            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                                            Spacer(modifier = Modifier.height(8.dp))
                                             Surface(
-                                                color = Color.White.copy(alpha = 0.18f),
+                                                color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.18f),
                                                 shape = RoundedCornerShape(8.dp)
                                             ) {
                                                 val countText = "  " + pluralStringResource(R.plurals.story_review_count, groupStories.size, groupStories.size) + "  "
                                                 Text(
                                                     text = countText,
                                                     style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = DesignTokens.LabelFloor,
-                                                        color = Color.White,
+                                                        fontSize = 12.sp,
+                                                        color = MaterialTheme.colorScheme.inverseOnSurface,
                                                         fontWeight = FontWeight.Bold
                                                     ),
-                                                    modifier = Modifier.padding(horizontal = DesignTokens.Space8, vertical = DesignTokens.Space4)
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                 )
                                             }
                                         }
@@ -274,40 +257,40 @@ fun SavedScreen(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .clip(RoundedCornerShape(12.dp))
-                                                            .background(Color.White.copy(alpha = 0.08f))
+                                                            .background(MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.08f))
                                                             .clickable {
                                                                 selectedStoryForReview = story
                                                             }
-                                                            .padding(DesignTokens.Space12),
+                                                            .padding(12.dp),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Default.MenuBook,
                                                             contentDescription = null,
-                                                            tint = Color.White,
+                                                            tint = MaterialTheme.colorScheme.inverseOnSurface,
                                                             modifier = Modifier.size(16.dp)
                                                         )
-                                                        Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                                                        Spacer(modifier = Modifier.width(8.dp))
                                                         Text(
                                                             text = story.title,
                                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                                            color = Color.White,
+                                                            color = MaterialTheme.colorScheme.inverseOnSurface,
                                                             maxLines = 1,
                                                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                                             modifier = Modifier.weight(1f)
                                                         )
                                                         Surface(
-                                                            color = Color.White.copy(alpha = 0.15f),
-                                                            shape = RoundedCornerShape(DesignTokens.CornerSmall)
+                                                            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.15f),
+                                                            shape = RoundedCornerShape(8.dp)
                                                         ) {
                                                             Text(
                                                                 text = " $storySavedCount ",
                                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                                    fontSize = DesignTokens.LabelFloor,
-                                                                    color = Color.White,
+                                                                    fontSize = 12.sp,
+                                                                    color = MaterialTheme.colorScheme.inverseOnSurface,
                                                                     fontWeight = FontWeight.Bold
                                                                 ),
-                                                                modifier = Modifier.padding(horizontal = DesignTokens.Space8, vertical = DesignTokens.Space4)
+                                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                             )
                                                         }
                                                     }
@@ -323,15 +306,15 @@ fun SavedScreen(
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .sizeIn(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
-                                                    .clip(RoundedCornerShape(DesignTokens.CornerMedium))
-                                                    .background(Color.White.copy(alpha = 0.25f)),
+                                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.25f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
                                                     imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                                     contentDescription = "Expand Review List",
-                                                    tint = Color.White,
+                                                    tint = MaterialTheme.colorScheme.inverseOnSurface,
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                             }
@@ -378,7 +361,7 @@ fun SavedScreen(
                             Text(
                                 text = "REVIEWING STORY",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = DesignTokens.LabelFloor,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp
                                 ),
@@ -397,7 +380,7 @@ fun SavedScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = DesignTokens.Space24),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -430,15 +413,5 @@ fun SavedScreen(
                 }
             }
         }
-    }
-}
-
-private fun getCollectionGradient(groupId: Int): List<Color> {
-    return when (groupId % 5) {
-        0 -> listOf(Color(0xFF2E3D30), Color(0xFF4A5D4E)) // Deep Forest Pine
-        1 -> listOf(Color(0xFF3B2F2F), Color(0xFF5A4A4A)) // Cozy Warm Walnut
-        2 -> listOf(Color(0xFF2B3A4A), Color(0xFF42576C)) // Soft Slate Blue
-        3 -> listOf(Color(0xFF4A3E3D), Color(0xFF6B5B5A)) // Earthy Terracotta/Mocha
-        else -> listOf(Color(0xFF2E2C33), Color(0xFF4A4652)) // Rich Mysterious Obsidian/Grape
     }
 }

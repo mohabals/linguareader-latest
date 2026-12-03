@@ -46,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -75,13 +76,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
 import com.example.util.LanguageUtils
-import androidx.compose.ui.draw.shadow
-import com.example.ui.theme.dsShadow
-import com.example.ui.theme.DsShapes
-import com.example.ui.theme.DsSizes
-import com.example.ui.theme.DsSpacing
-import com.example.ui.theme.DsType
-import com.example.ui.theme.rememberDsPalette
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -112,7 +106,6 @@ fun SentenceItemView(
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val ds = rememberDsPalette()
 
     val currentOnReveal = rememberUpdatedState(onRevealTranslation)
     LaunchedEffect(isExpanded) {
@@ -143,14 +136,14 @@ fun SentenceItemView(
         label = "star_scale"
     )
 
-    // Opaque only (DS): the card is ds.surfaceElevated in both states;
+    // Opaque only: the card is surface in both states;
     // expanded is distinguished by the accent border below.
-    val containerColor = ds.surfaceElevated
+    val containerColor = MaterialTheme.colorScheme.surface
 
     val borderStroke = if (isExpanded) {
-        BorderStroke(DsShapes.BorderWidth, ds.accent)
+        BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
     } else {
-        BorderStroke(DsShapes.BorderWidth, ds.border)
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     }
 
     Card(
@@ -158,12 +151,10 @@ fun SentenceItemView(
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             isExpanded = !isExpanded
         },
-        // DS PR 7: shared subtle elevation (4dp, black 14%) on the old
-        // word-chip card. Layout, chips, splitting and behaviour unchanged;
-        // the Card's own elevation stays at the default (0). Border stays 1dp.
+        // Stock M3 Card: default elevation. Layout, chips, splitting and
+        // behaviour unchanged; border stays 1dp.
         modifier = modifier
             .fillMaxWidth()
-            .dsShadow(DsShapes.CardSmall)
             .testTag("sentence_card_$index")
             .animateContentSize(
                 animationSpec = spring(
@@ -172,58 +163,58 @@ fun SentenceItemView(
                 )
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(DsShapes.CardSmall),
+        shape = RoundedCornerShape(16.dp),
         border = borderStroke
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = DsSpacing.Medium, vertical = DsSpacing.Medium)
+                .padding(horizontal = 16.dp, vertical = 16.dp)
                 .fillMaxWidth()
         ) {
             // Top Header: Card index, stopped-here badge, quick star & expand chevron
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = DsSpacing.Small),
+                    .padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "CARD #${index + 1}",
-                        style = DsType.Caption.copy(
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = DsType.Caption.fontSize,
+                            fontSize = MaterialTheme.typography.labelMedium.fontSize,
                             letterSpacing = 1.2.sp,
-                            color = ds.accent
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
 
                     if (isStoppedHere) {
                         Surface(
-                            color = ds.surfaceElevated,
-                            shape = RoundedCornerShape(DsShapes.ButtonSmall)
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = DsSpacing.Small, vertical = DsSpacing.XSmall)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = "Stopped Here",
-                                    tint = ds.success,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "Last stopped here",
-                                    style = DsType.Caption.copy(
+                                    style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.Bold,
-                                        color = ds.success,
-                                        fontSize = DsType.Caption.fontSize
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontSize = MaterialTheme.typography.labelMedium.fontSize
                                     )
                                 )
                             }
@@ -242,7 +233,7 @@ fun SentenceItemView(
                                 onToggleSaved()
                             },
                             modifier = Modifier
-                                .size(DsSizes.MinTouchTarget)
+                                .size(48.dp)
                                 .scale(scaleFactor)
                                 .testTag("save_sentence_button_$index")
                         ) {
@@ -250,11 +241,11 @@ fun SentenceItemView(
                                 imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                 contentDescription = if (sentence.isSaved) "Remove from saved" else "Save sentence",
                                 tint = if (sentence.isSaved) {
-                                    ds.accent
+                                    MaterialTheme.colorScheme.primary
                                 } else {
-                                    ds.secondary
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                modifier = Modifier.size(DsSizes.IconSmall)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -266,13 +257,13 @@ fun SentenceItemView(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             isExpanded = !isExpanded
                         },
-                        modifier = Modifier.size(DsSizes.MinTouchTarget)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                             contentDescription = if (isExpanded) "Collapse translation" else "Expand translation",
-                            tint = ds.secondary,
-                            modifier = Modifier.size(DsSizes.IconSmall)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -287,8 +278,8 @@ fun SentenceItemView(
                         sentence.originalText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
                     }
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(DsSpacing.XSmall),
-                        verticalArrangement = Arrangement.spacedBy(DsSpacing.XSmall),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         words.forEach { word ->
@@ -296,11 +287,11 @@ fun SentenceItemView(
                             val chipTarget = cleanWord.ifEmpty { word }
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(DsShapes.ButtonSmall))
-                                    // Grey pill on the white card (ds.surface); the
+                                    .clip(RoundedCornerShape(12.dp))
+                                    // Grey pill on the card (surfaceContainerLow); the
                                     // expanded state is carried by the accent text,
                                     // not by a tinted background (opaque only).
-                                    .background(ds.surface)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                     .clickable(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -308,17 +299,17 @@ fun SentenceItemView(
                                         },
                                         role = Role.Button
                                     )
-                                    .padding(horizontal = DsSpacing.Small, vertical = DsSpacing.XSmall)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = word,
-                                    style = DsType.Headline.copy(
+                                    style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = (16 * fontSizeScale).sp,
                                         lineHeight = (22 * fontSizeScale).sp,
                                         textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                                     ),
-                                    color = if (isExpanded) ds.accent else ds.primary
+                                    color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -326,14 +317,14 @@ fun SentenceItemView(
                 } else {
                     Text(
                         text = sentence.originalText,
-                        style = DsType.Title2.copy(
+                        style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = (16 * fontSizeScale).sp,
                             lineHeight = (24 * fontSizeScale).sp,
                             textAlign = if (isRtlOriginal) TextAlign.End else TextAlign.Start,
                             textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                         ),
-                        color = if (isExpanded) ds.accent else ds.primary,
+                        color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -341,20 +332,20 @@ fun SentenceItemView(
 
             // Optional inline translation if explicitly enabled by caller
             if (alwaysShowTranslation && !isExpanded) {
-                Spacer(modifier = Modifier.height(DsSpacing.Small))
+                Spacer(modifier = Modifier.height(8.dp))
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
                     Text(
                         text = sentence.translatedText,
-                        style = DsType.BodySmall.copy(
+                        style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.Normal,
                             fontSize = (15 * fontSizeScale).sp,
                             lineHeight = (22 * fontSizeScale).sp,
                             textAlign = if (isRtlTranslated) TextAlign.End else TextAlign.Start,
                             textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Ltr
                         ),
-                        color = ds.secondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -370,28 +361,28 @@ fun SentenceItemView(
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Spacer(modifier = Modifier.height(DsSpacing.Small))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     HorizontalDivider(
-                        color = ds.border,
+                        color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 1.dp
                     )
 
-                    Spacer(modifier = Modifier.height(DsSpacing.Small))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = translationHeader,
-                        style = DsType.Caption.copy(
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = DsType.Caption.fontSize,
+                            fontSize = MaterialTheme.typography.labelMedium.fontSize,
                             letterSpacing = 1.sp,
                             textAlign = if (isRtlTranslated) TextAlign.End else TextAlign.Start
                         ),
-                        color = ds.accent,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(DsSpacing.Small))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     if (sentence.translatedText.isNotBlank()) {
                         CompositionLocalProvider(
@@ -399,34 +390,34 @@ fun SentenceItemView(
                         ) {
                             Text(
                                 text = sentence.translatedText,
-                                style = DsType.BodySmall.copy(
+                                style = MaterialTheme.typography.bodyLarge.copy(
                                     fontWeight = FontWeight.Normal,
-                                    fontSize = (DsType.BodySmall.fontSize.value * fontSizeScale).sp,
-                                    lineHeight = (DsType.BodySmall.lineHeight.value * fontSizeScale).sp,
+                                    fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value * fontSizeScale).sp,
+                                    lineHeight = (MaterialTheme.typography.bodyLarge.lineHeight.value * fontSizeScale).sp,
                                     textAlign = if (isRtlTranslated) TextAlign.End else TextAlign.Start,
                                     textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Ltr
                                 ),
-                                color = ds.secondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                     } else if (isTranslationLoading) {
                         Text(
                             text = "Translating...",
-                            style = DsType.Footnote,
-                            color = ds.secondary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else if (translationUnavailable || sentence.translatedText.isBlank()) {
                         Text(
                             text = "translation unavailable",
-                            style = DsType.Footnote,
-                            color = ds.secondary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(DsSpacing.Small))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Card action controls (Gemini AI, TTS, Google Translate, Stopped Here, Copy)
                     Row(
@@ -445,8 +436,8 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = Icons.Filled.AutoAwesome,
                                     contentDescription = "Analyze Sentence with Gemini AI",
-                                    tint = ds.accent,
-                                    modifier = Modifier.size(DsSizes.IconSmall)
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -462,7 +453,7 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,
                                     contentDescription = "Play Pronunciation Audio",
-                                    tint = ds.accent,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -493,8 +484,8 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = Icons.Default.Translate,
                                     contentDescription = "Google Translate",
-                                    tint = ds.accent,
-                                    modifier = Modifier.size(DsSizes.IconSmall)
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -510,7 +501,7 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = if (isStoppedHere) Icons.Default.CheckCircle else Icons.Default.Check,
                                     contentDescription = if (isStoppedHere) "This is the stopping point" else "Mark as stopped here",
-                                    tint = if (isStoppedHere) ds.success else ds.secondary,
+                                    tint = if (isStoppedHere) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -532,8 +523,8 @@ fun SentenceItemView(
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,
                                 contentDescription = "Copy sentence",
-                                tint = ds.secondary,
-                                modifier = Modifier.size(DsSizes.IconSmall)
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }

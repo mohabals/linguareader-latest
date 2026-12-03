@@ -19,8 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -75,26 +73,18 @@ fun VerificationPendingScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
-                    )
-                )
-            )
+            .background(MaterialTheme.colorScheme.surface)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(DesignTokens.Space24),
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Spacer(modifier = Modifier.height(DesignTokens.Space16))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Animated Envelope Graphics
             Box(
@@ -118,7 +108,7 @@ fun VerificationPendingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space24))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Header Texts
             Text(
@@ -128,7 +118,7 @@ fun VerificationPendingScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = "We sent a verification link to:",
@@ -137,7 +127,7 @@ fun VerificationPendingScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space8))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = userEmail,
@@ -146,7 +136,7 @@ fun VerificationPendingScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = DesignTokens.Space12, vertical = DesignTokens.Space8)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -159,7 +149,7 @@ fun VerificationPendingScreen(
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space24))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Info Alerts or Fallback Notice
             AnimatedVisibility(visible = isFallback) {
@@ -171,14 +161,7 @@ fun VerificationPendingScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
                     ),
-                    border = CardDefaults.outlinedCardBorder().copy(
-                        brush = Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f)
-                            )
-                        )
-                    )
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -197,7 +180,7 @@ fun VerificationPendingScreen(
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
-                        Spacer(modifier = Modifier.height(DesignTokens.Space8))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "To test email verification without relying on external servers, tap 'Simulate Verification Bypass' below to automatically activate this user.",
                             style = MaterialTheme.typography.bodySmall,
@@ -229,9 +212,9 @@ fun VerificationPendingScreen(
                                 else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
                                 shape = RoundedCornerShape(12.dp)
                             )
-                            .padding(DesignTokens.Space16),
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Space12)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
                             imageVector = if (isStatusError) Icons.Default.ErrorOutline else Icons.Default.CheckCircle,
@@ -252,9 +235,8 @@ fun VerificationPendingScreen(
             // Primary Interactive Actions Card
             Card(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(1.dp, RoundedCornerShape(DesignTokens.CornerLarge)),
-                shape = RoundedCornerShape(DesignTokens.CornerLarge),
+                    .fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
@@ -288,7 +270,7 @@ fun VerificationPendingScreen(
                             .height(52.dp)
                             .testTag("verify_refresh_button"),
                         enabled = !isCheckingStatus,
-                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         if (isCheckingStatus) {
                             CircularProgressIndicator(
@@ -320,7 +302,7 @@ fun VerificationPendingScreen(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("open_email_app_button"),
-                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(imageVector = Icons.Default.Email, contentDescription = "Inbox")
                         Spacer(modifier = Modifier.width(8.dp))
@@ -347,7 +329,7 @@ fun VerificationPendingScreen(
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("resend_email_button"),
-                        shape = RoundedCornerShape(DesignTokens.CornerMedium)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(imageVector = Icons.Default.SendToMobile, contentDescription = "Resend")
                         Spacer(modifier = Modifier.width(8.dp))
@@ -375,7 +357,7 @@ fun VerificationPendingScreen(
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.secondary
                     ),
-                    shape = RoundedCornerShape(DesignTokens.CornerMedium),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f))
                 ) {
                     Icon(imageVector = Icons.Default.DeveloperMode, contentDescription = "Dev Mode")
@@ -397,11 +379,11 @@ fun VerificationPendingScreen(
                     .testTag("verify_logout_button")
             ) {
                 Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Cancel")
-                Spacer(modifier = Modifier.width(DesignTokens.Space8))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text("Cancel & Back to Log In", fontWeight = FontWeight.Bold)
             }
 
-            Spacer(modifier = Modifier.height(DesignTokens.Space24))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

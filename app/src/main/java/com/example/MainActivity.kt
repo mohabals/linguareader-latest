@@ -8,26 +8,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,14 +32,10 @@ import com.example.ui.LibraryScreen
 import com.example.ui.ReaderScreen
 import com.example.ui.SavedScreen
 import com.example.ui.SettingsScreen
-import com.example.ui.pressScale
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
-import com.example.ui.theme.DesignTokens
-import com.example.ui.theme.DsShapes
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
-import com.example.ui.theme.rememberDsPalette
 import com.example.viewmodel.ReaderViewModel
 
 class MainActivity : ComponentActivity() {
@@ -151,11 +137,6 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     // change so it never stays hidden on a tab that never scrolls.
     LaunchedEffect(currentScreen) { isScrolling = false }
 
-    var isDockRevealed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        isDockRevealed = true
-    }
-
     // A Wikipedia import navigates to the feed on success even if the user
     // switched tabs mid-import (fix-back). DiscoverScreen used to own this
     // collector, but it is disposed on tab switch, so the navigation was
@@ -188,116 +169,62 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         animationSpec = tween(durationMillis = 250)
                     ) + fadeOut(animationSpec = tween(150))
                 ) {
-                    val isDark = LocalIsDarkTheme.current
-                    
-                    val entranceYOffset by animateDpAsState(
-                        targetValue = if (isDockRevealed) 0.dp else 24.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow
-                        ),
-                        label = "DockEntranceY"
-                    )
-                    val entranceScale by animateFloatAsState(
-                        targetValue = if (isDockRevealed) 1f else 0.94f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow
-                        ),
-                        label = "DockEntranceScale"
-                    )
-                    val entranceAlpha by animateFloatAsState(
-                        targetValue = if (isDockRevealed) 1f else 0f,
-                        animationSpec = tween(650),
-                        label = "DockEntranceAlpha"
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
-                            .fillMaxWidth()
-                            .height(100.dp)
-                            .graphicsLayer {
-                                translationY = entranceYOffset.toPx()
-                                scaleX = entranceScale
-                                scaleY = entranceScale
-                                alpha = entranceAlpha
+                    NavigationBar {
+                        NavigationBarItem(
+                            selected = currentScreen == ReaderScreenType.DISCOVER,
+                            onClick = { currentScreen = ReaderScreenType.DISCOVER },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.Explore,
+                                    contentDescription = "Discover Content"
+                                )
                             },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            PlainNavItem(
-                                selected = currentScreen == ReaderScreenType.DISCOVER,
-                                onClick = { currentScreen = ReaderScreenType.DISCOVER },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.lucide_compass),
-                                        contentDescription = "Discover Content",
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                },
-                                label = "Explore"
-                            )
-
-                            PlainNavItem(
-                                selected = currentScreen == ReaderScreenType.LIBRARY,
-                                onClick = { currentScreen = ReaderScreenType.LIBRARY },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.lucide_house),
-                                        contentDescription = "Home",
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                },
-                                label = "Home"
-                            )
-
-                            PlainNavItem(
-                                selected = currentScreen == ReaderScreenType.FEED,
-                                onClick = { currentScreen = ReaderScreenType.FEED },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.lucide_book_open),
-                                        contentDescription = "Reading Feed",
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                },
-                                label = "Active Read"
-                            )
-
-                            PlainNavItem(
-                                selected = currentScreen == ReaderScreenType.SAVED,
-                                onClick = { currentScreen = ReaderScreenType.SAVED },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.lucide_bookmark),
-                                        contentDescription = "Saved Reviews",
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                },
-                                label = "Reviews"
-                            )
-
-                            PlainNavItem(
-                                selected = currentScreen == ReaderScreenType.SETTINGS,
-                                onClick = { currentScreen = ReaderScreenType.SETTINGS },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.lucide_settings),
-                                        contentDescription = "Settings",
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                },
-                                label = "Settings"
-                            )
-                        }
+                            label = { Text("Explore") }
+                        )
+                        NavigationBarItem(
+                            selected = currentScreen == ReaderScreenType.LIBRARY,
+                            onClick = { currentScreen = ReaderScreenType.LIBRARY },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.Home,
+                                    contentDescription = "Home"
+                                )
+                            },
+                            label = { Text("Home") }
+                        )
+                        NavigationBarItem(
+                            selected = currentScreen == ReaderScreenType.FEED,
+                            onClick = { currentScreen = ReaderScreenType.FEED },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.MenuBook,
+                                    contentDescription = "Reading Feed"
+                                )
+                            },
+                            label = { Text("Active Read") }
+                        )
+                        NavigationBarItem(
+                            selected = currentScreen == ReaderScreenType.SAVED,
+                            onClick = { currentScreen = ReaderScreenType.SAVED },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.Bookmark,
+                                    contentDescription = "Saved Reviews"
+                                )
+                            },
+                            label = { Text("Reviews") }
+                        )
+                        NavigationBarItem(
+                            selected = currentScreen == ReaderScreenType.SETTINGS,
+                            onClick = { currentScreen = ReaderScreenType.SETTINGS },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "Settings"
+                                )
+                            },
+                            label = { Text("Settings") }
+                        )
                     }
                 }
             }
@@ -329,7 +256,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                     ),
-                    shape = RoundedCornerShape(DesignTokens.CornerMedium),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp, vertical = 8.dp)
@@ -365,7 +292,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         // Full-screen reading: on the FEED
                         // the title row sits right under the status bar with
                         // minimal padding, so content starts immediately.
-                        .padding(top = if (currentScreen == ReaderScreenType.FEED) 0.dp else DesignTokens.Space16, bottom = if (currentScreen == ReaderScreenType.FEED) 4.dp else 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
+                        .padding(top = if (currentScreen == ReaderScreenType.FEED) 0.dp else 16.dp, bottom = if (currentScreen == ReaderScreenType.FEED) 4.dp else 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (currentScreen == ReaderScreenType.FEED) {
@@ -376,7 +303,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 .size(48.dp)
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.lucide_arrow_left),
+                                imageVector = Icons.Default.ArrowBack,
                                 contentDescription = "Go Home",
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
@@ -392,7 +319,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 ReaderScreenType.SETTINGS -> "APPLICATION CONTROL PANEL"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = DesignTokens.LabelFloor,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp
                             ),
@@ -424,7 +351,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.lucide_ellipsis_vertical),
+                                    imageVector = Icons.Default.MoreVert,
                                     contentDescription = "Reading options",
                                     tint = MaterialTheme.colorScheme.onBackground
                                 )
@@ -441,7 +368,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.lucide_rows_3),
+                                            imageVector = Icons.Default.ViewList,
                                             contentDescription = null,
                                             tint = if (readViewMode == "side-by-side_feed") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -455,7 +382,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.lucide_layout_list),
+                                            imageVector = Icons.Default.List,
                                             contentDescription = null,
                                             tint = if (readViewMode == "classic") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -469,7 +396,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.lucide_search),
+                                            imageVector = Icons.Default.Search,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -521,84 +448,5 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         }
 
         // --- Celebration & Shield Protection Popups Removed ---
-    }
-}
-
-@Composable
-fun RowScope.PlainNavItem(
-    selected: Boolean,
-    onClick: () -> Unit,
-    icon: @Composable () -> Unit,
-    label: String
-) {
-    val isDark = LocalIsDarkTheme.current
-    val ds = rememberDsPalette()
-    val liftOffset by animateDpAsState(targetValue = if (selected) (-10).dp else 0.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "NavItemLift")
-    val scale by animateFloatAsState(targetValue = if (selected) 1.18f else 1.0f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow), label = "DockIconScale")
-
-    // DS PR 5: tokenized content color. Dark selected stays the deliberate
-    // brand teal (#00FFCC); everything else comes from ds.*. The teal is
-    // kept because replacing it with ds.accent would make the selected state
-    // less clear in dark mode.
-    val contentColor = if (isDark) {
-        if (selected) Color(0xFF00FFCC) else ds.secondary
-    } else {
-        if (selected) ds.accent else ds.secondary
-    }
-
-    // DS PR 8: opaque pocket, no translucency, blur or specular shadow.
-    // Selected is distinguished by the lift, scale and dot.
-    val pocketColor = if (selected) ds.surfaceElevated else ds.surface
-
-    // Press-scale (Polish PR D): 100ms, graphicsLayer lambda, on the nav
-    // item itself. Composes with the selected-state scale on the inner Box.
-    // The clickable keeps its default ripple (PR A) via LocalIndication;
-    // only the interactionSource is shared with the press-scale.
-    val navPressSource = remember { MutableInteractionSource() }
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .pressScale(navPressSource)
-            .clickable(
-                interactionSource = navPressSource,
-                indication = LocalIndication.current,
-                onClick = onClick,
-                role = Role.Tab
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    translationY = liftOffset.toPx()
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .size(52.dp)
-                .background(pocketColor, RoundedCornerShape(22.dp))
-                .border(width = DsShapes.BorderWidth, color = ds.border, shape = RoundedCornerShape(22.dp))
-                .clip(RoundedCornerShape(22.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                icon()
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(4.dp))
-        
-        AnimatedVisibility(
-            visible = selected,
-            enter = scaleIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
-            exit = scaleOut() + fadeOut()
-        ) {
-            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(if (isDark) Color(0xFF00FFCC) else ds.accent))
-        }
-        
-        if (!selected) {
-            Spacer(modifier = Modifier.height(5.dp))
-        }
     }
 }

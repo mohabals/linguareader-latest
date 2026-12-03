@@ -1,7 +1,6 @@
 package com.example.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -14,82 +13,14 @@ import androidx.compose.ui.platform.LocalContext
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
-// Redesign PR1 — M3 color schemes from the Claude-reviewed plan.
-// All roles are opaque (alpha 1.0). Depth comes from the tonal
-// surfaceContainer* roles and 1dp outlines, not transparency.
-// The only translucent element in the app is the modal scrim
-// (black at 32%, see DesignTokens.Scrim).
-private val LightColorScheme =
-    lightColorScheme(
-        primary = M3LightPrimary,
-        onPrimary = M3LightOnPrimary,
-        primaryContainer = M3LightPrimaryContainer,
-        onPrimaryContainer = M3LightOnPrimaryContainer,
-        secondary = M3LightSecondary,
-        onSecondary = M3LightOnSecondary,
-        secondaryContainer = M3LightSecondaryContainer,
-        onSecondaryContainer = M3LightOnSecondaryContainer,
-        tertiary = M3LightTertiary,
-        onTertiary = M3LightOnTertiary,
-        tertiaryContainer = M3LightTertiaryContainer,
-        onTertiaryContainer = M3LightOnTertiaryContainer,
-        background = M3LightBackground,
-        onBackground = M3LightOnBackground,
-        surface = M3LightSurface,
-        onSurface = M3LightOnSurface,
-        surfaceVariant = M3LightSurfaceContainer,
-        onSurfaceVariant = M3LightOnSurfaceVariant,
-        surfaceContainerLow = M3LightSurfaceContainerLow,
-        surfaceContainer = M3LightSurfaceContainer,
-        surfaceContainerHigh = M3LightSurfaceContainerHigh,
-        outline = M3LightOutline,
-        outlineVariant = M3LightOutlineVariant,
-        error = M3LightError,
-        onError = M3LightOnError,
-        errorContainer = M3LightErrorContainer,
-        onErrorContainer = M3LightOnErrorContainer,
-        inverseSurface = M3LightInverseSurface,
-        inverseOnSurface = M3LightInverseOnSurface,
-        inversePrimary = M3LightInversePrimary
-    )
-
-private val DarkColorScheme =
-    darkColorScheme(
-        primary = M3DarkPrimary,
-        onPrimary = M3DarkOnPrimary,
-        primaryContainer = M3DarkPrimaryContainer,
-        onPrimaryContainer = M3DarkOnPrimaryContainer,
-        secondary = M3DarkSecondary,
-        onSecondary = M3DarkOnSecondary,
-        secondaryContainer = M3DarkSecondaryContainer,
-        onSecondaryContainer = M3DarkOnSecondaryContainer,
-        tertiary = M3DarkTertiary,
-        onTertiary = M3DarkOnTertiary,
-        tertiaryContainer = M3DarkTertiaryContainer,
-        onTertiaryContainer = M3DarkOnTertiaryContainer,
-        background = M3DarkBackground,
-        onBackground = M3DarkOnBackground,
-        surface = M3DarkSurface,
-        onSurface = M3DarkOnSurface,
-        surfaceVariant = M3DarkSurfaceContainer,
-        onSurfaceVariant = M3DarkOnSurfaceVariant,
-        surfaceContainerLow = M3DarkSurfaceContainerLow,
-        surfaceContainer = M3DarkSurfaceContainer,
-        surfaceContainerHigh = M3DarkSurfaceContainerHigh,
-        outline = M3DarkOutline,
-        outlineVariant = M3DarkOutlineVariant,
-        error = M3DarkError,
-        onError = M3DarkOnError,
-        errorContainer = M3DarkErrorContainer,
-        onErrorContainer = M3DarkOnErrorContainer,
-        inverseSurface = M3DarkInverseSurface,
-        inverseOnSurface = M3DarkInverseOnSurface,
-        inversePrimary = M3DarkInversePrimary
-    )
-
+// DS PR 9 (ds-9-stock-m3): stock Material Design 3 — no custom color
+// schemes. Uses the Compose default lightColorScheme() / darkColorScheme().
+// Dynamic color stays off by default. darkTheme has NO default: the caller
+// (MainActivity) resolves the app setting — System/Light/Dark — and passes
+// the resolved value, so the system theme is never read here.
 @Composable
 fun MyApplicationTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -100,8 +31,8 @@ fun MyApplicationTheme(
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
 
-            darkTheme -> DarkColorScheme
-            else -> LightColorScheme
+            darkTheme -> darkColorScheme()
+            else -> lightColorScheme()
         }
 
     CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {

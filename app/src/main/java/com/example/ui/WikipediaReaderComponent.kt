@@ -62,7 +62,6 @@ import androidx.compose.ui.zIndex
 import com.example.model.SentenceCard
 import com.example.model.WikiElementType
 import com.example.model.WikipediaArticle
-import com.example.ui.theme.DesignTokens
 import com.example.util.LanguageUtils
 import com.example.viewmodel.ReaderViewModel
 
@@ -129,7 +128,7 @@ fun WikipediaReaderComponent(
                         )
                         Text(
                             text = "${LanguageUtils.toDisplayName(article.lang)} → $targetLanguageName",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = DesignTokens.LabelFloor),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -149,7 +148,7 @@ fun WikipediaReaderComponent(
                         CircularProgressIndicator(
                             modifier = Modifier
                                 .size(22.dp)
-                                .padding(end = DesignTokens.Space8),
+                                .padding(end = 8.dp),
                             color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 2.dp
                         )
@@ -261,7 +260,7 @@ fun WikipediaReaderComponent(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(DesignTokens.Space24)
+                            modifier = Modifier.padding(24.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Article,
@@ -284,7 +283,7 @@ fun WikipediaReaderComponent(
                         modifier = Modifier
                             .fillMaxSize()
                             .testTag("wikipedia_sentence_feed"),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = DesignTokens.Space24),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {

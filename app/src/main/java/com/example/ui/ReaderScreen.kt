@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -35,7 +34,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -44,11 +42,6 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import com.example.viewmodel.ReaderViewModel
-import com.example.ui.theme.DsShapes
-import com.example.ui.theme.DsSizes
-import com.example.ui.theme.DsSpacing
-import com.example.ui.theme.DsType
-import com.example.ui.theme.rememberDsPalette
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 
@@ -69,7 +62,6 @@ fun ReaderScreen(
     // keeps the scroll position when switching tabs and coming back.
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val context = LocalContext.current
-    val ds = rememberDsPalette()
 
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
 
@@ -147,35 +139,35 @@ fun ReaderScreen(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(DsSpacing.Large)
+                            modifier = Modifier.padding(24.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LibraryBooks,
                                 contentDescription = "Go to Library",
-                                tint = ds.secondary,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(64.dp)
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "No story selected",
-                                style = DsType.Title2.copy(fontWeight = FontWeight.Bold),
-                                color = ds.primary
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            Spacer(modifier = Modifier.height(DsSpacing.Small))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Go to the Library screen to select a story or create a group category to manage your learning materials.",
-                                style = DsType.BodySmall,
-                                color = ds.secondary,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.widthIn(max = 320.dp)
                             )
                             Spacer(modifier = Modifier.height(24.dp))
                             Button(
                                 onClick = onNavigateToLibrary,
-                                modifier = Modifier.heightIn(min = DsSizes.MinTouchTarget)
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Open Library Tab")
                             }
                         }
@@ -189,37 +181,37 @@ fun ReaderScreen(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(DsSpacing.Large)
+                        modifier = Modifier.padding(24.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Book,
                             contentDescription = "Empty Story Reader",
-                            tint = ds.secondary,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(64.dp)
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = activeStory?.title ?: "Empty Story",
-                            style = DsType.Title2.copy(fontWeight = FontWeight.Bold),
-                            color = ds.primary
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(DsSpacing.Small))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "This story has no sentences imported yet. Type/paste aligned paragraphs, or load a text file directly mapping original to translations.",
-                            style = DsType.BodySmall,
-                            color = ds.secondary,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.widthIn(max = 320.dp)
                         )
                         Spacer(modifier = Modifier.height(24.dp))
                         
-                        Row(horizontalArrangement = Arrangement.spacedBy(DsSpacing.Small)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { showImportDialog = true },
-                                modifier = Modifier.heightIn(min = DsSizes.MinTouchTarget)
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(DsSpacing.Small))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Import Alignments")
                             }
                         }
@@ -229,8 +221,8 @@ fun ReaderScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = DsSpacing.Medium, end = DsSpacing.Medium, top = DsSpacing.Medium, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(DsSpacing.Small),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     itemsIndexed(
@@ -250,7 +242,7 @@ fun ReaderScreen(
                             },
                             onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
                             onCopy = copyMessage,
-                            modifier = Modifier.centerFocusEffect(index, listState),
+                            modifier = Modifier,
                             fontSizeScale = fontSizeScale,
                             alwaysShowTranslation = false,
                             translationLanguage = activeStory?.translationLanguage.orEmpty(),
@@ -273,11 +265,11 @@ fun ReaderScreen(
         if (activeStory != null && !isWordPopupOpen) {
             FloatingActionButton(
                 onClick = { showImportDialog = true },
-                containerColor = ds.accent,
-                contentColor = ds.onAccent,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = DsSpacing.XLarge, end = DsSpacing.Large)
+                    .padding(bottom = 32.dp, end = 24.dp)
                     .size(64.dp)
             ) {
                 Icon(
@@ -292,11 +284,11 @@ fun ReaderScreen(
         if (sentences.isNotEmpty() && !isWordPopupOpen) {
             FloatingActionButton(
                 onClick = { showClearDialog = true },
-                containerColor = ds.surfaceElevated,
-                contentColor = ds.secondary,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(bottom = DsSpacing.XLarge, start = DsSpacing.Large)
+                    .padding(bottom = 32.dp, start = 24.dp)
                     .size(52.dp)
             ) {
                 Icon(
@@ -312,13 +304,13 @@ fun ReaderScreen(
     if (showImportDialog) {
         Dialog(onDismissRequest = { showImportDialog = false }) {
             Surface(
-                shape = RoundedCornerShape(DsShapes.Sheet),
+                shape = RoundedCornerShape(28.dp),
                 tonalElevation = 0.dp,
-                border = BorderStroke(DsShapes.BorderWidth, ds.border),
-                color = ds.surfaceElevated,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(DsSpacing.Medium)
+                    .padding(16.dp)
                     .widthIn(max = 450.dp)
                     .heightIn(max = 560.dp)
             ) {
@@ -346,35 +338,35 @@ fun ReaderScreen(
                 Column(
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
-                        .padding(DsSpacing.Large)
+                        .padding(24.dp)
                 ) {
                     Text(
                         text = "Import to: ${activeStory?.title}",
-                        style = DsType.Title2.copy(fontWeight = FontWeight.Bold),
-                        color = ds.primary
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(DsSpacing.Small))
+                    Spacer(modifier = Modifier.height(8.dp))
                     
                     Text(
                         text = "Instructions: Input sentences. Each line represents one translation pair divided by the '|' pipe character.",
-                        style = DsType.Footnote,
-                        color = ds.secondary
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     
-                    Spacer(modifier = Modifier.height(DsSpacing.Small))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Formatting Helper Box
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(DsShapes.ButtonSmall))
-                            .background(ds.surfaceElevated)
-                            .padding(DsSpacing.Medium)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(16.dp)
                     ) {
                         Text(
                             text = "Original sentence | Translation\nЯ живу в Москве. | I live in Moscow.",
-                            style = DsType.Caption.copy(fontSize = DsType.Caption.fontSize, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                            color = ds.accent
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = MaterialTheme.typography.labelMedium.fontSize, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
 
@@ -387,41 +379,41 @@ fun ReaderScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(160.dp),
-                        shape = RoundedCornerShape(DsShapes.Input),
-                        textStyle = DsType.BodySmall
+                        shape = RoundedCornerShape(12.dp),
+                        textStyle = MaterialTheme.typography.bodyLarge
                     )
 
-                    Spacer(modifier = Modifier.height(DsSpacing.Small))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Text File Attachment Selector Panel
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = DsSizes.MinTouchTarget)
-                            .clip(RoundedCornerShape(DsShapes.Input))
-                            .background(ds.surfaceElevated)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surface)
                             .clickable {
                                 filePickerLauncher.launch("text/plain")
                             }
-                            .padding(DsSpacing.Medium),
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Attachment,
                             contentDescription = "Attach File",
-                            tint = ds.accent,
-                            modifier = Modifier.size(DsSizes.IconSmall)
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.width(DsSpacing.Small))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Load from a (.txt) file",
-                            style = DsType.Footnote.copy(fontWeight = FontWeight.Bold),
-                            color = ds.accent
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(DsSpacing.Small))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Append vs Replace
                     Row(
@@ -431,19 +423,19 @@ fun ReaderScreen(
                         Checkbox(
                             checked = appendInsteadOfReplace,
                             onCheckedChange = { appendInsteadOfReplace = it },
-                            colors = CheckboxDefaults.colors(checkedColor = ds.accent)
+                            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                         )
-                        Spacer(modifier = Modifier.width(DsSpacing.Small))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(
                                 text = "Append to current story",
-                                style = DsType.Footnote.copy(fontWeight = FontWeight.Medium),
-                                color = ds.primary
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Add to existing lines instead of overwriting",
-                                style = DsType.Caption.copy(fontSize = DsType.Caption.fontSize),
-                                color = ds.secondary
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = MaterialTheme.typography.labelMedium.fontSize),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -457,17 +449,17 @@ fun ReaderScreen(
                     ) {
                         TextButton(
                             onClick = { showImportDialog = false },
-                            modifier = Modifier.heightIn(min = DsSizes.MinTouchTarget)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Cancel")
                         }
-                        Spacer(modifier = Modifier.width(DsSpacing.Small))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Button(
                             onClick = {
                                 viewModel.importText(textInput, append = appendInsteadOfReplace)
                                 showImportDialog = false
                             },
-                            modifier = Modifier.heightIn(min = DsSizes.MinTouchTarget)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Import")
                         }
@@ -480,8 +472,8 @@ fun ReaderScreen(
     // Delete All Confirmation Dialog
     if (showClearDialog) {
         AlertDialog(
-            shape = RoundedCornerShape(DsShapes.Sheet),
-            containerColor = ds.surfaceElevated,
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             onDismissRequest = { showClearDialog = false },
             title = { Text("Clear Current Story?") },
@@ -492,8 +484,8 @@ fun ReaderScreen(
                         viewModel.clearActiveStorySentences()
                         showClearDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ds.error),
-                    modifier = Modifier.heightIn(min = DsSizes.MinTouchTarget)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Clear")
                 }
@@ -501,21 +493,11 @@ fun ReaderScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showClearDialog = false },
-                    modifier = Modifier.heightIn(min = DsSizes.MinTouchTarget)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Cancel")
                 }
             }
         )
-    }
-}
-
-private fun getCollectionGradient(groupId: Int): List<Color> {
-    return when (groupId % 5) {
-        0 -> listOf(Color(0xFF2E3D30), Color(0xFF4A5D4E)) // Deep Forest Pine
-        1 -> listOf(Color(0xFF3B2F2F), Color(0xFF5A4A4A)) // Cozy Warm Walnut
-        2 -> listOf(Color(0xFF2B3A4A), Color(0xFF42576C)) // Soft Slate Blue
-        3 -> listOf(Color(0xFF4A3E3D), Color(0xFF6B5B5A)) // Earthy Terracotta/Mocha
-        else -> listOf(Color(0xFF2E2C33), Color(0xFF4A4652)) // Rich Mysterious Obsidian/Grape
     }
 }
