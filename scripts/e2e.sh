@@ -235,6 +235,36 @@ set_sys_theme no; set_app_theme Dark; theme_shots syslight-appdark
 set_sys_theme yes; set_app_theme System; theme_shots sysdark-appsystem
 # Combo 4: system Light + app Light (matching Light/Light)
 set_sys_theme no; set_app_theme Light; theme_shots light
+# DS PR 10 sheets: capture 4 different ModalBottomSheets in Light, then in
+# Dark. Each sheet is opened, screenshotted, then dismissed (Cancel/Dismiss
+# button where one exists, otherwise BACK). Nothing is confirmed or deleted.
+ds10_sheets() { # $1 = light | dark
+  # Word popup: feed, tap the word "tortuga" in the first card.
+  ensure_app; nav_feed; sleep 2
+  tap_text "tortuga" 2
+  shot "ds10-wordpopup-$1"
+  tap_text "Dismiss Parser" 2 || adb shell input keyevent 4; sleep 1
+  # Reader menu: 3-dot "Reading options" button, top-right in the feed.
+  tap_text "Reading options" 2
+  shot "ds10-readermenu-$1"
+  adb shell input keyevent 4; sleep 1
+  # Library delete: Home, tap "Delete Story" on a story row, then Cancel.
+  tap 97 240 2
+  ensure_app; nav_home; sleep 1
+  tap_text "Delete Story" 2
+  shot "ds10-librarydelete-$1"
+  tap_text "Cancel" 2 || adb shell input keyevent 4; sleep 1
+  # Settings delete: Settings, scroll to top, tap "Delete Account
+  # permanently", then Dismiss (never confirm).
+  ensure_app; nav_settings; sleep 1
+  for j in 1 2 3; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  tap_text "Delete Account permanently" 2
+  shot "ds10-settingsdelete-$1"
+  tap_text "Dismiss" 2 || adb shell input keyevent 4; sleep 1
+}
+set_sys_theme no; set_app_theme Light; ds10_sheets light
+set_sys_theme no; set_app_theme Dark; ds10_sheets dark
+set_app_theme Light
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
