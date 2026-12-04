@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +58,9 @@ fun LibraryScreen(
     onNavigateToDiscover: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val groups by viewModel.groups.collectAsState()
-    val allStories by viewModel.allStories.collectAsState()
-    val activeStory by viewModel.activeStory.collectAsState()
+    val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val allStories by viewModel.allStories.collectAsStateWithLifecycle()
+    val activeStory by viewModel.activeStory.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var showCreateGroupDialog by remember { mutableStateOf(false) }
@@ -116,10 +117,10 @@ fun LibraryScreen(
             var showStoriesDialog by remember { mutableStateOf(false) }
             var showBookmarksDialog by remember { mutableStateOf(false) }
 
-            val automaticWikiArticles by viewModel.automaticWikipediaArticles.collectAsState()
-            val isAutomaticWikiLoading by viewModel.isAutomaticWikiLoading.collectAsState()
-            val wikiLang by viewModel.wikiSelectedLanguage.collectAsState()
-            val wikiTargetLang by viewModel.wikiTargetLanguage.collectAsState()
+            val automaticWikiArticles by viewModel.automaticWikipediaArticles.collectAsStateWithLifecycle()
+            val isAutomaticWikiLoading by viewModel.isAutomaticWikiLoading.collectAsStateWithLifecycle()
+            val wikiLang by viewModel.wikiSelectedLanguage.collectAsStateWithLifecycle()
+            val wikiTargetLang by viewModel.wikiTargetLanguage.collectAsStateWithLifecycle()
 
             // Scroll state is rememberSaveable (Polish PR D) so the tab
             // Crossfade keeps the scroll position on tab switch.
@@ -786,7 +787,7 @@ fun LibraryScreen(
                                 modifier = Modifier.heightIn(max = 300.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                itemsIndexed(groups) { idx, grp ->
+                                itemsIndexed(groups, key = { _, grp -> grp.id }) { idx, grp ->
                                     val count = allStories.count { it.groupId == grp.id }
                                     Row(
                                         modifier = Modifier
@@ -952,7 +953,7 @@ fun LibraryScreen(
         }
 
         // 🏆 Immersive Live Wikipedia Reader view Overlay
-        val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsState()
+        val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsStateWithLifecycle()
         activeWikiArticle?.let { article ->
             WikipediaReaderComponent(
                 viewModel = viewModel,

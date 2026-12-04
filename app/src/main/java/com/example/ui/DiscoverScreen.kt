@@ -49,7 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,23 +84,23 @@ fun DiscoverScreen(
 ) {
     val focusManager = LocalFocusManager.current
 
-    val wikiQuery by viewModel.wikiSearchQuery.collectAsState()
-    val wikiLang by viewModel.wikiSelectedLanguage.collectAsState()
-    val wikiLoading by viewModel.isWikiLoading.collectAsState()
-    val wikiMsg by viewModel.wikiMessage.collectAsState()
+    val wikiQuery by viewModel.wikiSearchQuery.collectAsStateWithLifecycle()
+    val wikiLang by viewModel.wikiSelectedLanguage.collectAsStateWithLifecycle()
+    val wikiLoading by viewModel.isWikiLoading.collectAsStateWithLifecycle()
+    val wikiMsg by viewModel.wikiMessage.collectAsStateWithLifecycle()
 
     // Background Read Live progress (fix-back): shown in the banner while a
     // translation keeps running after the reader was closed.
-    val wikiViewerOpen by viewModel.wikiViewerOpen.collectAsState()
-    val wikiInProgress by viewModel.wikiArticleInProgress.collectAsState()
-    val wikiTranslatedCount by viewModel.wikiTranslatedCount.collectAsState()
-    val wikiTotalSentences by viewModel.wikiTotalSentences.collectAsState()
-    val wikiProgress by viewModel.wikiTranslationProgress.collectAsState()
+    val wikiViewerOpen by viewModel.wikiViewerOpen.collectAsStateWithLifecycle()
+    val wikiInProgress by viewModel.wikiArticleInProgress.collectAsStateWithLifecycle()
+    val wikiTranslatedCount by viewModel.wikiTranslatedCount.collectAsStateWithLifecycle()
+    val wikiTotalSentences by viewModel.wikiTotalSentences.collectAsStateWithLifecycle()
+    val wikiProgress by viewModel.wikiTranslationProgress.collectAsStateWithLifecycle()
 
-    val wikiSuggestions by viewModel.wikiSearchSuggestions.collectAsState()
-    val recentSearches by viewModel.recentSearchHistory.collectAsState()
-    val offlineCaches by viewModel.offlineArticles.collectAsState()
-    val targetLang by viewModel.wikiTargetLanguage.collectAsState()
+    val wikiSuggestions by viewModel.wikiSearchSuggestions.collectAsStateWithLifecycle()
+    val recentSearches by viewModel.recentSearchHistory.collectAsStateWithLifecycle()
+    val offlineCaches by viewModel.offlineArticles.collectAsStateWithLifecycle()
+    val targetLang by viewModel.wikiTargetLanguage.collectAsStateWithLifecycle()
 
     var tWikiSearch by remember { mutableStateOf(wikiQuery) }
 
