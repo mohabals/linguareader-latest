@@ -1,0 +1,25 @@
+12-04 12:18:31.619  2426  2426 W Monkey  : args: [-p, com.aistudio.storyreader.fklpwq, -c, android.intent.category.LAUNCHER, 1]
+12-04 12:18:31.619  2426  2426 W Monkey  :  arg: "com.aistudio.storyreader.fklpwq"
+12-04 12:18:31.619  2426  2426 W Monkey  : data="com.aistudio.storyreader.fklpwq"
+12-04 12:18:33.842  2671  2671 W ziparchive: Unable to open '/data/app/~~z_PMfZ7USSFtSr6bjFDDHw==/com.aistudio.storyreader.fklpwq-AKzR0NvXX0McCH8SkOfnTA==/base.dm': No such file or directory
+12-04 12:18:33.842  2671  2671 W ziparchive: Unable to open '/data/app/~~z_PMfZ7USSFtSr6bjFDDHw==/com.aistudio.storyreader.fklpwq-AKzR0NvXX0McCH8SkOfnTA==/base.dm': No such file or directory
+12-04 12:18:38.449   521  2400 W InputManager-JNI: Input channel object 'e944ce8 Splash Screen com.aistudio.storyreader.fklpwq (client)' was disposed without first being removed with the input manager!
+12-04 12:18:38.505   521   539 W ziparchive: Unable to open '/data/app/~~z_PMfZ7USSFtSr6bjFDDHw==/com.aistudio.storyreader.fklpwq-AKzR0NvXX0McCH8SkOfnTA==/base.dm': No such file or directory
+12-04 12:19:50.321  2671  2671 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.aistudio.storyreader.fklpwq>
+12-04 12:19:53.380  2671  2671 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.aistudio.storyreader.fklpwq>
+12-04 12:20:36.716  2671  2671 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.aistudio.storyreader.fklpwq>
+12-04 12:20:40.685  2671  2671 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.aistudio.storyreader.fklpwq>
+12-04 12:22:58.597  2671  2671 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.aistudio.storyreader.fklpwq>
+12-04 12:23:01.411  2671  2671 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.aistudio.storyreader.fklpwq>
+12-04 12:23:03.453   521   937 W InputManager-JNI: Input channel object '318078a com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:23:56.859   521  2558 W InputManager-JNI: Input channel object 'e929d7f com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:24:53.498   521  1677 W InputManager-JNI: Input channel object 'ce8b2b3 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:25:50.276   521   536 W InputManager-JNI: Input channel object '1ea6ec9 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:27:32.956   521  2113 W InputManager-JNI: Input channel object '663ee82 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:27:42.197   521   937 W InputManager-JNI: Input channel object '4781c77 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:27:59.443   521  1677 W InputManager-JNI: Input channel object '6fed3f7 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:28:20.992   521   812 W InputManager-JNI: Input channel object '9104e62 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:29:09.824   521  2400 W InputManager-JNI: Input channel object '493adb7 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:29:19.011   521   812 W InputManager-JNI: Input channel object 'ef8f6f8 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:29:36.126   521   591 W InputManager-JNI: Input channel object '14816f2 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 12:29:57.608   521  1674 W InputManager-JNI: Input channel object 'c94be64 com.aistudio.storyreader.fklpwq/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
