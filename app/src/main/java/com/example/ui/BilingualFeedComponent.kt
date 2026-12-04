@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,11 +68,11 @@ fun BilingualFeedComponent(
     onNavigateToDiscover: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val stories by viewModel.allStories.collectAsState()
-    val activeStory by viewModel.activeStory.collectAsState()
-    val activeStoryId by viewModel.activeStoryId.collectAsState()
-    val sentences by viewModel.sentences.collectAsState()
-    val fontSizeScale by viewModel.fontSizeScale.collectAsState()
+    val stories by viewModel.allStories.collectAsStateWithLifecycle()
+    val activeStory by viewModel.activeStory.collectAsStateWithLifecycle()
+    val activeStoryId by viewModel.activeStoryId.collectAsStateWithLifecycle()
+    val sentences by viewModel.sentences.collectAsStateWithLifecycle()
+    val fontSizeScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     // Fallback if no story is selected yet, select the first available

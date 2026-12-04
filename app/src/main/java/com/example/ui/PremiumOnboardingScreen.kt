@@ -656,7 +656,7 @@ fun LanguagePickerStepView(
                 contentPadding = PaddingValues(bottom = 8.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(filteredLanguages) { lang ->
+                items(filteredLanguages, key = { it.code }) { lang ->
                     val isSelected = selectedLanguage?.code == lang.code
                                     val scale by animateFloatAsState(
                         targetValue = if (isSelected) 1.02f else 1f,

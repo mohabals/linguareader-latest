@@ -43,7 +43,7 @@ step() { tap_text "$1" "$3" && shot "$2"; }
 adb install -r apk/*.apk
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
-shot 01-login
+shot 01-login; cp shots/01-login.png shots/ds11-login.png
 tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
 NAVY=2155
 nav_discover() { tap 188 $NAVY 3; }
@@ -151,7 +151,7 @@ for i in $(seq 1 20); do
   if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
   sleep 15
 done
-shot 13-feed; cp shots/13-feed.png shots/reading-fullscreen.png; cp shots/13-feed.png shots/ds-reading.png; cp shots/13-feed.png shots/ds9-reading.png
+shot 13-feed; cp shots/13-feed.png shots/reading-fullscreen.png; cp shots/13-feed.png shots/ds-reading.png; cp shots/13-feed.png shots/ds9-reading.png; cp shots/13-feed.png shots/ds11-reading.png
 # DS PR 9: ds9-reading.png is the stock-M3 Reading (Feed) sanity-check shot.
 # DS PR 3: ds-reading.png is the Reading (Feed) sanity-check shot; ds-home.png is retaken below for the category-card fix.
 # Preserve the earlier mockups (ci-artifacts bf20f5aa) so this run's force-push does not wipe them.
@@ -159,7 +159,7 @@ curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5
 curl -fsSL https://raw.githubusercontent.com/mohabals/linguareader-latest/bf20f5aa/reading-new.png -o shots/reading-new.png || echo "reading-new download failed" >> shots/notes.log
 swipe_up; shot 14-feed-scrolled; tap 97 240 2; shot 14b-after-feed-back
 nav_saved; shot 15-saved
-ensure_app; nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png; cp shots/16-home.png shots/ds-icons-home.png; cp shots/16-home.png shots/ds-depth-home.png; cp shots/16-home.png shots/ds8-home.png; cp shots/16-home.png shots/ds9-home.png
+ensure_app; nav_home; shot 16-home; cp shots/16-home.png shots/ds-home.png; cp shots/16-home.png shots/ds-icons-home.png; cp shots/16-home.png shots/ds-depth-home.png; cp shots/16-home.png shots/ds8-home.png; cp shots/16-home.png shots/ds9-home.png; cp shots/16-home.png shots/ds11-home.png; cp shots/16-home.png shots/ds11-nav-home.png
 # DS PR 9: ds9-home.png is the stock-M3 Home (Library) sanity-check shot.
 # DS PR 2: ds-home.png is the Home (Library) sanity-check shot.
 # DS PR 6: ds-icons-home.png is the icons Home sanity-check shot.
@@ -181,7 +181,7 @@ for i in 1 2 3; do
   adb shell input keyevent 111; sleep 1
   ensure_app; nav_settings
 done
-shot 18-settings; cp shots/18-settings.png shots/ds-settings.png; cp shots/18-settings.png shots/ds-icons-settings.png; cp shots/18-settings.png shots/ds-depth-settings.png; cp shots/18-settings.png shots/ds8-settings.png; cp shots/18-settings.png shots/ds9-settings.png
+shot 18-settings; cp shots/18-settings.png shots/ds-settings.png; cp shots/18-settings.png shots/ds-icons-settings.png; cp shots/18-settings.png shots/ds-depth-settings.png; cp shots/18-settings.png shots/ds8-settings.png; cp shots/18-settings.png shots/ds9-settings.png; cp shots/18-settings.png shots/ds11-settings.png; cp shots/18-settings.png shots/ds11-nav-settings.png
 # DS PR 9: ds9-settings.png is the stock-M3 Settings sanity-check shot.
 # DS PR 4: ds-settings.png is the Settings sanity-check shot.
 # DS PR 6: ds-icons-settings.png is the icons Settings sanity-check shot.
@@ -189,7 +189,7 @@ shot 18-settings; cp shots/18-settings.png shots/ds-settings.png; cp shots/18-se
 swipe_up; shot 19-settings-scrolled; cp shots/19-settings-scrolled.png shots/ds-settings-scrolled.png; cp shots/19-settings-scrolled.png shots/ds8-settings-scrolled.png
 swipe_up; shot 20-settings-scrolled2
 swipe_up; shot 21-settings-bottom
-nav_discover; shot 22-discover; cp shots/22-discover.png shots/ds9-discover.png
+nav_discover; shot 22-discover; cp shots/22-discover.png shots/ds9-discover.png; cp shots/22-discover.png shots/ds11-discover.png; cp shots/22-discover.png shots/ds11-nav-discover.png
 # DS PR 9: ds9-discover.png is the stock-M3 Discover sanity-check shot.
 tap 439 453 3; tap 443 233 2; adb shell input text "Egipto"; adb shell input keyevent 66; sleep 10; shot 23-arabic-results
 # DS PR 9 theme matrix (user requirement 2026-12-03): every screen must
@@ -270,3 +270,5 @@ set_app_theme Light
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
+
+# DS PR 11: no-op re-trigger — PR-run publish step hit a ci-artifacts push race; no functional change.

@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +49,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val viewModel: ReaderViewModel = viewModel()
-            val isDarkModeSetting by viewModel.isDarkMode.collectAsState()
+            val isDarkModeSetting by viewModel.isDarkMode.collectAsStateWithLifecycle()
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             val darkTheme = when (isDarkModeSetting) {
                 null -> systemDark
@@ -69,9 +70,9 @@ enum class ReaderScreenType {
 @OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MainAppContainer(viewModel: ReaderViewModel) {
-    val isLoggedIn by viewModel.isLoggedIn.collectAsState()
-    val isEmailVerified by viewModel.isEmailVerifiedFlow.collectAsState()
-    val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsState()
+    val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
+    val isEmailVerified by viewModel.isEmailVerifiedFlow.collectAsStateWithLifecycle()
+    val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsStateWithLifecycle()
 
     if (!isLoggedIn) {
         com.example.ui.PremiumLoginScreen(
@@ -116,8 +117,8 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     // article lands in the FEED tab (Active Read). Registered after the
     // tab BackHandler, so it takes precedence while the viewer is open:
     // back closes the article and returns to Discover.
-    val wikiViewerOpen by viewModel.wikiViewerOpen.collectAsState()
-    val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsState()
+    val wikiViewerOpen by viewModel.wikiViewerOpen.collectAsStateWithLifecycle()
+    val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsStateWithLifecycle()
     BackHandler(enabled = wikiViewerOpen) {
         viewModel.closeWikipediaArticle()
         currentScreen = ReaderScreenType.DISCOVER
@@ -125,12 +126,12 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
 
     // Progress state (feature-progress): for the background-job banner
     // on non-Discover tabs.
-    val isWikiLoading by viewModel.isWikiLoading.collectAsState()
-    val wikiInProgress by viewModel.wikiArticleInProgress.collectAsState()
-    val wikiTranslatedCount by viewModel.wikiTranslatedCount.collectAsState()
-    val wikiTotalSentences by viewModel.wikiTotalSentences.collectAsState()
-    val wikiProgress by viewModel.wikiTranslationProgress.collectAsState()
-    val wikiMsg by viewModel.wikiMessage.collectAsState()
+    val isWikiLoading by viewModel.isWikiLoading.collectAsStateWithLifecycle()
+    val wikiInProgress by viewModel.wikiArticleInProgress.collectAsStateWithLifecycle()
+    val wikiTranslatedCount by viewModel.wikiTranslatedCount.collectAsStateWithLifecycle()
+    val wikiTotalSentences by viewModel.wikiTotalSentences.collectAsStateWithLifecycle()
+    val wikiProgress by viewModel.wikiTranslationProgress.collectAsStateWithLifecycle()
+    val wikiMsg by viewModel.wikiMessage.collectAsStateWithLifecycle()
 
     var isScrolling by remember { mutableStateOf(false) }
     // The dock hides while scrolling in Feed/Saved; reset it on every tab
@@ -151,7 +152,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         }
     }
     
-    val activeStory by viewModel.activeStory.collectAsState()
+    val activeStory by viewModel.activeStory.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -179,7 +180,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Discover Content"
                                 )
                             },
-                            label = { Text("Explore") }
+                            label = { Text("Explore", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.LIBRARY,
@@ -190,7 +191,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Home"
                                 )
                             },
-                            label = { Text("Home") }
+                            label = { Text("Home", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.FEED,
@@ -201,7 +202,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Reading Feed"
                                 )
                             },
-                            label = { Text("Active Read") }
+                            label = { Text("Reading", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.SAVED,
@@ -212,7 +213,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Saved Reviews"
                                 )
                             },
-                            label = { Text("Reviews") }
+                            label = { Text("Reviews", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.SETTINGS,
@@ -223,7 +224,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Settings"
                                 )
                             },
-                            label = { Text("Settings") }
+                            label = { Text("Settings", maxLines = 1, softWrap = false) }
                         )
                     }
                 }

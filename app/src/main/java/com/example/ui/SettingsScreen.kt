@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,12 +39,12 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val fontSizeScale by viewModel.fontSizeScale.collectAsState()
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val showTranslationAlways by viewModel.showTranslationAlways.collectAsState()
+    val fontSizeScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
+    val isDarkMode by viewModel.isDarkMode.collectAsStateWithLifecycle()
+    val showTranslationAlways by viewModel.showTranslationAlways.collectAsStateWithLifecycle()
 
-    val currentUser by viewModel.currentUserFlow.collectAsState()
-    val isFallback by viewModel.isFirebaseFallback.collectAsState()
+    val currentUser by viewModel.currentUserFlow.collectAsStateWithLifecycle()
+    val isFallback by viewModel.isFirebaseFallback.collectAsStateWithLifecycle()
 
     var showResetConfirmation by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -548,8 +549,8 @@ fun SettingsScreen(
         }
 
         // --- Sensory Speech Synthesis Settings Card ---
-        val speechPitch by viewModel.speechPitch.collectAsState()
-        val speechRate by viewModel.speechRate.collectAsState()
+        val speechPitch by viewModel.speechPitch.collectAsStateWithLifecycle()
+        val speechRate by viewModel.speechRate.collectAsStateWithLifecycle()
 
         Card(
             modifier = Modifier

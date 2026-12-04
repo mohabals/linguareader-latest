@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,8 +40,8 @@ fun VerificationPendingScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val currentUser by viewModel.currentUserFlow.collectAsState()
-    val isFallback by viewModel.isFirebaseFallback.collectAsState()
+    val currentUser by viewModel.currentUserFlow.collectAsStateWithLifecycle()
+    val isFallback by viewModel.isFirebaseFallback.collectAsStateWithLifecycle()
 
     val userEmail = currentUser?.email ?: "your email address"
 

@@ -8,7 +8,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -59,11 +59,11 @@ fun SavedScreen(
     onNavigateToFeed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val savedSentences by viewModel.savedSentences.collectAsState()
-    val fontSizeScale by viewModel.fontSizeScale.collectAsState()
-    val allStories by viewModel.allStories.collectAsState()
-    val groups by viewModel.groups.collectAsState()
-    val showTranslationAlways by viewModel.showTranslationAlways.collectAsState()
+    val savedSentences by viewModel.savedSentences.collectAsStateWithLifecycle()
+    val fontSizeScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
+    val allStories by viewModel.allStories.collectAsStateWithLifecycle()
+    val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val showTranslationAlways by viewModel.showTranslationAlways.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     // Navigation back press handler
