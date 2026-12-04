@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ds-11-compose-quality
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,4 +34,4 @@ jobs:
           SHORT=${SHA:0:7}
           cp app/build/outputs/apk/debug/*.apk "BilingualReader-${SHORT}.apk"
           ls -l BilingualReader-*.apk
-          gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA}"
+          gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "UNMERGED test build from ds-11-compose-quality at ${SHA}"
