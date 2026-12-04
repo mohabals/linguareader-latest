@@ -180,7 +180,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Discover Content"
                                 )
                             },
-                            label = { Text("Explore") }
+                            label = { Text("Explore", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.LIBRARY,
@@ -191,7 +191,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Home"
                                 )
                             },
-                            label = { Text("Home") }
+                            label = { Text("Home", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.FEED,
@@ -202,7 +202,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Reading Feed"
                                 )
                             },
-                            label = { Text("Active Read") }
+                            label = { Text("Reading", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.SAVED,
@@ -213,7 +213,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Saved Reviews"
                                 )
                             },
-                            label = { Text("Reviews") }
+                            label = { Text("Reviews", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.SETTINGS,
@@ -224,7 +224,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                     contentDescription = "Settings"
                                 )
                             },
-                            label = { Text("Settings") }
+                            label = { Text("Settings", maxLines = 1, softWrap = false) }
                         )
                     }
                 }
