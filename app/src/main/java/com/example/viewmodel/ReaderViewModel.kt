@@ -335,7 +335,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val wikiSearchSuggestions = MutableStateFlow<List<com.example.model.WikipediaSearchSuggestion>>(emptyList())
 
     // --- "For you" feed (DS PR 13) ---
-    val feedArticles = MutableStateFlow<List<com.example.model.WikipediaSearchSuggestion>>(emptyList())
+    val feedArticles = MutableStateFlow<List<com.example.model.FeedArticle>>(emptyList())
     val feedSelectedTopic = MutableStateFlow("All")
     val feedIsLoading = MutableStateFlow(false)
     val feedIsRefreshing = MutableStateFlow(false)
@@ -344,7 +344,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val feedHasMore = MutableStateFlow(true)
     val feedLanguage = MutableStateFlow("es")
 
-    private val feedSeenIds = mutableSetOf<Long>()
+    private val feedSeenIds = mutableSetOf<String>()
     private var feedSourceIndex = 0
     private var feedSources: List<String> = emptyList()
     private var feedLoadedTopic: String? = null
@@ -362,8 +362,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Pure disambiguation pages ("página de desambiguación" / "disambiguation")
      * are not real articles — skip them in the feed. */
-    private fun isDisambiguationPage(s: com.example.model.WikipediaSearchSuggestion): Boolean {
-        val desc = s.description ?: return false
+    private fun isDisambiguationPage(a: com.example.model.FeedArticle): Boolean {
+        val desc = a.description ?: return false
         return desc.contains("desambiguación", ignoreCase = true) ||
             desc.contains("disambiguation", ignoreCase = true)
     }
@@ -378,28 +378,101 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedSourceIndex = 0
     }
 
-    private suspend fun fetchFeedInitialBatch(lang: String, topic: String): List<com.example.model.WikipediaSearchSuggestion> {
-        val merged: List<com.example.model.WikipediaSearchSuggestion> = if (topic == "All") {
-            val results = mutableListOf<com.example.model.WikipediaSearchSuggestion>()
-            results += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+    private fun toFeedArticle(s: com.example.model.WikipediaSearchSuggestion, lang: String): com.example.model.FeedArticle =
+        com.example.model.FeedArticle(
+            id = "wiki:${s.pageId}",
+            title = s.title,
+            excerpt = s.snippet.ifBlank { s.description.orEmpty() },
+            source = com.example.model.FeedSource.WIKIPEDIA,
+            sourceLabel = "Wikipedia",
+            language = lang,
+            imageUrl = s.imageUrl,
+            pageId = s.pageId,
+            description = s.description
+        )
+
+    private suspend fun fetchFeedInitialBatch(lang: String, topic: String): List<com.example.model.FeedArticle> {
+        val wiki: List<com.example.model.FeedArticle>
+        val gv: List<com.example.model.FeedArticle>
+        val ws: List<com.example.model.FeedArticle>
+        if (topic == "All") {
+            val wikiResults = mutableListOf<com.example.model.WikipediaSearchSuggestion>()
+            try {
+                wikiResults += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+            } catch (e: Exception) {
+                // One failing source must not break the feed.
+            }
             val interestsList = interests.value
             if (interestsList.isEmpty()) {
-                results += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                try {
+                    wikiResults += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                } catch (e: Exception) {
+                    // One failing source must not break the feed.
+                }
             } else {
-                results += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[0])
+                try {
+                    wikiResults += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[0])
+                } catch (e: Exception) {
+                    // One failing source must not break the feed.
+                }
                 if (interestsList.size > 1) {
-                    results += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[1])
+                    try {
+                        wikiResults += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[1])
+                    } catch (e: Exception) {
+                        // One failing source must not break the feed.
+                    }
                 }
             }
-            results
+            wiki = wikiResults.map { toFeedArticle(it, lang) }
+            gv = try {
+                com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, null)
+            } catch (e: Exception) {
+                emptyList()
+            }
+            ws = try {
+                com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, interests.value.firstOrNull() ?: "Historia")
+            } catch (e: Exception) {
+                emptyList()
+            }
         } else {
-            com.example.api.WikipediaReaderService.searchWikipedia(lang, topic).take(12)
+            wiki = try {
+                com.example.api.WikipediaReaderService.searchWikipedia(lang, topic).take(12).map { toFeedArticle(it, lang) }
+            } catch (e: Exception) {
+                emptyList()
+            }
+            gv = try {
+                com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, topic)
+            } catch (e: Exception) {
+                emptyList()
+            }
+            ws = try {
+                com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, topic)
+            } catch (e: Exception) {
+                emptyList()
+            }
         }
-        val fresh = merged.filter { it.pageId !in feedSeenIds && !isDisambiguationPage(it) }
+        // Interleave round-robin across the three sources: one from each
+        // list in turn until all lists are exhausted or 12 items collected.
+        val sources = listOf(wiki.shuffled(), gv.shuffled(), ws.shuffled())
+        val maxSize = sources.maxOfOrNull { it.size } ?: 0
+        val batch = mutableListOf<com.example.model.FeedArticle>()
+        val batchIds = mutableSetOf<String>()
+        var index = 0
+        while (index < maxSize && batch.size < 12) {
+            for (list in sources) {
+                if (batch.size >= 12) break
+                if (index >= list.size) continue
+                val article = list[index]
+                if (article.id in feedSeenIds || article.id in batchIds) continue
+                if (isDisambiguationPage(article)) continue
+                batch.add(article)
+                batchIds.add(article.id)
+            }
+            index++
+        }
         // Only mark the articles actually shown as seen, so the rest stay
         // available for a later load-more pass over the same source.
-        val batch = fresh.shuffled().take(12)
-        batch.forEach { feedSeenIds.add(it.pageId) }
+        batch.forEach { feedSeenIds.add(it.id) }
         return batch
     }
 
@@ -445,33 +518,73 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     rebuildFeedSources(feedSelectedTopic.value)
                 }
                 val lang = feedLanguage.value
-                // A source already searched (e.g. an interest from the initial
-                // batch) returns the same articles, all already seen. Walk
-                // the rotation until a source yields fresh articles, or a
-                // full cycle yields nothing — only then is the feed exhausted.
-                // Trending picks a random topic per call, so it almost always
-                // yields fresh articles and keeps infinite scroll going.
-                var added = 0
+                val topic = feedSelectedTopic.value
+                // Wikipedia: a source already searched (e.g. an interest from
+                // the initial batch) returns the same articles, all already
+                // seen. Walk the rotation until a source yields fresh
+                // articles, or a full cycle yields nothing — only then is
+                // the Wikipedia side exhausted. Trending picks a random topic
+                // per call, so it almost always yields fresh articles and
+                // keeps infinite scroll going.
+                var wikiFresh: List<com.example.model.FeedArticle> = emptyList()
                 var tried = 0
                 while (tried < feedSources.size) {
                     val source = feedSources[feedSourceIndex % feedSources.size]
                     feedSourceIndex++
                     tried++
-                    val results = if (source == "__trending__") {
-                        com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
-                    } else {
-                        com.example.api.WikipediaReaderService.searchWikipedia(lang, source)
+                    val results = try {
+                        if (source == "__trending__") {
+                            com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                        } else {
+                            com.example.api.WikipediaReaderService.searchWikipedia(lang, source)
+                        }
+                    } catch (e: Exception) {
+                        emptyList()
                     }
-                    val fresh = results.filter { it.pageId !in feedSeenIds && !isDisambiguationPage(it) }
+                    val fresh = results.map { toFeedArticle(it, lang) }
+                        .filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
                     if (fresh.isNotEmpty()) {
-                        fresh.forEach { feedSeenIds.add(it.pageId) }
-                        feedArticles.value = feedArticles.value + fresh.shuffled()
-                        added += fresh.size
+                        wikiFresh = fresh
                         break
                     }
                 }
-                if (added == 0) {
+                // Global Voices and Wikisource, in addition to the Wikipedia
+                // rotation above — each wrapped so one failing source never
+                // breaks the feed.
+                val gv = try {
+                    com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, if (topic == "All") null else topic)
+                } catch (e: Exception) {
+                    emptyList()
+                }
+                val ws = try {
+                    com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, if (topic == "All") interests.value.firstOrNull() ?: "Historia" else topic)
+                } catch (e: Exception) {
+                    emptyList()
+                }
+                val gvFresh = gv.filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
+                val wsFresh = ws.filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
+                // Interleave round-robin across the three sources.
+                val sources = listOf(wikiFresh.shuffled(), gvFresh.shuffled(), wsFresh.shuffled())
+                val maxSize = sources.maxOfOrNull { it.size } ?: 0
+                val batch = mutableListOf<com.example.model.FeedArticle>()
+                val batchIds = mutableSetOf<String>()
+                var index = 0
+                while (index < maxSize) {
+                    for (list in sources) {
+                        if (index >= list.size) continue
+                        val article = list[index]
+                        if (article.id in feedSeenIds || article.id in batchIds) continue
+                        if (isDisambiguationPage(article)) continue
+                        batch.add(article)
+                        batchIds.add(article.id)
+                    }
+                    index++
+                }
+                if (batch.isEmpty()) {
                     feedHasMore.value = false
+                } else {
+                    batch.forEach { feedSeenIds.add(it.id) }
+                    feedArticles.value = feedArticles.value + batch
                 }
             } catch (e: Exception) {
                 // Pagination failure keeps the existing feed; no error surfaced.
@@ -693,6 +806,124 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 // the banner takes the Read Live branch while
                 // wikiArticleInProgress is non-null, which would mask
                 // the Import stage message).
+                if (wikiArticleKey == key) {
+                    isWikiLoading.value = false
+                    wikiArticleInProgress.value = null
+                }
+            }
+        }
+    }
+
+    fun selectFeedArticle(article: com.example.model.FeedArticle) {
+        if (article.source == com.example.model.FeedSource.WIKIPEDIA) {
+            selectAndTranslateWikipediaArticle(lang = article.language, targetLang = profileNativeIso(), title = article.title)
+        } else {
+            selectAndTranslateFeedArticle(article)
+        }
+    }
+
+    fun selectAndTranslateFeedArticle(article: com.example.model.FeedArticle) {
+        val isoSource = com.example.util.LanguageUtils.toIsoCode(article.language)
+        val isoTarget = com.example.util.LanguageUtils.toIsoCode(profileNativeIso())
+        if (isoSource == isoTarget) {
+            val displayName = com.example.util.LanguageUtils.toDisplayName(isoTarget)
+            wikiMessage.value = "Source and translation languages are both $displayName. Choose a different translation language."
+            return
+        }
+
+        val key = "${article.source}:${isoSource}:${isoTarget}:${article.id}"
+
+        // Re-opening the same article while it is still translating: do not
+        // start a second job. Just show the viewer again with the live
+        // in-progress article; the loop keeps feeding it.
+        if (wikiArticleJob?.isActive == true && wikiArticleKey == key) {
+            activeWikipediaArticle.value = wikiArticleInProgress.value
+            wikiViewerOpen.value = true
+            return
+        }
+
+        // A different article is already translating: cancel that one job
+        // only, so two jobs never write into the same visible state. The
+        // cancelled job's finally block leaves isWikiLoading alone (its key
+        // no longer matches), so the new job owns the loading state.
+        if (wikiArticleJob?.isActive == true) {
+            wikiArticleJob?.cancel()
+        }
+
+        isWikiLoading.value = true
+        wikiTranslationProgress.value = 0f
+        wikiTranslatedCount.value = 0
+        wikiTotalSentences.value = 0
+        wikiMessage.value = "Loading article..."
+        wikiViewerOpen.value = true
+        wikiArticleKey = key
+
+        wikiArticleJob = viewModelScope.launch {
+            val context = getApplication<Application>()
+            try {
+                // Fetch full text via the feed sources service. No cache:
+                // the Wikipedia cache is keyed by lang+title and would
+                // collide with a same-titled Wikipedia article.
+                val fetched = com.example.api.FeedSourcesService.fetchFeedArticleContent(article, isoTarget)
+                wikiArticleInProgress.value = fetched
+                wikiTotalSentences.value = fetched.elements.size
+                if (wikiViewerOpen.value && wikiArticleKey == key) {
+                    activeWikipediaArticle.value = fetched
+                }
+                if (fetched.elements.isEmpty()) {
+                    wikiTranslationProgress.value = 1f
+                    wikiMessage.value = null
+                    return@launch
+                }
+                wikiMessage.value = null
+
+                // Periodically trigger background sync condition checks
+                com.example.api.WikipediaBackgroundSync.triggerBackgroundSyncIfNeeded(context, viewModelScope)
+
+                // Translate sentences incrementally via Google Translate
+                val elements = fetched.elements.toMutableList()
+                var processedCount = 0
+
+                for (i in elements.indices) {
+                    val elem = elements[i]
+                    if (elem.originalText.isNotEmpty() && elem.translatedText.isEmpty()) {
+                        val translation = com.example.api.WikipediaReaderService.translateElement(context, isoSource, isoTarget, elem)
+                        elements[i] = if (translation.isNotBlank()) {
+                            elem.copy(translatedText = translation, metaValue = "")
+                        } else {
+                            elem.copy(translatedText = "", metaValue = "translation_unavailable")
+                        }
+                        processedCount++
+
+                        // Emit progressive update so UI updates immediately.
+                        // Always write the in-progress article; only mirror
+                        // it to the visible article while the viewer is open
+                        // for this article, so closing the reader never
+                        // re-opens it mid-translation.
+                        wikiArticleInProgress.value = fetched.copy(elements = elements.toList())
+                        wikiTranslatedCount.value = processedCount
+                        wikiTranslationProgress.value = (processedCount.toFloat() / elements.size)
+                        if (wikiViewerOpen.value && wikiArticleKey == key) {
+                            activeWikipediaArticle.value = wikiArticleInProgress.value
+                        }
+                    }
+                }
+                wikiTranslationProgress.value = 1f
+            } catch (e: Exception) {
+                // Cancellation (a different article was selected) is not a
+                // failure: let it propagate without touching the UI, the new
+                // job owns the loading state now.
+                if (e is CancellationException) throw e
+                Log.e("ReaderVM", "Feed article translation failed", e)
+                wikiMessage.value = "Unable to load article. Check connection."
+            } finally {
+                // Only this job may clear the loading state, and only while
+                // it is still the current article. A newer job (different
+                // article) has already taken over by the time a cancelled
+                // job reaches here, so it must not switch loading off.
+                // Also clear the in-progress article so the MainActivity
+                // background banner does not keep showing this (finished)
+                // job's count during a later Import.
                 if (wikiArticleKey == key) {
                     isWikiLoading.value = false
                     wikiArticleInProgress.value = null

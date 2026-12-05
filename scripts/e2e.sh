@@ -492,8 +492,117 @@ ds13_feed() {
   shot ds13-feed-reader
   adb shell input keyevent 4; sleep 2
 }
+# DS PR 14: Global Voices + Wikisource in the "For you" feed. Runs in
+# Light, then Dark, then back to Light. Captures the mixed-source feed and
+# opens one card from each new source in the reader. The feed content is
+# dynamic (trending/random), so a GV/WS card may not be on the first
+# screen — scroll-and-retry before shooting or tapping. Test data only;
+# nothing is confirmed or deleted.
+ds14_feed() {
+  # Poll the UI dump for the "For you" feed header, up to $1 seconds
+  # (2s interval). Returns 0 when found, 1 on timeout.
+  poll_feed() {
+    local tries=$(( ${1:-15} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "For you" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
+  # Poll until the reader header no longer shows "Translating N / M
+  # sentences" (translation finished), up to $1 seconds (2s interval).
+  # Returns 0 when done, 1 on timeout.
+  poll_reader() {
+    local tries=$(( ${1:-240} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if ! grep -qi "Translating" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
+  # Tap the first feed card (language chips are gone, so the grid starts
+  # higher than before). Retries on the right column, then lower, until
+  # the reader opens (feed header gone).
+  open_first_card() {
+    tap 285 750 3
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "For you" /tmp/ui.xml; then tap 800 750 3; fi
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "For you" /tmp/ui.xml; then tap 285 1100 3; fi
+  }
+  # (a) Light: mixed sources — both "Global Voices" and "Wikisource" must
+  # be visible in the same dump. Scroll and re-check, up to 6 swipes;
+  # shoot anyway after the attempts so the file exists for diagnosis.
+  ensure_app; nav_discover; sleep 1
+  if ! poll_feed 30; then echo "DS14 FEED DID NOT LOAD" >> shots/notes.log; fi
+  for i in 1 2 3 4 5 6; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Global Voices" /tmp/ui.xml && grep -qi "Wikisource" /tmp/ui.xml; then break; fi
+    swipe_up; sleep 2
+  done
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  grep -qi "Global Voices" /tmp/ui.xml || echo "DS14 Global Voices NOT VISIBLE" >> shots/notes.log
+  grep -qi "Wikisource" /tmp/ui.xml || echo "DS14 Wikisource NOT VISIBLE" >> shots/notes.log
+  shot ds14-feed
+  # (b) Dark shot, then restore Light.
+  set_app_theme Dark; ensure_app; nav_discover; sleep 2
+  if ! poll_feed 15; then echo "DS14 ds14-feed-dark NOT ON FEED" >> shots/notes.log; fi
+  shot ds14-feed-dark
+  set_app_theme Light
+  # (c) Global Voices card: tap the source label inside a card to open it.
+  # If the tap misses (card below the fold / only partially visible),
+  # scroll and retry, up to 3 attempts total.
+  ensure_app; nav_discover; sleep 1
+  if ! poll_feed 15; then echo "DS14 ds14-feed-gv NOT ON FEED" >> shots/notes.log; fi
+  for i in 1 2 3; do
+    tap_text "Global Voices" 3
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if ! grep -qi "For you" /tmp/ui.xml; then break; fi
+    if [ $i -eq 3 ]; then echo "DS14 ds14-feed-gv CARD NOT FOUND" >> shots/notes.log; break; fi
+    swipe_up; sleep 2
+  done
+  if ! poll_reader 240; then echo "DS14 ds14-feed-gv STILL TRANSLATING" >> shots/notes.log; fi
+  tap_text "Expand translation" 3 || tap 933 430 3
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
+  shot ds14-feed-gv
+  adb shell input keyevent 4; sleep 2
+  # (d) Wikisource card: same pattern as (c).
+  ensure_app; nav_discover; sleep 1
+  if ! poll_feed 15; then echo "DS14 ds14-feed-ws NOT ON FEED" >> shots/notes.log; fi
+  for i in 1 2 3; do
+    tap_text "Wikisource" 3
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if ! grep -qi "For you" /tmp/ui.xml; then break; fi
+    if [ $i -eq 3 ]; then echo "DS14 ds14-feed-ws CARD NOT FOUND" >> shots/notes.log; break; fi
+    swipe_up; sleep 2
+  done
+  if ! poll_reader 240; then echo "DS14 ds14-feed-ws STILL TRANSLATING" >> shots/notes.log; fi
+  tap_text "Expand translation" 3 || tap 933 430 3
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
+  shot ds14-feed-ws
+  adb shell input keyevent 4; sleep 2
+}
 ds12_onboarding
 ds13_feed
+ds14_feed
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
