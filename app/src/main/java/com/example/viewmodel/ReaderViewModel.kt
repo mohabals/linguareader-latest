@@ -334,6 +334,178 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val wikiReaderLayoutMode = MutableStateFlow("bilingual") // bilingual, original, translation
     val wikiSearchSuggestions = MutableStateFlow<List<com.example.model.WikipediaSearchSuggestion>>(emptyList())
 
+    // --- "For you" feed (DS PR 13) ---
+    val feedArticles = MutableStateFlow<List<com.example.model.WikipediaSearchSuggestion>>(emptyList())
+    val feedSelectedTopic = MutableStateFlow("All")
+    val feedIsLoading = MutableStateFlow(false)
+    val feedIsRefreshing = MutableStateFlow(false)
+    val feedIsLoadingMore = MutableStateFlow(false)
+    val feedError = MutableStateFlow<String?>(null)
+    val feedHasMore = MutableStateFlow(true)
+    val feedLanguage = MutableStateFlow("es")
+
+    private val feedSeenIds = mutableSetOf<Long>()
+    private var feedSourceIndex = 0
+    private var feedSources: List<String> = emptyList()
+    private var feedLoadedTopic: String? = null
+    private var feedLoadedLang: String? = null
+
+    /** Article (source) language from the profile: the language the user is learning. */
+    fun profileTargetIso(): String =
+        com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLanguage).ifBlank { "es" }
+
+    /** Translation target from the profile: the native language. */
+    fun profileNativeIso(): String =
+        com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.nativeLanguage).ifBlank { "en" }
+
+    private fun resolveFeedLanguage(): String = profileTargetIso()
+
+    /** Pure disambiguation pages ("página de desambiguación" / "disambiguation")
+     * are not real articles — skip them in the feed. */
+    private fun isDisambiguationPage(s: com.example.model.WikipediaSearchSuggestion): Boolean {
+        val desc = s.description ?: return false
+        return desc.contains("desambiguación", ignoreCase = true) ||
+            desc.contains("disambiguation", ignoreCase = true)
+    }
+
+    private fun rebuildFeedSources(topic: String, shuffle: Boolean = false) {
+        val sources = if (topic == "All") {
+            interests.value + "__trending__"
+        } else {
+            listOf("__trending__", topic)
+        }
+        feedSources = if (shuffle) sources.shuffled() else sources
+        feedSourceIndex = 0
+    }
+
+    private suspend fun fetchFeedInitialBatch(lang: String, topic: String): List<com.example.model.WikipediaSearchSuggestion> {
+        val merged: List<com.example.model.WikipediaSearchSuggestion> = if (topic == "All") {
+            val results = mutableListOf<com.example.model.WikipediaSearchSuggestion>()
+            results += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+            val interestsList = interests.value
+            if (interestsList.isEmpty()) {
+                results += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+            } else {
+                results += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[0])
+                if (interestsList.size > 1) {
+                    results += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[1])
+                }
+            }
+            results
+        } else {
+            com.example.api.WikipediaReaderService.searchWikipedia(lang, topic).take(12)
+        }
+        val fresh = merged.filter { it.pageId !in feedSeenIds && !isDisambiguationPage(it) }
+        // Only mark the articles actually shown as seen, so the rest stay
+        // available for a later load-more pass over the same source.
+        val batch = fresh.shuffled().take(12)
+        batch.forEach { feedSeenIds.add(it.pageId) }
+        return batch
+    }
+
+    fun loadFeed() {
+        val lang = resolveFeedLanguage()
+        feedLanguage.value = lang
+        val topic = feedSelectedTopic.value
+        if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
+        feedIsLoading.value = true
+        feedError.value = null
+        viewModelScope.launch {
+            try {
+                val batch = fetchFeedInitialBatch(lang, topic)
+                feedArticles.value = batch
+                feedHasMore.value = true
+                feedLoadedTopic = topic
+                feedLoadedLang = lang
+            } catch (e: Exception) {
+                feedError.value = "Failed to load feed. Pull to refresh or try again."
+            } finally {
+                feedIsLoading.value = false
+            }
+        }
+    }
+
+    fun selectFeedTopic(topic: String) {
+        if (topic == feedSelectedTopic.value && feedArticles.value.isNotEmpty()) return
+        feedSelectedTopic.value = topic
+        feedArticles.value = emptyList()
+        feedSeenIds.clear()
+        feedLoadedTopic = null
+        feedLoadedLang = null
+        rebuildFeedSources(topic)
+        loadFeed()
+    }
+
+    fun loadMoreFeed() {
+        if (feedIsLoading.value || feedIsRefreshing.value || !feedHasMore.value || feedIsLoadingMore.value) return
+        feedIsLoadingMore.value = true
+        viewModelScope.launch {
+            try {
+                if (feedSources.isEmpty()) {
+                    rebuildFeedSources(feedSelectedTopic.value)
+                }
+                val lang = feedLanguage.value
+                // A source already searched (e.g. an interest from the initial
+                // batch) returns the same articles, all already seen. Walk
+                // the rotation until a source yields fresh articles, or a
+                // full cycle yields nothing — only then is the feed exhausted.
+                // Trending picks a random topic per call, so it almost always
+                // yields fresh articles and keeps infinite scroll going.
+                var added = 0
+                var tried = 0
+                while (tried < feedSources.size) {
+                    val source = feedSources[feedSourceIndex % feedSources.size]
+                    feedSourceIndex++
+                    tried++
+                    val results = if (source == "__trending__") {
+                        com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                    } else {
+                        com.example.api.WikipediaReaderService.searchWikipedia(lang, source)
+                    }
+                    val fresh = results.filter { it.pageId !in feedSeenIds && !isDisambiguationPage(it) }
+                    if (fresh.isNotEmpty()) {
+                        fresh.forEach { feedSeenIds.add(it.pageId) }
+                        feedArticles.value = feedArticles.value + fresh.shuffled()
+                        added += fresh.size
+                        break
+                    }
+                }
+                if (added == 0) {
+                    feedHasMore.value = false
+                }
+            } catch (e: Exception) {
+                // Pagination failure keeps the existing feed; no error surfaced.
+            } finally {
+                feedIsLoadingMore.value = false
+            }
+        }
+    }
+
+    fun refreshFeed() {
+        val lang = resolveFeedLanguage()
+        feedLanguage.value = lang
+        val topic = feedSelectedTopic.value
+        feedIsRefreshing.value = true
+        feedArticles.value = emptyList()
+        feedSeenIds.clear()
+        feedLoadedTopic = null
+        feedLoadedLang = null
+        rebuildFeedSources(topic, shuffle = true)
+        viewModelScope.launch {
+            try {
+                val batch = fetchFeedInitialBatch(lang, topic)
+                feedArticles.value = batch
+                feedHasMore.value = true
+                feedLoadedTopic = topic
+                feedLoadedLang = lang
+            } catch (e: Exception) {
+                feedError.value = "Failed to load feed. Pull to refresh or try again."
+            } finally {
+                feedIsRefreshing.value = false
+            }
+        }
+    }
+
     // --- Automatic/Trending Wikipedia Articles (Home Screen) ---
     val automaticWikipediaArticles = MutableStateFlow<List<com.example.model.WikipediaSearchSuggestion>>(emptyList())
     val isAutomaticWikiLoading = MutableStateFlow(false)
@@ -351,7 +523,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 // Fetch Suggestions containing Rich images and summaries
                 val richSuggestions = com.example.api.WikipediaReaderService.searchWikipedia(
-                    lang = wikiSelectedLanguage.value,
+                    lang = profileTargetIso(),
                     query = q
                 )
                 wikiSearchSuggestions.value = richSuggestions
@@ -378,8 +550,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectAndTranslateWikipediaArticle(
-        lang: String,
-        targetLang: String = wikiTargetLanguage.value,
+        lang: String = profileTargetIso(),
+        targetLang: String = profileNativeIso(),
         title: String
     ) {
         val isoSource = com.example.util.LanguageUtils.toIsoCode(lang)
@@ -581,7 +753,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         activeWikipediaArticle.value = null
     }
 
-    fun importWikipediaArticle(title: String, targetLang: String = wikiTargetLanguage.value) {
+    fun importWikipediaArticle(title: String, targetLang: String = profileNativeIso()) {
         // A new import replaces a running one (two imports must not write
         // the same story tables concurrently). Back / tab switch never
         // cancels an import: it keeps running and navigates to the feed on
@@ -590,7 +762,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             wikiImportJob?.cancel()
         }
         wikiImportJob = viewModelScope.launch {
-            val isoSource = com.example.util.LanguageUtils.toIsoCode(wikiSelectedLanguage.value)
+            val isoSource = com.example.util.LanguageUtils.toIsoCode(profileTargetIso())
             val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
             if (isoSource == isoTarget) {
                 val displayName = com.example.util.LanguageUtils.toDisplayName(isoTarget)
