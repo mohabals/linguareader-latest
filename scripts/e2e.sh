@@ -794,23 +794,43 @@ ds15_feed() {
       echo "DS15 INTERESTS SHEET STILL OPEN after Save ($1)" >> shots/notes.log
     fi
   }
+  # How many times exact text $1 occurs in the current dump (prints it).
+  count_text() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    grep -o "$1" /tmp/ui.xml | wc -l | tr -d ' '
+  }
   # Selected state ("true"/"false"/"unknown") of the exact-text chip $1.
+  # The chip LABEL is a plain TextView whose selected/checked are always
+  # false — the state lives on the nearest checkable ancestor (the chip
+  # itself), as its checked attribute. Grounded in this run's
+  # ds12-settings-interests-sheet.xml: the 5 ds12 chips have checked=true
+  # on that ancestor, Nature checked=false. (The first version read the
+  # label's selected attr, got "false" for selected chips, and toggled
+  # the 4 ds12 chips OFF + Nature ON, leaving {Astronomy, Nature}.)
   chip_selected() {
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     python3 - "$1" <<'PY'
-import re,sys
+import sys
+import xml.etree.ElementTree as ET
 label=sys.argv[1].strip().lower()
-x=open('/tmp/ui.xml',encoding='utf8').read()
-for m in re.finditer(r'<node[^>]*>',x):
-    n=m.group(0)
-    txt=(re.search(r' text="([^"]*)"',n) or [0,''])[1].strip().lower()
-    if txt==label:
-        s=re.search(r' selected="(true|false)"',n)
-        if s:
-            print(s.group(1)); break
-else:
-    print("unknown")
+result=["unknown"]
+try:
+    root=ET.parse('/tmp/ui.xml').getroot()
+except Exception:
+    print("unknown"); sys.exit(0)
+def walk(node, ancestors):
+    text=(node.get('text') or '').strip().lower()
+    if text==label and result[0]=="unknown":
+        for a in reversed(ancestors):
+            if a.get('checkable')=='true':
+                result[0]=a.get('checked','unknown')
+                break
+    for ch in node:
+        walk(ch, ancestors+[node])
+walk(root, [])
+print(result[0])
 PY
   }
   # Bring chip $1 to state $2 (selected|deselected). $3 is the ds12-known
@@ -824,8 +844,12 @@ PY
     fi
     if [ "$2" = "selected" ] && [ "$state" = "false" ]; then
       tap_exact "$1" 2 || echo "DS15 chip tap missed: $1" >> shots/notes.log
+      state=$(chip_selected "$1")
+      if [ "$state" != "true" ]; then echo "DS15 chip $1 STILL NOT selected after tap (selected=$state)" >> shots/notes.log; fi
     elif [ "$2" = "deselected" ] && [ "$state" = "true" ]; then
       tap_exact "$1" 2 || echo "DS15 chip tap missed: $1" >> shots/notes.log
+      state=$(chip_selected "$1")
+      if [ "$state" != "false" ]; then echo "DS15 chip $1 STILL NOT deselected after tap (selected=$state)" >> shots/notes.log; fi
     else
       echo "DS15 chip $1 already $2 (selected=$state)" >> shots/notes.log
     fi
@@ -878,22 +902,21 @@ PY
   # (a) Russian profile + 5 interests -> feed with chips + Russian titles.
   ensure_app; nav_settings; sleep 1
   scroll_to_learning
-  # TARGET sheet: tap the "I want to learn" row. The sheet lists every
-  # language except the native one (English), so "Portuguese" proves it
-  # opened; tapping "Russian" saves immediately and closes it (no Save).
+  # TARGET sheet: tap the "I want to learn" row. The sheet title repeats
+  # the row label, so "I want to learn" occurring twice proves it opened;
+  # tapping "Russian" saves immediately and closes it (no Save).
   tap_text "I want to learn" 3
+  # The sheet title repeats the row label, so the text occurs twice when
+  # the sheet is open (once when closed). ("Portuguese" was a bad probe:
+  # it never appeared in run 1 even though the sheet had opened.)
   for i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qi "Portuguese" /tmp/ui.xml; then break; fi
+    if [ "$(count_text "I want to learn")" -ge 2 ]; then break; fi
     if [ $i -eq 3 ]; then echo "DS15 TARGET SHEET DID NOT OPEN" >> shots/notes.log; fi
     sleep 2
   done
   tap_exact "Russian" 3
   sleep 2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if grep -qi "Portuguese" /tmp/ui.xml; then
+  if [ "$(count_text "I want to learn")" -ge 2 ]; then
     echo "DS15 TARGET SHEET STILL OPEN after Russian tap" >> shots/notes.log
   elif grep -qi "Russian" /tmp/ui.xml; then
     echo "DS15 profile target=Russian" >> shots/notes.log
