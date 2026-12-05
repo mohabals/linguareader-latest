@@ -45,7 +45,8 @@ interface AuthRepository {
     fun setSimulatedUserVerified(email: String, verified: Boolean)
     fun logout()
 
-    suspend fun completeOnboarding(nativeLang: String, targetLang: String)
+    suspend fun completeOnboarding(nativeLang: String, targetLang: String, interests: List<String> = emptyList())
+    suspend fun updateLearningPreferences(nativeLang: String, targetLang: String, interests: List<String>)
     suspend fun addXP(amount: Int)
     suspend fun incrementStreak(streak: Int)
 }
@@ -117,6 +118,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
             val savedVerified = sharedPrefs.getBoolean("user_verified", false)
             val savedNative = sharedPrefs.getString("user_native_lang", "English")
             val savedTarget = sharedPrefs.getString("user_target_lang", "Spanish")
+            val savedInterests = sharedPrefs.getStringSet("user_interests", emptySet())?.toList() ?: emptyList()
             val savedXp = sharedPrefs.getInt("user_xp", 0)
             val savedStreak = sharedPrefs.getInt("user_streak", 0)
 
@@ -130,6 +132,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
                 createdAt = sharedPrefs.getLong("user_created_at", System.currentTimeMillis()),
                 nativeLanguage = savedNative,
                 targetLanguage = savedTarget,
+                interests = savedInterests,
                 xp = savedXp,
                 streak = savedStreak,
                 level = 1 + (savedXp / 100),
@@ -476,7 +479,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
         _currentUserFlow.value = null
     }
 
-    override suspend fun completeOnboarding(nativeLang: String, targetLang: String) {
+    override suspend fun completeOnboarding(nativeLang: String, targetLang: String, interests: List<String> = emptyList()) {
         val uid = _currentUserFlow.value?.uid
         if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
             val cloudRepo = UserCloudRepository(uid, firebaseManager.firestore)
@@ -484,17 +487,44 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
                 mapOf(
                     "nativeLanguage" to nativeLang,
                     "targetLanguage" to targetLang,
+                    "interests" to interests,
                     "onboardingCompleted" to true
                 )
             )
         }
         _currentUserFlow.value = _currentUserFlow.value?.copy(
             nativeLanguage = nativeLang,
-            targetLanguage = targetLang
+            targetLanguage = targetLang,
+            interests = interests
         )
         sharedPrefs.edit()
             .putString("user_native_lang", nativeLang)
             .putString("user_target_lang", targetLang)
+            .putStringSet("user_interests", interests.toSet())
+            .apply()
+    }
+
+    override suspend fun updateLearningPreferences(nativeLang: String, targetLang: String, interests: List<String>) {
+        val uid = _currentUserFlow.value?.uid
+        if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
+            val cloudRepo = UserCloudRepository(uid, firebaseManager.firestore)
+            cloudRepo.updateUserFields(
+                mapOf(
+                    "nativeLanguage" to nativeLang,
+                    "targetLanguage" to targetLang,
+                    "interests" to interests
+                )
+            )
+        }
+        _currentUserFlow.value = _currentUserFlow.value?.copy(
+            nativeLanguage = nativeLang,
+            targetLanguage = targetLang,
+            interests = interests
+        )
+        sharedPrefs.edit()
+            .putString("user_native_lang", nativeLang)
+            .putString("user_target_lang", targetLang)
+            .putStringSet("user_interests", interests.toSet())
             .apply()
     }
 
@@ -535,6 +565,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
             .putBoolean("user_verified", user.isVerified)
             .putString("user_native_lang", user.nativeLanguage)
             .putString("user_target_lang", user.targetLanguage)
+            .putStringSet("user_interests", user.interests.toSet())
             .putInt("user_xp", user.xp)
             .putInt("user_streak", user.streak)
             .putLong("user_created_at", user.createdAt)
@@ -558,6 +589,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
             .remove("user_verified")
             .remove("user_native_lang")
             .remove("user_target_lang")
+            .remove("user_interests")
             .remove("user_xp")
             .remove("user_streak")
             .remove("user_created_at")
@@ -583,6 +615,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
             createdAt = account?.createdAt?.toDate()?.time ?: System.currentTimeMillis(),
             nativeLanguage = account?.nativeLanguage ?: "English",
             targetLanguage = account?.targetLanguage ?: "Spanish",
+            interests = account?.interests ?: emptyList(),
             xp = account?.totalXp ?: 0,
             streak = account?.currentStreak ?: 0,
             level = 1 + ((account?.totalXp ?: 0) / 100),

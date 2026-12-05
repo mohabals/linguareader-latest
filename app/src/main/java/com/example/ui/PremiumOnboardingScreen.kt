@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -48,8 +50,9 @@ import com.example.ui.theme.*
 enum class OnboardingStep {
     WELCOME,
     USER_NAME,
-    NATIVE_LANG,
     TARGET_LANG,
+    NATIVE_LANG,
+    INTERESTS,
     JOURNEY_PREVIEW,
     GOAL_SELECTION,
     CREATE_ACCOUNT,
@@ -65,6 +68,9 @@ data class OnboardingLanguage(
     val sampleTranslation: String
 )
 
+val ONBOARDING_LANGUAGES = listOf(OnboardingLanguage("ar","Arabic","🇪🇬","مرحبا","Привет"), OnboardingLanguage("en","English","🇺🇸","Hello","Здравствуйте"), OnboardingLanguage("fr","French","🇫🇷","Bonjour","French translate"), OnboardingLanguage("de","German","🇩🇪","Hallo","German translate"), OnboardingLanguage("ru","Russian","🇷🇺","Привет","مرحبا"), OnboardingLanguage("it","Italian","🇮🇹","Ciao","Italian translate"), OnboardingLanguage("es","Spanish","🇪🇸","Hola","Spanish translate"))
+val ALL_INTERESTS = listOf("Sports","History","Science","Astronomy","Technology","Nature","Art","Travel","Food","Health","Music","Movies","Space","Animals","Books","Economy","Culture","Cars")
+
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun PremiumOnboardingScreen(
@@ -77,24 +83,12 @@ fun PremiumOnboardingScreen(
     var userName by remember { mutableStateOf("") }
     var nativeLang by remember { mutableStateOf("") }
     var targetLang by remember { mutableStateOf("") }
-    var nativeLangObj by remember { mutableStateOf<OnboardingLanguage?>(null) }
+    var nativeLangChoice by remember { mutableStateOf<OnboardingLanguage?>(null) }
     var targetLangObj by remember { mutableStateOf<OnboardingLanguage?>(null) }
     var dailyGoalMinutes by remember { mutableStateOf(10) }
     var dailyGoalSentences by remember { mutableStateOf(10) }
     var accountCreatedState by remember { mutableStateOf(false) }
-
-    // List of language opportunities
-    val availableLanguages = remember {
-        listOf(
-            OnboardingLanguage("ar", "Arabic", "🇪🇬", "مرحبا", "Привет"),
-            OnboardingLanguage("en", "English", "🇺🇸", "Hello", "Здравствуйте"),
-            OnboardingLanguage("fr", "French", "🇫🇷", "Bonjour", "French translate"),
-            OnboardingLanguage("de", "German", "🇩🇪", "Hallo", "German translate"),
-            OnboardingLanguage("ru", "Russian", "🇷🇺", "Привет", "مرحبا"),
-            OnboardingLanguage("it", "Italian", "🇮🇹", "Ciao", "Italian translate"),
-            OnboardingLanguage("es", "Spanish", "🇪🇸", "Hola", "Spanish translate")
-        )
-    }
+    var selectedInterests by remember { mutableStateOf(setOf<String>()) }
 
     val coroutineScope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -185,42 +179,55 @@ fun PremiumOnboardingScreen(
                                 onContinue = {
                                     keyboardController?.hide()
                                     focusManager.clearFocus()
-                                    currentStep = OnboardingStep.NATIVE_LANG
-                                }
-                            )
-                        }
-                        OnboardingStep.NATIVE_LANG -> {
-                            LanguagePickerStepView(
-                                heading = "Which language do you speak?",
-                                subtitle = "This will be used for translations.",
-                                languages = availableLanguages,
-                                selectedLanguage = nativeLangObj,
-                                onLanguageSelected = {
-                                    nativeLangObj = it
-                                    nativeLang = it.name
-                                },
-                                onContinue = {
                                     currentStep = OnboardingStep.TARGET_LANG
-                                },
-                                summaryLabel = "Native Language"
+                                }
                             )
                         }
                         OnboardingStep.TARGET_LANG -> {
                             LanguagePickerStepView(
-                                heading = "Which language would you like to learn?",
+                                heading = "What do you want to learn?",
                                 subtitle = "We'll create stories and lessons for this language.",
-                                languages = availableLanguages.filter { it.code != nativeLangObj?.code },
+                                languages = ONBOARDING_LANGUAGES,
                                 selectedLanguage = targetLangObj,
                                 onLanguageSelected = {
                                     targetLangObj = it
                                     targetLang = it.name
                                 },
                                 onContinue = {
-                                    currentStep = OnboardingStep.JOURNEY_PREVIEW
+                                    currentStep = OnboardingStep.NATIVE_LANG
                                 },
-                                summaryLabel = "Target Language",
-                                isTargetLanguageStep = true,
-                                nativeLangObj = nativeLangObj
+                                summaryLabel = "Target Language"
+                            )
+                        }
+                        OnboardingStep.NATIVE_LANG -> {
+                            LanguagePickerStepView(
+                                heading = "Translate into",
+                                subtitle = "This will be used for translations.",
+                                languages = ONBOARDING_LANGUAGES.filter { it.code != targetLangObj?.code },
+                                selectedLanguage = nativeLangChoice,
+                                onLanguageSelected = {
+                                    nativeLangChoice = it
+                                    nativeLang = it.name
+                                },
+                                onContinue = {
+                                    currentStep = OnboardingStep.INTERESTS
+                                },
+                                summaryLabel = "Native Language",
+                                exposureTarget = targetLangObj
+                            )
+                        }
+                        OnboardingStep.INTERESTS -> {
+                            InterestsStepView(
+                                selectedInterests = selectedInterests,
+                                onToggle = { interest ->
+                                    selectedInterests = if (selectedInterests.contains(interest)) {
+                                        selectedInterests - interest
+                                    } else {
+                                        selectedInterests + interest
+                                    }
+                                },
+                                onContinue = { currentStep = OnboardingStep.JOURNEY_PREVIEW },
+                                onSkip = { currentStep = OnboardingStep.JOURNEY_PREVIEW }
                             )
                         }
                         OnboardingStep.JOURNEY_PREVIEW -> {
@@ -279,7 +286,8 @@ fun PremiumOnboardingScreen(
                                         nativeLang = nativeLang,
                                         targetLang = targetLang,
                                         goalMultiplier = dailyGoalSentences,
-                                        difficulty = difficulty
+                                        difficulty = difficulty,
+                                        interests = selectedInterests.toList()
                                     )
                                     onFinished()
                                 }
@@ -602,8 +610,7 @@ fun LanguagePickerStepView(
     onLanguageSelected: (OnboardingLanguage) -> Unit,
     onContinue: () -> Unit,
     summaryLabel: String,
-    isTargetLanguageStep: Boolean = false,
-    nativeLangObj: OnboardingLanguage? = null
+    exposureTarget: OnboardingLanguage? = null
 ) {
     var searchQuery by remember { mutableStateOf("") }
     val filteredLanguages = remember(searchQuery, languages) {
@@ -715,7 +722,7 @@ fun LanguagePickerStepView(
         }
 
         // Target language dynamic preview card
-        if (isTargetLanguageStep && selectedLanguage != null && nativeLangObj != null) {
+        if (selectedLanguage != null && exposureTarget != null) {
             Spacer(modifier = Modifier.height(12.dp))
             Surface(
                 modifier = Modifier
@@ -735,7 +742,7 @@ fun LanguagePickerStepView(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "${selectedLanguage.name} → ${nativeLangObj.name} Live Exposure",
+                            text = "${exposureTarget.name} → ${selectedLanguage.name} Live Exposure",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.primary
@@ -744,13 +751,13 @@ fun LanguagePickerStepView(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = selectedLanguage.sampleGreeting,
+                        text = exposureTarget.sampleGreeting,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = selectedLanguage.sampleTranslation,
+                        text = exposureTarget.sampleTranslation,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                     )
@@ -796,6 +803,89 @@ fun LanguagePickerStepView(
             Text(
                 text = "Continue",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun InterestsStepView(
+    selectedInterests: Set<String>,
+    onToggle: (String) -> Unit,
+    onContinue: () -> Unit,
+    onSkip: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.Start
+    ) {
+        Text(
+            text = "Pick your interests",
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp
+            ),
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Text(
+            text = "Choose at least 3. Your feed shows articles about them.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
+        )
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ALL_INTERESTS.forEach { interest ->
+                    FilterChip(
+                        selected = selectedInterests.contains(interest),
+                        onClick = { onToggle(interest) },
+                        label = { Text(interest) }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Button(
+            onClick = onContinue,
+            enabled = selectedInterests.size >= 3,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+            )
+        ) {
+            Text(
+                text = "Continue, ${selectedInterests.size} selected",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        }
+
+        TextButton(
+            onClick = onSkip,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+        ) {
+            Text(
+                text = "Skip for now",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
             )
         }
     }
