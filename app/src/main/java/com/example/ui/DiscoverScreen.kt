@@ -320,7 +320,9 @@ fun DiscoverScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            if (tWikiSearch.isEmpty() && !wikiLoading) {
+            // A background translation must not hide the feed: the banner above
+            // already shows its progress, so the feed stays visible underneath.
+            if (tWikiSearch.isEmpty() && (!wikiLoading || backgroundTranslation)) {
                 ForYouFeed(
                     viewModel = viewModel,
                     onOpenArticle = onOpenArticle,
