@@ -462,6 +462,14 @@ ds13_feed() {
   }
   sleep 5
   if ! poll_reader 120; then echo "DS13 ds13-feed-reader STILL TRANSLATING" >> shots/notes.log; fi
+  # Expand CARD #1 so the English translation is visible in the shot
+  # (the reader hides translations until a card is expanded; the chevron
+  # is "Expand translation", and becomes "Collapse translation" once open).
+  tap_text "Expand translation" 3 || tap 933 430 3
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
   shot ds13-feed-reader
   adb shell input keyevent 4; sleep 2
   # (6) Scrolled view.
