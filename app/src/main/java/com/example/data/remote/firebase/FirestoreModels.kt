@@ -16,6 +16,7 @@ data class FirestoreUserAccount(
     val onboardingCompleted: Boolean = false,
     val nativeLanguage: String = "English",
     val targetLanguage: String = "Spanish",
+    val interests: List<String> = emptyList(),
     val dailyGoalMinutes: Int = 15,
     val dailySentencesTarget: Int = 10,
     val difficultyLevel: String = "Intermediate",

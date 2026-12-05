@@ -126,6 +126,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         .map { it == null || it.isVerified || it.email == "guest@example.com" || it.uid == "guest_user_uid" || authRepository.isEmailVerified() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), authRepository.currentUserFlow.value == null || authRepository.currentUserFlow.value?.isVerified == true || authRepository.currentUserFlow.value?.email == "guest@example.com" || authRepository.isEmailVerified())
 
+    val interests: StateFlow<List<String>> = authRepository.currentUserFlow
+        .map { it?.interests ?: emptyList() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     fun loginAsGuest(onFinished: (Result<com.example.data.model.UserModel>) -> Unit) {
         authRepository.loginGuest { result ->
             if (result.isSuccess) {
@@ -224,11 +228,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         nativeLang: String,
         targetLang: String,
         goalMultiplier: Int,
-        difficulty: String
+        difficulty: String,
+        interests: List<String> = emptyList()
     ) {
         viewModelScope.launch {
             // Write languages and profile parameters to Cloud repository
-            authRepository.completeOnboarding(nativeLang, targetLang)
+            authRepository.completeOnboarding(nativeLang, targetLang, interests)
 
             val existingProgress = repository.getUserProgress() ?: UserProgress()
             val newProgress = existingProgress.copy(
@@ -243,6 +248,20 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             // Mark onboarding completed in preferences
             sharedPrefs.edit().putBoolean("key_onboarding_completed", true).apply()
             isOnboardingCompleted.value = true
+        }
+    }
+
+    fun updateLearningPreferences(nativeLang: String, targetLang: String, interests: List<String>) {
+        viewModelScope.launch {
+            authRepository.updateLearningPreferences(nativeLang, targetLang, interests)
+
+            // Keep the local Room progress in sync, mirroring completeOnboarding
+            val existingProgress = repository.getUserProgress() ?: UserProgress()
+            val newProgress = existingProgress.copy(
+                nativeLanguage = nativeLang,
+                targetLanguage = targetLang
+            )
+            repository.insertUserProgress(newProgress)
         }
     }
 

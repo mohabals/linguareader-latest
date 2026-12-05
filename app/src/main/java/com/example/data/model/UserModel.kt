@@ -12,6 +12,7 @@ data class UserModel(
     val createdAt: Long = 0L,
     val nativeLanguage: String? = null,
     val targetLanguage: String? = null,
+    val interests: List<String> = emptyList(),
     val xp: Int = 0,
     val streak: Int = 0,
     val level: Int = 1,

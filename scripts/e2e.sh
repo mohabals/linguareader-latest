@@ -267,6 +267,136 @@ ds10_sheets() { # $1 = light | dark
 set_sys_theme no; set_app_theme Light; ds10_sheets light
 set_sys_theme no; set_app_theme Dark; ds10_sheets dark
 set_app_theme Light
+# DS PR 12: onboarding order + interests + Settings Learning. Runs in Light
+# mode (set_app_theme Light was just restored). Re-enacts onboarding from
+# Settings, walks WELCOME -> USER_NAME -> TARGET_LANG -> NATIVE_LANG ->
+# INTERESTS (5 chips selected) capturing each, completes onboarding, then
+# captures the Settings Learning section and the interests sheet. Test data
+# only; the account buttons are mimics (no real sign-in).
+ds12_onboarding() {
+  # Trigger onboarding: Settings -> "Re-enact Premium Onboarding Setup".
+  # The button is near the BOTTOM of the Settings list, so it is NOT visible
+  # from the top — the old code scrolled to the top then tapped once and the
+  # tap missed, so the onboarding shots just showed Settings. Scroll to the
+  # top first (known start), then scan DOWN in small steps, trying the tap
+  # after each step — uiautomator only lists visible nodes.
+  ensure_app; nav_settings; sleep 1
+  for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  for j in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if tap_text "Re-enact Premium Onboarding Setup" 3; then break; fi
+    adb shell input swipe 540 1500 540 900 400; sleep 1
+  done
+  sleep 3
+  # Verify onboarding actually opened (WELCOME step shows "Get Started").
+  # If it did not open, the onboarding shots would just show Settings again.
+  for i in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Get Started" /tmp/ui.xml; then break; fi
+    if [ $i -eq 5 ]; then echo "ONBOARDING DID NOT OPEN after Re-enact tap" >> shots/notes.log; fi
+    sleep 2
+  done
+  # WELCOME -> Get Started
+  tap_text "Get Started" 3
+  sleep 1
+  # USER_NAME: tap the "Your name" field, type a test name, Continue.
+  tap_text "Your name" 2
+  adb shell input text "Alex"; sleep 1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if ! grep -qi "Hello, Alex" /tmp/ui.xml; then
+    echo "Name not typed (try 2), re-tapping field" >> shots/notes.log
+    tap_text "Your name" 2
+    adb shell input text "Alex"; sleep 1
+  fi
+  adb shell input keyevent 111; sleep 1
+  tap_text "Continue" 3
+  sleep 1
+  # TARGET_LANG ("What do you want to learn?"): screenshot, pick Spanish, Continue.
+  shot ds12-onboarding-target
+  tap_text "Spanish" 2
+  tap_text "Continue" 3
+  sleep 1
+  # NATIVE_LANG ("Translate into"): screenshot, pick English, Continue.
+  shot ds12-onboarding-native
+  tap_text "English" 2
+  tap_text "Continue" 3
+  sleep 1
+  # INTERESTS: pick 5 chips, screenshot, Continue.
+  tap_text "Sports" 2
+  tap_text "History" 2
+  tap_text "Science" 2
+  tap_text "Astronomy" 2
+  tap_text "Technology" 2
+  shot ds12-onboarding-interests
+  tap_text "Continue, 5 selected" 3
+  sleep 1
+  # JOURNEY_PREVIEW -> Continue; GOAL_SELECTION -> Continue.
+  tap_text "Continue" 3
+  sleep 1
+  tap_text "Continue" 3
+  sleep 1
+  # CREATE_ACCOUNT: the buttons are mimics; "Continue with Google" just advances.
+  tap_text "Continue with Google" 3
+  # LOADING takes ~3s; poll for FINAL_WELCOME ("Start Reading").
+  for i in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Start Reading" /tmp/ui.xml; then break; fi
+    sleep 3
+  done
+  tap_text "Start Reading" 3
+  sleep 3
+  # Settings Learning section: scroll to the "I want to learn" row, screenshot.
+  ensure_app; nav_settings; sleep 1
+  for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  for j in 1 2 3 4 5 6 7 8; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "I want to learn" /tmp/ui.xml; then break; fi
+    adb shell input swipe 540 1500 540 900 400; sleep 1
+  done
+  shot ds12-settings-learning
+  # The Interests row is the 3rd row of the Learning card and sits just below
+  # the fold after the Learning shot, so it is NOT in the UI dump yet (the
+  # dump only lists visible nodes) and tap_text "Interests" misses with
+  # NO ELEMENT. Scroll DOWN once to bring it fully into view first.
+  adb shell input swipe 540 1700 540 600 400; sleep 1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  # The 5 interests set during onboarding are already selected in the sheet
+  # (it initialises from the profile), so do NOT tap chips in that case —
+  # tapping would toggle the 5 off. Only select 5 chips if the profile has
+  # none (the Learning row says "None yet"), which happens if onboarding did
+  # not run.
+  if grep -qi "None yet" /tmp/ui.xml; then
+    INTERESTS_EMPTY=1
+  else
+    INTERESTS_EMPTY=0
+  fi
+  tap_text "Interests" 2
+  sleep 2
+  # Verify the sheet opened (its Save button is on screen). If it did not
+  # open, the shot would just show Settings again.
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Save" /tmp/ui.xml; then break; fi
+    if [ $i -eq 3 ]; then echo "INTERESTS SHEET DID NOT OPEN" >> shots/notes.log; fi
+    sleep 2
+  done
+  if [ "$INTERESTS_EMPTY" = "1" ]; then
+    echo "Interests empty in profile, selecting 5 in the sheet" >> shots/notes.log
+    tap_text "Sports" 2
+    tap_text "History" 2
+    tap_text "Science" 2
+    tap_text "Astronomy" 2
+    tap_text "Technology" 2
+  fi
+  shot ds12-settings-interests-sheet
+  adb shell input keyevent 4; sleep 1
+}
+ds12_onboarding
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
