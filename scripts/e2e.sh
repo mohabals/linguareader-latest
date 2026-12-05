@@ -526,79 +526,155 @@ ds14_feed() {
     done
     return 1
   }
-  # Tap the first feed card (language chips are gone, so the grid starts
-  # higher than before). Retries on the right column, then lower, until
-  # the reader opens (feed header gone).
-  open_first_card() {
-    tap 285 750 3
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qi "For you" /tmp/ui.xml; then tap 800 750 3; fi
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qi "For you" /tmp/ui.xml; then tap 285 1100 3; fi
+  # Cards are visible when the "For you" header AND at least one source
+  # label are in the dump. Up to $1 seconds (2s interval).
+  poll_feed_cards() {
+    local tries=$(( ${1:-30} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "For you" /tmp/ui.xml; then
+        if grep -qi "Wikipedia" /tmp/ui.xml || grep -qi "Global Voices" /tmp/ui.xml || grep -qi "Wikisource" /tmp/ui.xml; then return 0; fi
+      fi
+      sleep 2
+    done
+    return 1
   }
-  # (a) Light: mixed sources — both "Global Voices" and "Wikisource" must
-  # be visible in the same dump. Scroll and re-check, up to 6 swipes;
-  # shoot anyway after the attempts so the file exists for diagnosis.
-  ensure_app; nav_discover; sleep 1
-  if ! poll_feed 30; then echo "DS14 FEED DID NOT LOAD" >> shots/notes.log; fi
-  for i in 1 2 3 4 5 6; do
+  # How many of the three source labels are in the current dump (0-3).
+  label_count() {
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qi "Global Voices" /tmp/ui.xml && grep -qi "Wikisource" /tmp/ui.xml; then break; fi
+    local c=0
+    grep -qi "Wikipedia" /tmp/ui.xml && c=$((c+1))
+    grep -qi "Global Voices" /tmp/ui.xml && c=$((c+1))
+    grep -qi "Wikisource" /tmp/ui.xml && c=$((c+1))
+    echo "$c"
+  }
+  # Space-separated source labels present in the current dump (for logs).
+  labels_now() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    local out=""
+    grep -qi "Wikipedia" /tmp/ui.xml && out="$out Wikipedia"
+    grep -qi "Global Voices" /tmp/ui.xml && out="$out Global Voices"
+    grep -qi "Wikisource" /tmp/ui.xml && out="$out Wikisource"
+    echo "$out"
+  }
+  # Dismiss a blocking dialog (e.g. "Clear Current Story?") if one is up.
+  # Cancel keeps the current story; BACK is the fallback.
+  dismiss_dialog() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Clear Current Story" /tmp/ui.xml; then
+      tap_text "Cancel" 2 || adb shell input keyevent 4
+      sleep 1
+    fi
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Clear Current Story" /tmp/ui.xml; then
+      adb shell input keyevent 4; sleep 1
+    fi
+  }
+  # Robustly reach the Explore "For you" feed with cards visible.
+  # Dismisses dialogs, exits full-screen views, retries up to 3 times.
+  # Returns 0 when cards are visible, 1 otherwise.
+  go_feed() {
+    local attempt
+    for attempt in 1 2 3; do
+      dismiss_dialog
+      ensure_app
+      # Exit the full-screen reading feed (it hides the bottom nav).
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "Go Home" /tmp/ui.xml; then tap 97 240 2; dismiss_dialog; fi
+      # Exit the article reader if it is open (bottom nav hidden there
+      # too): BACK returns to the feed. Only BACK when the nav is not
+      # visible, otherwise BACK on a tab root exits the app to the launcher.
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if ! grep -qi "For you" /tmp/ui.xml && ! grep -qi "Explore" /tmp/ui.xml; then
+        adb shell input keyevent 4; sleep 2; dismiss_dialog; ensure_app
+      fi
+      nav_discover; sleep 2
+      if poll_feed_cards 30; then return 0; fi
+      echo "DS14 go_feed attempt $attempt: feed cards not visible" >> shots/notes.log
+    done
+    echo "DS14 go_feed FAILED after 3 attempts" >> shots/notes.log
+    return 1
+  }
+  # Open a feed card by its source label ($1 = "Global Voices"|"Wikisource").
+  # The label sits inside the card, so tapping it opens the card.
+  # Scrolls and retries until the reader opens (feed header gone), up to 4.
+  # Returns 0 when the reader opened, 1 otherwise.
+  open_source_card() {
+    local label="$1"
+    local i
+    for i in 1 2 3 4; do
+      tap_text "$label" 3
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if ! grep -qi "For you" /tmp/ui.xml; then return 0; fi
+      if [ $i -eq 4 ]; then return 1; fi
+      swipe_up; sleep 2
+    done
+    return 1
+  }
+
+  # (a) Light feed: mixed sources with the source labels on the cards.
+  # Only scroll if the first screen shows fewer than 2 sources.
+  if ! go_feed; then echo "DS14 ds14-feed NOT ON FEED" >> shots/notes.log; fi
+  for i in 1 2 3 4 5 6; do
+    if [ "$(label_count)" -ge 2 ]; then break; fi
     swipe_up; sleep 2
   done
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  grep -qi "Global Voices" /tmp/ui.xml || echo "DS14 Global Voices NOT VISIBLE" >> shots/notes.log
-  grep -qi "Wikisource" /tmp/ui.xml || echo "DS14 Wikisource NOT VISIBLE" >> shots/notes.log
+  echo "DS14 ds14-feed labels:$(labels_now)" >> shots/notes.log
   shot ds14-feed
-  # (b) Dark shot, then restore Light.
-  set_app_theme Dark; ensure_app; nav_discover; sleep 2
-  if ! poll_feed 15; then echo "DS14 ds14-feed-dark NOT ON FEED" >> shots/notes.log; fi
+  # (b) Dark feed, then restore Light.
+  set_app_theme Dark
+  if ! go_feed; then echo "DS14 ds14-feed-dark NOT ON FEED" >> shots/notes.log; fi
   shot ds14-feed-dark
   set_app_theme Light
-  # (c) Global Voices card: tap the source label inside a card to open it.
-  # If the tap misses (card below the fold / only partially visible),
-  # scroll and retry, up to 3 attempts total.
-  ensure_app; nav_discover; sleep 1
-  if ! poll_feed 15; then echo "DS14 ds14-feed-gv NOT ON FEED" >> shots/notes.log; fi
-  for i in 1 2 3; do
-    tap_text "Global Voices" 3
+  # (c) Global Voices card -> reader, content loaded, CARD #1 expanded.
+  if ! go_feed; then echo "DS14 ds14-feed-gv NOT ON FEED" >> shots/notes.log; fi
+  if open_source_card "Global Voices"; then
+    if ! poll_reader 240; then echo "DS14 ds14-feed-gv STILL TRANSLATING" >> shots/notes.log; fi
+    tap_text "Expand translation" 3 || tap 933 430 3
+    sleep 2
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if ! grep -qi "For you" /tmp/ui.xml; then break; fi
-    if [ $i -eq 3 ]; then echo "DS14 ds14-feed-gv CARD NOT FOUND" >> shots/notes.log; break; fi
-    swipe_up; sleep 2
-  done
-  if ! poll_reader 240; then echo "DS14 ds14-feed-gv STILL TRANSLATING" >> shots/notes.log; fi
-  tap_text "Expand translation" 3 || tap 933 430 3
-  sleep 2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
-  shot ds14-feed-gv
+    if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
+    shot ds14-feed-gv
+  else
+    echo "DS14 ds14-feed-gv NO GLOBAL VOICES CARD FOUND" >> shots/notes.log
+    echo "DS14 ds14-feed-gv labels on feed:$(labels_now)" >> shots/notes.log
+    shot ds14-feed-gv
+  fi
   adb shell input keyevent 4; sleep 2
-  # (d) Wikisource card: same pattern as (c).
-  ensure_app; nav_discover; sleep 1
-  if ! poll_feed 15; then echo "DS14 ds14-feed-ws NOT ON FEED" >> shots/notes.log; fi
-  for i in 1 2 3; do
-    tap_text "Wikisource" 3
+  # (d) Wikisource card -> reader, content loaded, CARD #1 expanded.
+  if ! go_feed; then echo "DS14 ds14-feed-ws NOT ON FEED" >> shots/notes.log; fi
+  if open_source_card "Wikisource"; then
+    if ! poll_reader 240; then echo "DS14 ds14-feed-ws STILL TRANSLATING" >> shots/notes.log; fi
+    tap_text "Expand translation" 3 || tap 933 430 3
+    sleep 2
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if ! grep -qi "For you" /tmp/ui.xml; then break; fi
-    if [ $i -eq 3 ]; then echo "DS14 ds14-feed-ws CARD NOT FOUND" >> shots/notes.log; break; fi
+    if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
+    shot ds14-feed-ws
+  else
+    echo "DS14 ds14-feed-ws NO WIKISOURCE CARD FOUND" >> shots/notes.log
+    echo "DS14 ds14-feed-ws labels on feed:$(labels_now)" >> shots/notes.log
+    shot ds14-feed-ws
+  fi
+  adb shell input keyevent 4; sleep 2
+  # (e) Scrolled feed where all three source labels show.
+  if ! go_feed; then echo "DS14 ds14-feed-sources NOT ON FEED" >> shots/notes.log; fi
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    if [ "$(label_count)" -ge 3 ]; then break; fi
     swipe_up; sleep 2
   done
-  if ! poll_reader 240; then echo "DS14 ds14-feed-ws STILL TRANSLATING" >> shots/notes.log; fi
-  tap_text "Expand translation" 3 || tap 933 430 3
-  sleep 2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
-  shot ds14-feed-ws
-  adb shell input keyevent 4; sleep 2
+  echo "DS14 ds14-feed-sources labels:$(labels_now)" >> shots/notes.log
+  shot ds14-feed-sources
 }
 ds12_onboarding
 ds13_feed
@@ -608,3 +684,4 @@ adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
 
 # DS PR 11: no-op re-trigger — PR-run publish step hit a ci-artifacts push race; no functional change.
+
