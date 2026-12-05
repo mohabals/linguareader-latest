@@ -357,16 +357,35 @@ ds12_onboarding() {
     adb shell input swipe 540 1500 540 900 400; sleep 1
   done
   shot ds12-settings-learning
-  # Interests sheet: tap the "Interests" row. The 5 interests set during
-  # onboarding are already selected in the sheet (it initialises from the
-  # profile), so do NOT tap chips in that case — tapping would toggle the 5
-  # off. Only select 5 chips if the profile has none (the Learning row says
-  # "None yet"), which happens if onboarding did not run.
+  # The Interests row is the 3rd row of the Learning card and sits just below
+  # the fold after the Learning shot, so it is NOT in the UI dump yet (the
+  # dump only lists visible nodes) and tap_text "Interests" misses with
+  # NO ELEMENT. Scroll DOWN once to bring it fully into view first.
+  adb shell input swipe 540 1700 540 600 400; sleep 1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  # The 5 interests set during onboarding are already selected in the sheet
+  # (it initialises from the profile), so do NOT tap chips in that case —
+  # tapping would toggle the 5 off. Only select 5 chips if the profile has
+  # none (the Learning row says "None yet"), which happens if onboarding did
+  # not run.
+  if grep -qi "None yet" /tmp/ui.xml; then
+    INTERESTS_EMPTY=1
+  else
+    INTERESTS_EMPTY=0
+  fi
   tap_text "Interests" 2
   sleep 2
-  if grep -qi "None yet" /tmp/ui.xml; then
+  # Verify the sheet opened (its Save button is on screen). If it did not
+  # open, the shot would just show Settings again.
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Save" /tmp/ui.xml; then break; fi
+    if [ $i -eq 3 ]; then echo "INTERESTS SHEET DID NOT OPEN" >> shots/notes.log; fi
+    sleep 2
+  done
+  if [ "$INTERESTS_EMPTY" = "1" ]; then
     echo "Interests empty in profile, selecting 5 in the sheet" >> shots/notes.log
     tap_text "Sports" 2
     tap_text "History" 2
