@@ -241,7 +241,13 @@ object FeedSourcesService {
             }
         }
 
-    /** Article HTML (MediaWiki or WordPress) into reading sentences. */
+    /** Article HTML (MediaWiki or WordPress) into reading sentences.
+     * NOTE: bare <table> is NOT removed. Wikisource proofread pages wrap
+     * the whole article body in a table (prp-pages-output), so removing
+     * tables deletes the article — that is why a Wikisource page opened
+     * with "No readable sentences found". Only metadata/navigation tables
+     * are removed, by class. If no <p> yields a sentence, the visible
+     * body text is used instead, so verse/list pages still open. */
     private fun parseHtmlToWikiElements(html: String, lang: String): List<WikiElement> {
         val elementsList = mutableListOf<WikiElement>()
         if (html.isBlank()) return elementsList
@@ -249,16 +255,19 @@ object FeedSourcesService {
         val doc = Jsoup.parse(html)
         doc.select(
             "script, style, noscript, iframe, object, embed, audio, video, " +
-                "figure, .thumb, .gallery, table, .infobox, .navbox, .toc, " +
+                "figure, .thumb, .gallery, table.infobox, table.navbox, " +
+                "table.toc, table.metadata, table.ambox, table.tmbox, " +
+                "table.ombox, table.sidebar, .infobox, .navbox, .toc, " +
                 "#toc, sup.reference, .reference, .noprint, .mw-references-wrap, " +
                 ".reflist, .references, .hatnote, .ambox, .ombox, .tmbox"
         ).remove()
 
         var elementIdCounter = 0
-        for (p in doc.select("p")) {
-            val rawParagraph = p.text().replace(Regex("\\s+"), " ").trim()
-            val paragraphText = WikiTextCleaner.cleanProse(rawParagraph, lang)
-            if (paragraphText.length < 10 || !paragraphText.any { it.isLetter() }) continue
+        fun addSentencesFromText(rawText: String) {
+            val paragraphText = WikiTextCleaner.cleanProse(
+                rawText.replace(Regex("\\s+"), " ").trim(), lang
+            )
+            if (paragraphText.length < 10 || !paragraphText.any { it.isLetter() }) return
 
             val sentences = paragraphText
                 .let { SentenceSplitter.split(it) }
@@ -273,6 +282,22 @@ object FeedSourcesService {
                         originalText = sentence
                     )
                 )
+            }
+        }
+
+        for (p in doc.select("p")) {
+            addSentencesFromText(p.text())
+        }
+
+        // Fallback: some pages keep their prose outside <p> (verse, lists,
+        // plain divs). If no sentence was found, use all visible body text.
+        if (elementsList.isEmpty()) {
+            val bodyText = doc.body()?.wholeText().orEmpty()
+            for (chunk in bodyText.split(Regex("\\n\\s*\\n"))) {
+                addSentencesFromText(chunk)
+            }
+            if (elementsList.isEmpty()) {
+                addSentencesFromText(bodyText)
             }
         }
 

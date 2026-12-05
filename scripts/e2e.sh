@@ -668,7 +668,11 @@ ds14_feed() {
   fi
   adb shell input keyevent 4; sleep 2
   # (e) Scrolled feed where all three source labels show.
+  # Scroll down FIRST so this is new cards, not the top of the feed
+  # (the light shot already covers the top), then keep scrolling until
+  # all three labels are visible in the same screen.
   if ! go_feed; then echo "DS14 ds14-feed-sources NOT ON FEED" >> shots/notes.log; fi
+  for i in 1 2 3; do swipe_up; sleep 2; done
   for i in 1 2 3 4 5 6 7 8 9 10; do
     if [ "$(label_count)" -ge 3 ]; then break; fi
     swipe_up; sleep 2
