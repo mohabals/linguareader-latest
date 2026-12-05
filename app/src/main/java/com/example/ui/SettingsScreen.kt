@@ -11,6 +11,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -1068,8 +1069,15 @@ fun SettingsScreen(
 
     // Learning language selection sheets
     if (learningSheet == LearningSheet.TARGET) {
-        ModalBottomSheet(onDismissRequest = { learningSheet = null }) {
-            Column(Modifier.padding(24.dp)) {
+        ModalBottomSheet(
+            onDismissRequest = { learningSheet = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                Modifier
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text("I want to learn", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                 Spacer(modifier = Modifier.height(8.dp))
                 ONBOARDING_LANGUAGES.filter { it.name != nativeLang }.forEach { language ->
@@ -1112,8 +1120,15 @@ fun SettingsScreen(
     }
 
     if (learningSheet == LearningSheet.NATIVE) {
-        ModalBottomSheet(onDismissRequest = { learningSheet = null }) {
-            Column(Modifier.padding(24.dp)) {
+        ModalBottomSheet(
+            onDismissRequest = { learningSheet = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                Modifier
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text("Translate into", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                 Spacer(modifier = Modifier.height(8.dp))
                 ONBOARDING_LANGUAGES.filter { it.name != targetLang }.forEach { language ->
@@ -1156,9 +1171,16 @@ fun SettingsScreen(
     }
 
     if (learningSheet == LearningSheet.INTERESTS) {
-        ModalBottomSheet(onDismissRequest = { learningSheet = null }) {
+        ModalBottomSheet(
+            onDismissRequest = { learningSheet = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
             var selectedInterests by remember { mutableStateOf(interests.toSet()) }
-            Column(Modifier.padding(24.dp)) {
+            Column(
+                Modifier
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text("Interests", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

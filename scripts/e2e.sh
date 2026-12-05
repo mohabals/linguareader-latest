@@ -275,10 +275,27 @@ set_app_theme Light
 # only; the account buttons are mimics (no real sign-in).
 ds12_onboarding() {
   # Trigger onboarding: Settings -> "Re-enact Premium Onboarding Setup".
+  # The button is near the BOTTOM of the Settings list, so it is NOT visible
+  # from the top — the old code scrolled to the top then tapped once and the
+  # tap missed, so the onboarding shots just showed Settings. Scroll to the
+  # top first (known start), then scan DOWN in small steps, trying the tap
+  # after each step — uiautomator only lists visible nodes.
   ensure_app; nav_settings; sleep 1
-  for j in 1 2 3; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
-  tap_text "Re-enact Premium Onboarding Setup" 3
+  for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  for j in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if tap_text "Re-enact Premium Onboarding Setup" 3; then break; fi
+    adb shell input swipe 540 1500 540 900 400; sleep 1
+  done
   sleep 3
+  # Verify onboarding actually opened (WELCOME step shows "Get Started").
+  # If it did not open, the onboarding shots would just show Settings again.
+  for i in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Get Started" /tmp/ui.xml; then break; fi
+    if [ $i -eq 5 ]; then echo "ONBOARDING DID NOT OPEN after Re-enact tap" >> shots/notes.log; fi
+    sleep 2
+  done
   # WELCOME -> Get Started
   tap_text "Get Started" 3
   sleep 1
@@ -340,9 +357,23 @@ ds12_onboarding() {
     adb shell input swipe 540 1500 540 900 400; sleep 1
   done
   shot ds12-settings-learning
-  # Interests sheet: tap the "Interests" row, screenshot, dismiss (no save).
+  # Interests sheet: tap the "Interests" row. The 5 interests set during
+  # onboarding are already selected in the sheet (it initialises from the
+  # profile), so do NOT tap chips in that case — tapping would toggle the 5
+  # off. Only select 5 chips if the profile has none (the Learning row says
+  # "None yet"), which happens if onboarding did not run.
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   tap_text "Interests" 2
   sleep 2
+  if grep -qi "None yet" /tmp/ui.xml; then
+    echo "Interests empty in profile, selecting 5 in the sheet" >> shots/notes.log
+    tap_text "Sports" 2
+    tap_text "History" 2
+    tap_text "Science" 2
+    tap_text "Astronomy" 2
+    tap_text "Technology" 2
+  fi
   shot ds12-settings-interests-sheet
   adb shell input keyevent 4; sleep 1
 }
