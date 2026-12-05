@@ -70,15 +70,20 @@ object FeedSourcesService {
 
     /**
      * Recent Global Voices posts in [lang] (query null/blank), or posts
-     * matching [query] (a topic chip). Returns an empty list when the
-     * language has no Global Voices site or the request fails.
+     * matching [query] (a topic chip). [page] is the WordPress page number
+     * (1-based) so load-more can page forward. Returns an empty list when
+     * the language has no Global Voices site or the request fails.
      */
-    suspend fun fetchGlobalVoicesArticles(lang: String, query: String?): List<FeedArticle> =
+    suspend fun fetchGlobalVoicesArticles(
+        lang: String,
+        query: String?,
+        page: Int = 1
+    ): List<FeedArticle> =
         withContext(Dispatchers.IO) {
             val isoLang = LanguageUtils.toIsoCode(lang)
             val site = GLOBAL_VOICES_SITES[isoLang] ?: return@withContext emptyList()
             try {
-                val base = "https://$site/wp-json/wp/v2/posts?per_page=8" +
+                val base = "https://$site/wp-json/wp/v2/posts?per_page=8&page=$page" +
                     "&_fields=id,title,excerpt,link&_embed=author"
                 val url = if (query.isNullOrBlank()) {
                     "$base&orderby=date&order=desc"
@@ -130,17 +135,22 @@ object FeedSourcesService {
 
     /**
      * Wikisource works in [lang] matching [query] (a topic chip, or an
-     * interest for "All"). Returns an empty list when the query is blank,
-     * the language has no Wikisource, or the request fails.
+     * interest for "All"). [offset] is the search offset (sroffset) so
+     * load-more can page forward. Returns an empty list when the query is
+     * blank, the language has no Wikisource, or the request fails.
      */
-    suspend fun fetchWikisourceArticles(lang: String, query: String): List<FeedArticle> =
+    suspend fun fetchWikisourceArticles(
+        lang: String,
+        query: String,
+        offset: Int = 0
+    ): List<FeedArticle> =
         withContext(Dispatchers.IO) {
             if (query.isBlank()) return@withContext emptyList()
             val isoLang = LanguageUtils.toIsoCode(lang)
             try {
                 val encodedQuery = URLEncoder.encode(query.trim(), "UTF-8")
                 val url = "https://$isoLang.wikisource.org/w/api.php?action=query" +
-                    "&list=search&srsearch=$encodedQuery&srlimit=10&format=json&origin=*"
+                    "&list=search&srsearch=$encodedQuery&srlimit=10&sroffset=$offset&format=json&origin=*"
                 val searchArr = JSONObject(getJson(url))
                     .optJSONObject("query")
                     ?.optJSONArray("search")

@@ -1171,63 +1171,18 @@ fun SettingsScreen(
     }
 
     if (learningSheet == LearningSheet.INTERESTS) {
-        ModalBottomSheet(
-            onDismissRequest = { learningSheet = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ) {
-            var selectedInterests by remember { mutableStateOf(interests.toSet()) }
-            Column(
-                Modifier
-                    .padding(24.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text("Interests", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Pick the topics your feed shows articles about.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+        InterestsSheet(
+            currentInterests = interests,
+            onSave = { selected ->
+                viewModel.updateLearningPreferences(
+                    nativeLang = nativeLang,
+                    targetLang = targetLang,
+                    interests = selected
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ALL_INTERESTS.forEach { interest ->
-                        FilterChip(
-                            selected = interest in selectedInterests,
-                            onClick = {
-                                selectedInterests = if (interest in selectedInterests) {
-                                    selectedInterests - interest
-                                } else {
-                                    selectedInterests + interest
-                                }
-                            },
-                            label = { Text(interest) }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        viewModel.updateLearningPreferences(
-                            nativeLang = nativeLang,
-                            targetLang = targetLang,
-                            interests = selectedInterests.toList()
-                        )
-                        learningSheet = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text("Save", fontWeight = FontWeight.Bold)
-                }
-            }
-        }
+                learningSheet = null
+            },
+            onDismiss = { learningSheet = null }
+        )
     }
 
     // Safety Latch Double Confirmation Dialog
