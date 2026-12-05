@@ -445,7 +445,7 @@ private fun FeedCard(
             .clickable {
                 viewModel.selectAndTranslateWikipediaArticle(
                     lang = viewModel.feedLanguage.value,
-                    targetLang = viewModel.wikiTargetLanguage.value,
+                    targetLang = viewModel.profileNativeIso(),
                     title = article.title
                 )
                 onOpenArticle()

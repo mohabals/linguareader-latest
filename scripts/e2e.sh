@@ -433,7 +433,38 @@ ds13_feed() {
   if ! poll_feed 15; then echo "DS13 ds13-feed-chip NOT ON FEED" >> shots/notes.log; fi
   shot ds13-feed-chip
   tap_text "Topic All" 3 || tap_text "All" 3 || true
-  # (5) Scrolled view.
+  # (5) Reader: tap the first feed card, wait until the article is fully
+  # translated into English (the profile native language), screenshot the
+  # reader — not a loading state. The language chips are gone, so the grid
+  # starts higher than before; tap the first card's centre, with fallbacks.
+  ensure_app; nav_discover; sleep 1
+  if ! poll_feed 15; then echo "DS13 ds13-feed-reader NOT ON FEED" >> shots/notes.log; fi
+  tap 285 750 3
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "For you" /tmp/ui.xml; then tap 800 750 3; fi
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "For you" /tmp/ui.xml; then tap 285 1100 3; fi
+  # The reader header shows "Translating N / M sentences" while the
+  # translation runs; poll until it is gone (up to ~2 min), then the
+  # reader shows the fully translated article.
+  poll_reader() {
+    local tries=$(( ${1:-120} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if ! grep -qi "Translating" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
+  sleep 5
+  if ! poll_reader 120; then echo "DS13 ds13-feed-reader STILL TRANSLATING" >> shots/notes.log; fi
+  shot ds13-feed-reader
+  adb shell input keyevent 4; sleep 2
+  # (6) Scrolled view.
   ensure_app; nav_discover; sleep 1
   if ! poll_feed 15; then echo "DS13 ds13-feed-scrolled NOT ON FEED" >> shots/notes.log; fi
   swipe_up; sleep 2

@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +34,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -72,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
-import com.example.util.LanguageUtils
 import com.example.viewmodel.ReaderViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -85,7 +82,6 @@ fun DiscoverScreen(
     val focusManager = LocalFocusManager.current
 
     val wikiQuery by viewModel.wikiSearchQuery.collectAsStateWithLifecycle()
-    val wikiLang by viewModel.wikiSelectedLanguage.collectAsStateWithLifecycle()
     val wikiLoading by viewModel.isWikiLoading.collectAsStateWithLifecycle()
     val wikiMsg by viewModel.wikiMessage.collectAsStateWithLifecycle()
 
@@ -98,7 +94,6 @@ fun DiscoverScreen(
     val wikiProgress by viewModel.wikiTranslationProgress.collectAsStateWithLifecycle()
 
     val wikiSuggestions by viewModel.wikiSearchSuggestions.collectAsStateWithLifecycle()
-    val targetLang by viewModel.wikiTargetLanguage.collectAsStateWithLifecycle()
 
     var tWikiSearch by remember { mutableStateOf(wikiQuery) }
 
@@ -115,31 +110,6 @@ fun DiscoverScreen(
     // Scroll states are rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position when switching tabs and coming back.
     val discoverResultsListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-
-    val wikiLangs = remember {
-        listOf(
-            "es" to "Spanish",
-            "ar" to "Arabic",
-            "de" to "German",
-            "fr" to "French",
-            "it" to "Italian",
-            "ru" to "Russian",
-            "pt" to "Portuguese",
-            "en" to "English"
-        )
-    }
-
-    val wikiTargetLangs = remember {
-        listOf(
-            "en" to "English",
-            "es" to "Spanish",
-            "fr" to "French",
-            "de" to "German",
-            "it" to "Italian",
-            "ru" to "Russian",
-            "ar" to "Arabic"
-        )
-    }
 
 
     Box(
@@ -227,98 +197,6 @@ fun DiscoverScreen(
             )
 
             Spacer(modifier = Modifier.height(8.dp))
-
-            // Source language selector
-            Text(
-                text = "Source language",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-            ) {
-                items(wikiLangs, key = { it.first }, contentType = { "lang" }) { (code, label) ->
-                    val selected = wikiLang == code
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            viewModel.wikiSelectedLanguage.value = code
-                            if (LanguageUtils.toIsoCode(targetLang) == code) {
-                                val displayName = LanguageUtils.toDisplayName(code)
-                                viewModel.wikiMessage.value =
-                                    "Source and translation languages are both $displayName. Choose a different translation language."
-                            } else if (viewModel.wikiMessage.value?.startsWith("Source and translation languages") == true) {
-                                viewModel.wikiMessage.value = null
-                            }
-                            viewModel.searchWikipedia()
-                        },
-                        label = { Text(label) },
-                        leadingIcon = if (selected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Selected",
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else null
-                    )
-                }
-            }
-
-            // Target translation language selector
-            Text(
-                text = "Translate to",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .testTag("wikipedia_target_language_row")
-            ) {
-                items(wikiTargetLangs, key = { it.first }, contentType = { "lang" }) { (code, label) ->
-                    val selected = LanguageUtils.toIsoCode(targetLang) == code
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            viewModel.wikiTargetLanguage.value = code
-                            if (LanguageUtils.toIsoCode(wikiLang) == code) {
-                                viewModel.wikiMessage.value =
-                                    "Source and translation languages are both $label. Choose a different translation language."
-                            } else if (viewModel.wikiMessage.value?.startsWith("Source and translation languages") == true) {
-                                viewModel.wikiMessage.value = null
-                            }
-                        },
-                        label = { Text(label) },
-                        leadingIcon = if (selected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Selected",
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else null
-                    )
-                }
-            }
-
-            if (LanguageUtils.toIsoCode(wikiLang) == LanguageUtils.toIsoCode(targetLang)) {
-                Text(
-                    text = "Source and translation language are the same (${LanguageUtils.toDisplayName(targetLang)}). Pick a different target language.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
 
             // Progress / status banner. Error messages (failed search, failed
             // import, no results, no content, same-language) use the error
@@ -550,8 +428,8 @@ fun DiscoverScreen(
                                     Button(
                                         onClick = {
                                             viewModel.selectAndTranslateWikipediaArticle(
-                                                lang = wikiLang,
-                                                targetLang = targetLang,
+                                                lang = viewModel.profileTargetIso(),
+                                                targetLang = viewModel.profileNativeIso(),
                                                 title = article.title
                                             )
                                             onOpenArticle()
@@ -579,7 +457,7 @@ fun DiscoverScreen(
 
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.importWikipediaArticle(article.title, targetLang)
+                                            viewModel.importWikipediaArticle(article.title, viewModel.profileNativeIso())
                                             onOpenArticle()
                                         },
                                         enabled = !wikiLoading,

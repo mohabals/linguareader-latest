@@ -350,9 +350,22 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private var feedLoadedTopic: String? = null
     private var feedLoadedLang: String? = null
 
-    private fun resolveFeedLanguage(): String {
-        val iso = com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLanguage)
-        return iso.ifBlank { wikiSelectedLanguage.value }
+    /** Article (source) language from the profile: the language the user is learning. */
+    fun profileTargetIso(): String =
+        com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLanguage).ifBlank { "es" }
+
+    /** Translation target from the profile: the native language. */
+    fun profileNativeIso(): String =
+        com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.nativeLanguage).ifBlank { "en" }
+
+    private fun resolveFeedLanguage(): String = profileTargetIso()
+
+    /** Pure disambiguation pages ("página de desambiguación" / "disambiguation")
+     * are not real articles — skip them in the feed. */
+    private fun isDisambiguationPage(s: com.example.model.WikipediaSearchSuggestion): Boolean {
+        val desc = s.description ?: return false
+        return desc.contains("desambiguación", ignoreCase = true) ||
+            desc.contains("disambiguation", ignoreCase = true)
     }
 
     private fun rebuildFeedSources(topic: String, shuffle: Boolean = false) {
@@ -382,7 +395,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             com.example.api.WikipediaReaderService.searchWikipedia(lang, topic).take(12)
         }
-        val fresh = merged.filter { it.pageId !in feedSeenIds }
+        val fresh = merged.filter { it.pageId !in feedSeenIds && !isDisambiguationPage(it) }
         // Only mark the articles actually shown as seen, so the rest stay
         // available for a later load-more pass over the same source.
         val batch = fresh.shuffled().take(12)
@@ -449,7 +462,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     } else {
                         com.example.api.WikipediaReaderService.searchWikipedia(lang, source)
                     }
-                    val fresh = results.filter { it.pageId !in feedSeenIds }
+                    val fresh = results.filter { it.pageId !in feedSeenIds && !isDisambiguationPage(it) }
                     if (fresh.isNotEmpty()) {
                         fresh.forEach { feedSeenIds.add(it.pageId) }
                         feedArticles.value = feedArticles.value + fresh.shuffled()
@@ -510,7 +523,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 // Fetch Suggestions containing Rich images and summaries
                 val richSuggestions = com.example.api.WikipediaReaderService.searchWikipedia(
-                    lang = wikiSelectedLanguage.value,
+                    lang = profileTargetIso(),
                     query = q
                 )
                 wikiSearchSuggestions.value = richSuggestions
@@ -537,8 +550,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectAndTranslateWikipediaArticle(
-        lang: String,
-        targetLang: String = wikiTargetLanguage.value,
+        lang: String = profileTargetIso(),
+        targetLang: String = profileNativeIso(),
         title: String
     ) {
         val isoSource = com.example.util.LanguageUtils.toIsoCode(lang)
@@ -740,7 +753,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         activeWikipediaArticle.value = null
     }
 
-    fun importWikipediaArticle(title: String, targetLang: String = wikiTargetLanguage.value) {
+    fun importWikipediaArticle(title: String, targetLang: String = profileNativeIso()) {
         // A new import replaces a running one (two imports must not write
         // the same story tables concurrently). Back / tab switch never
         // cancels an import: it keeps running and navigates to the feed on
@@ -749,7 +762,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             wikiImportJob?.cancel()
         }
         wikiImportJob = viewModelScope.launch {
-            val isoSource = com.example.util.LanguageUtils.toIsoCode(wikiSelectedLanguage.value)
+            val isoSource = com.example.util.LanguageUtils.toIsoCode(profileTargetIso())
             val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
             if (isoSource == isoTarget) {
                 val displayName = com.example.util.LanguageUtils.toDisplayName(isoTarget)
