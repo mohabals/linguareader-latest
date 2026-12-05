@@ -83,7 +83,12 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
     val offlineArticles by viewModel.offlineArticles.collectAsStateWithLifecycle()
     val recentSearchHistory by viewModel.recentSearchHistory.collectAsStateWithLifecycle()
 
-    val profileTargetName = currentUser?.targetLang
+    // Capture the error in a plain local val: feedError is a delegated
+    // property (by collectAsStateWithLifecycle), so the compiler cannot
+    // smart-cast it to non-null after a null check.
+    val feedErrorMessage = feedError
+
+    val profileTargetName = currentUser?.targetLanguage
 
     LaunchedEffect(Unit) {
         viewModel.loadFeed()
@@ -216,7 +221,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                         }
                     }
                 }
-            } else if (feedError != null && feedArticles.isEmpty()) {
+            } else if (feedErrorMessage != null && feedArticles.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
@@ -232,7 +237,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = feedError,
+                        text = feedErrorMessage,
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center
                     )

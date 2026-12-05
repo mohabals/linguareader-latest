@@ -351,7 +351,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private var feedLoadedLang: String? = null
 
     private fun resolveFeedLanguage(): String {
-        val iso = com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLang)
+        val iso = com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLanguage)
         return iso.ifBlank { wikiSelectedLanguage.value }
     }
 
