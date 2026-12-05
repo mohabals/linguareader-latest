@@ -396,7 +396,54 @@ ds12_onboarding() {
   shot ds12-settings-interests-sheet
   adb shell input keyevent 4; sleep 1
 }
+# DS PR 13: "For you" feed on Discover. Runs in Light, then Dark, then
+# back to Light. Captures the feed, a topic-chip filter, and a scrolled
+# view. The ds12 flow sets 5 profile interests, so the feed has interests
+# to personalise on. Test data only; nothing is confirmed or deleted.
+ds13_feed() {
+  # Poll the UI dump for the "For you" feed header, up to $1 seconds
+  # (2s interval). Returns 0 when found, 1 on timeout.
+  poll_feed() {
+    local tries=$(( ${1:-15} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "For you" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
+  # (1) Light: clear any leftover search text, wait for the feed.
+  ensure_app; nav_discover; sleep 1
+  adb shell input tap 849 234; sleep 1
+  if ! poll_feed 30; then echo "DS13 FEED DID NOT LOAD" >> shots/notes.log; fi
+  # (2) Light shot.
+  if ! poll_feed 5; then echo "DS13 ds13-feed NOT ON FEED" >> shots/notes.log; fi
+  shot ds13-feed
+  # (3) Dark shot, then restore Light.
+  set_app_theme Dark; ensure_app; nav_discover; sleep 2
+  if ! poll_feed 15; then echo "DS13 ds13-feed-dark NOT ON FEED" >> shots/notes.log; fi
+  shot ds13-feed-dark
+  set_app_theme Light
+  # (4) Topic chip: filter to Sports, screenshot, restore All.
+  ensure_app; nav_discover; sleep 1
+  tap_text "Topic Sports" 3 || tap_text "Sports" 3
+  sleep 5
+  if ! poll_feed 15; then echo "DS13 ds13-feed-chip NOT ON FEED" >> shots/notes.log; fi
+  shot ds13-feed-chip
+  tap_text "Topic All" 3 || tap_text "All" 3 || true
+  # (5) Scrolled view.
+  ensure_app; nav_discover; sleep 1
+  if ! poll_feed 15; then echo "DS13 ds13-feed-scrolled NOT ON FEED" >> shots/notes.log; fi
+  swipe_up; sleep 2
+  swipe_up; sleep 2
+  swipe_up; sleep 2
+  if ! poll_feed 5; then echo "DS13 ds13-feed-scrolled NOT ON FEED" >> shots/notes.log; fi
+  shot ds13-feed-scrolled
+}
 ds12_onboarding
+ds13_feed
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true

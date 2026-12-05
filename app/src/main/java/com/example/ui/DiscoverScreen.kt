@@ -98,8 +98,6 @@ fun DiscoverScreen(
     val wikiProgress by viewModel.wikiTranslationProgress.collectAsStateWithLifecycle()
 
     val wikiSuggestions by viewModel.wikiSearchSuggestions.collectAsStateWithLifecycle()
-    val recentSearches by viewModel.recentSearchHistory.collectAsStateWithLifecycle()
-    val offlineCaches by viewModel.offlineArticles.collectAsStateWithLifecycle()
     val targetLang by viewModel.wikiTargetLanguage.collectAsStateWithLifecycle()
 
     var tWikiSearch by remember { mutableStateOf(wikiQuery) }
@@ -116,7 +114,6 @@ fun DiscoverScreen(
 
     // Scroll states are rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position when switching tabs and coming back.
-    val discoverHomeListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val discoverResultsListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     val wikiLangs = remember {
@@ -446,152 +443,11 @@ fun DiscoverScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             if (tWikiSearch.isEmpty() && !wikiLoading) {
-                LazyColumn(
-                    state = discoverHomeListState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    if (recentSearches.isEmpty() && offlineCaches.isEmpty()) {
-                        item {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.MenuBook,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(64.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Search Wikipedia above to read live or import an article.",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Your recent searches and saved offline articles will show up here.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-
-                    if (recentSearches.isNotEmpty()) {
-                        item {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Recent searches",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.weight(1f))
-                                TextButton(onClick = { viewModel.clearRecentSearches() }) {
-                                    Text("Clear", style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                recentSearches.forEach { q ->
-                                    SuggestionChip(
-                                        onClick = {
-                                            tWikiSearch = q
-                                            viewModel.wikiSearchQuery.value = q
-                                            viewModel.searchWikipedia()
-                                        },
-                                        label = { Text(q) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (offlineCaches.isNotEmpty()) {
-                        item {
-                            Text(
-                                text = "Saved offline",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
-                        items(offlineCaches, key = { it.title }, contentType = { "cache" }) { cached ->
-                            Card(
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surface
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(
-                                        onClick = {
-                                            viewModel.selectAndTranslateWikipediaArticle(
-                                                lang = cached.lang,
-                                                targetLang = cached.targetLang,
-                                                title = cached.title
-                                            )
-                                            onOpenArticle()
-                                        },
-                                        role = Role.Button
-                                    )
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Book,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = cached.title,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "${cached.lang.uppercase()} → ${cached.targetLang.uppercase()}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.surface,
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Text(
-                                            text = "Offline",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                ForYouFeed(
+                    viewModel = viewModel,
+                    onOpenArticle = onOpenArticle,
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                )
             } else {
                 LazyColumn(
                     state = discoverResultsListState,
