@@ -479,7 +479,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
         _currentUserFlow.value = null
     }
 
-    override suspend fun completeOnboarding(nativeLang: String, targetLang: String, interests: List<String> = emptyList()) {
+    override suspend fun completeOnboarding(nativeLang: String, targetLang: String, interests: List<String>) {
         val uid = _currentUserFlow.value?.uid
         if (uid != null && !uid.startsWith("simulated_") && uid != "guest_user_uid") {
             val cloudRepo = UserCloudRepository(uid, firebaseManager.firestore)
