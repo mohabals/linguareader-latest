@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.example.model.WikipediaSearchSuggestion
+import com.example.model.FeedArticle
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.flow.collect
 
@@ -287,10 +287,9 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     state = gridState,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(feedArticles, key = { it.pageId }, contentType = { "feedCard" }) { article ->
+                    items(feedArticles, key = { it.id }, contentType = { "feedCard" }) { article ->
                         FeedCard(
                             article = article,
-                            feedLanguage = feedLanguage,
                             viewModel = viewModel,
                             onOpenArticle = onOpenArticle
                         )
@@ -426,8 +425,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
 
 @Composable
 private fun FeedCard(
-    article: WikipediaSearchSuggestion,
-    feedLanguage: String,
+    article: FeedArticle,
     viewModel: ReaderViewModel,
     onOpenArticle: () -> Unit
 ) {
@@ -443,11 +441,7 @@ private fun FeedCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
-                viewModel.selectAndTranslateWikipediaArticle(
-                    lang = viewModel.feedLanguage.value,
-                    targetLang = viewModel.profileNativeIso(),
-                    title = article.title
-                )
+                viewModel.selectFeedArticle(article)
                 onOpenArticle()
             }
     ) {
@@ -489,7 +483,7 @@ private fun FeedCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = article.snippet.ifBlank { article.description.orEmpty() },
+                    text = article.excerpt,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 4,
@@ -498,7 +492,7 @@ private fun FeedCard(
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Wikipedia",
+                        text = article.sourceLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -508,7 +502,7 @@ private fun FeedCard(
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Text(
-                            text = feedLanguage.uppercase(),
+                            text = article.language.uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
