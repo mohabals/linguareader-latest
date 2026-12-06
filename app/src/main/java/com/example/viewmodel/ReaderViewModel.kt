@@ -176,6 +176,25 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Real Google sign-in via Credential Manager (AuthRepository ->
+     * FirebaseManager.signInWithGoogle). Never a simulated account: on a
+     * device with no Google account the flow fails with
+     * "No Google account found on this device."
+     */
+    fun signInWithGoogle(activityContext: android.content.Context, onFinished: (Result<com.example.data.model.UserModel>) -> Unit) {
+        viewModelScope.launch {
+            val result = authRepository.signInWithGoogle(activityContext)
+            if (result.isSuccess) {
+                val user = result.getOrNull()
+                if (user != null && !user.nativeLanguage.isNullOrEmpty() && !user.targetLanguage.isNullOrEmpty()) {
+                    isOnboardingCompleted.value = true
+                }
+            }
+            onFinished(result)
+        }
+    }
+
     fun sendPasswordResetEmail(email: String, onFinished: (Result<Unit>) -> Unit) {
         authRepository.sendPasswordResetEmail(email, onFinished)
     }
