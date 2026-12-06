@@ -67,6 +67,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
@@ -129,7 +131,7 @@ fun SentenceItemView(
     // with the haptic already fired in the star's onClick.
     val scaleFactor by animateFloatAsState(
         targetValue = if (sentence.isSaved) 1.2f else 1.0f,
-        animationSpec = LabSpring.snappy(),
+        animationSpec = LabSpring.snappy<Float>(),
         label = "star_scale"
     )
 
@@ -154,7 +156,7 @@ fun SentenceItemView(
             .fillMaxWidth()
             .testTag("sentence_card_$index")
             .animateContentSize(
-                animationSpec = LabSpring.content()
+                animationSpec = LabSpring.content<IntSize>()
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = RoundedCornerShape(16.dp),
@@ -347,8 +349,8 @@ fun SentenceItemView(
             // Fade + slight slide on a lab spring.
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = fadeIn(animationSpec = LabSpring.content()) + slideInVertically(animationSpec = LabSpring.content()) { it / 4 },
-                exit = fadeOut(animationSpec = LabSpring.content()) + slideOutVertically(animationSpec = LabSpring.content()) { it / 4 }
+                enter = fadeIn(animationSpec = LabSpring.content<Float>()) + slideInVertically(animationSpec = LabSpring.content<IntOffset>()) { it / 4 },
+                exit = fadeOut(animationSpec = LabSpring.content<Float>()) + slideOutVertically(animationSpec = LabSpring.content<IntOffset>()) { it / 4 }
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth()

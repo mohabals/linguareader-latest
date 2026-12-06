@@ -77,6 +77,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -282,7 +283,7 @@ fun LibraryScreen(
                             val groupStories = allStories.filter { it.groupId == group.id }
                             val chevronRotation by animateFloatAsState(
                                 targetValue = if (isExpanded) 180f else 0f,
-                                animationSpec = LabSpring.content(),
+                                animationSpec = LabSpring.content<Float>(),
                                 label = "groupChevron"
                             )
                             Row(
@@ -353,8 +354,8 @@ fun LibraryScreen(
                             // Expanded stories drawer, inside the same card.
                             AnimatedVisibility(
                                 visible = isExpanded,
-                                enter = expandVertically(animationSpec = LabSpring.content()),
-                                exit = shrinkVertically(animationSpec = LabSpring.content())
+                                enter = expandVertically(animationSpec = LabSpring.content<IntSize>()),
+                                exit = shrinkVertically(animationSpec = LabSpring.content<IntSize>())
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     HorizontalDivider(

@@ -164,12 +164,12 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                 val selected = topic == feedSelectedTopic
                 val chipBackground by animateColorAsState(
                     targetValue = if (selected) colors.systemBlue else colors.card,
-                    animationSpec = LabSpring.snappy(),
+                    animationSpec = LabSpring.snappy<Color>(),
                     label = "topicChipBackground"
                 )
                 val chipTextColor by animateColorAsState(
                     targetValue = if (selected) Color.White else colors.label,
-                    animationSpec = LabSpring.snappy(),
+                    animationSpec = LabSpring.snappy<Color>(),
                     label = "topicChipText"
                 )
                 Surface(

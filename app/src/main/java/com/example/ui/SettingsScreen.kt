@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -239,8 +240,8 @@ fun SettingsScreen(
 
                     AnimatedVisibility(
                         visible = showPasswordPanel,
-                        enter = expandVertically(animationSpec = LabSpring.content()) + fadeIn(animationSpec = LabSpring.content()),
-                        exit = shrinkVertically(animationSpec = LabSpring.content()) + fadeOut(animationSpec = LabSpring.content())
+                        enter = expandVertically(animationSpec = LabSpring.content<IntSize>()) + fadeIn(animationSpec = LabSpring.content<Float>()),
+                        exit = shrinkVertically(animationSpec = LabSpring.content<IntSize>()) + fadeOut(animationSpec = LabSpring.content<Float>())
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8),

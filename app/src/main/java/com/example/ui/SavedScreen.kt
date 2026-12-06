@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -187,7 +188,7 @@ fun SavedScreen(
                     val groupStories = savedStories.filter { it.groupId == group.id }
                     val arrowRotation by animateFloatAsState(
                         targetValue = if (isExpanded) 180f else 0f,
-                        animationSpec = LabSpring.snappy(),
+                        animationSpec = LabSpring.snappy<Float>(),
                         label = "CategoryExpandArrow"
                     )
 
@@ -265,8 +266,8 @@ fun SavedScreen(
 
                         AnimatedVisibility(
                             visible = isExpanded,
-                            enter = expandVertically(animationSpec = LabSpring.content()) + fadeIn(),
-                            exit = shrinkVertically(animationSpec = LabSpring.content()) + fadeOut()
+                            enter = expandVertically(animationSpec = LabSpring.content<IntSize>()) + fadeIn(),
+                            exit = shrinkVertically(animationSpec = LabSpring.content<IntSize>()) + fadeOut()
                         ) {
                             Column {
                                 groupStories.forEachIndexed { storyIndex, story ->
