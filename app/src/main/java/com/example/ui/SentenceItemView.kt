@@ -284,33 +284,44 @@ fun SentenceItemView(
                         words.forEach { word ->
                             val cleanWord = word.replace("[.,!?;:|()\"“”؟،]".toRegex(), "").trim()
                             val chipTarget = cleanWord.ifEmpty { word }
+                            // The 48dp hit area is the outer Box; the drawn
+                            // pill stays compact inside it. Expanding the hit
+                            // area must not enlarge the visual chip, or a
+                            // sentence reads as a grid of tiles instead of
+                            // flowing text. The 8dp FlowRow gaps stay, and
+                            // the touch region may overlap them.
                             Box(
                                 modifier = Modifier
                                     .labTouchTarget()
-                                    .clip(RoundedCornerShape(LabRadius.s12))
-                                    // Grey pill on the card (lab fill); the
-                                    // expanded state is carried by the accent text,
-                                    // not by a tinted background (opaque only).
-                                    .background(colors.fill)
                                     .clickable(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             onWordSelected(chipTarget)
                                         },
                                         role = Role.Button
-                                    )
-                                    .padding(horizontal = LabSpacing.s8, vertical = LabSpacing.s4)
-                            ) {
-                                Text(
-                                    text = word,
-                                    style = LabType.headline.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = (16 * fontSizeScale).sp,
-                                        lineHeight = (22 * fontSizeScale).sp,
-                                        textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                                     ),
-                                    color = if (isExpanded) colors.systemBlue else colors.label
-                                )
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(LabRadius.s12))
+                                        // Grey pill on the card (lab fill); the
+                                        // expanded state is carried by the accent text,
+                                        // not by a tinted background (opaque only).
+                                        .background(colors.fill)
+                                        .padding(horizontal = LabSpacing.s8, vertical = LabSpacing.s4)
+                                ) {
+                                    Text(
+                                        text = word,
+                                        style = LabType.headline.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = (16 * fontSizeScale).sp,
+                                            lineHeight = (22 * fontSizeScale).sp,
+                                            textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
+                                        ),
+                                        color = if (isExpanded) colors.systemBlue else colors.label
+                                    )
+                                }
                             }
                         }
                     }

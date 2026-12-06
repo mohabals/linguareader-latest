@@ -352,6 +352,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private var feedSources: List<String> = emptyList()
     private var feedLoadedTopic: String? = null
     private var feedLoadedLang: String? = null
+    // The in-flight initial feed load. The two LaunchedEffects in ForYouFeed
+    // (Unit + profileTargetName) both call loadFeed(); without this guard
+    // they race, and the second one's seen-filtered empty batch overwrites
+    // the first one's good list. A new load cancels a stale one so the
+    // latest requested topic/language always wins.
+    private var feedLoadJob: Job? = null
 
     /** Article (source) language from the profile: the language the user is learning. */
     fun profileTargetIso(): String =
@@ -547,12 +553,28 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
         if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
+        // Guard against concurrent loads: cancel a stale in-flight load so
+        // the two LaunchedEffects in ForYouFeed cannot race. The latest
+        // requested topic/language always wins.
+        feedLoadJob?.cancel()
+        // The seen sets exist for pagination (loadMore), not for the initial
+        // batch: a second initial load in one session must not filter out
+        // the articles the first load already showed. Clear them here, the
+        // way refreshFeed() already does; the fetch below re-marks what it
+        // actually shows.
+        feedSeenIds.clear()
+        feedSeenBaseTitles.clear()
         feedIsLoading.value = true
         feedError.value = null
-        viewModelScope.launch {
+        val job = viewModelScope.launch {
             try {
                 val result = fetchFeedInitialBatch(lang, topic)
-                feedArticles.value = result.articles
+                // Never let an empty initial result replace a non-empty
+                // list: a load whose candidates were all seen returns
+                // empty, and that empty batch must not blank a good screen.
+                if (result.articles.isNotEmpty() || feedArticles.value.isEmpty()) {
+                    feedArticles.value = result.articles
+                }
                 // An empty batch with failed sources is a failed request, not
                 // an empty feed: name the sources so the error state explains
                 // it instead of rendering blank space.
@@ -563,11 +585,21 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
             } catch (e: Exception) {
-                feedError.value = "Failed to load feed. Pull to refresh or try again."
+                // A cancelled load is not a failure; a newer load has
+                // already taken over.
+                if (e !is CancellationException) {
+                    feedError.value = "Failed to load feed. Pull to refresh or try again."
+                }
             } finally {
-                feedIsLoading.value = false
+                // Only clear the loading flag if this job is still the
+                // latest; a newer load may have started after this one was
+                // cancelled, and its flag must not be cleared early.
+                if (feedLoadJob == job) {
+                    feedIsLoading.value = false
+                }
             }
         }
+        feedLoadJob = job
     }
 
     fun selectFeedTopic(topic: String) {

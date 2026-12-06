@@ -45,9 +45,14 @@ adb install -r apk/*.apk
 # number is measured, not estimated. Runs before the tour launches the
 # app, so the launch is genuinely cold. The TotalTime line goes to the
 # log and to shots/cold-start.txt, which the publish step carries to
-# ci-artifacts-lab.
+# ci-artifacts-lab. The component must be the fully qualified activity
+# ($PKG/com.example.MainActivity): the ".MainActivity" shorthand resolves
+# against the applicationId, but the Activity lives in package com.example,
+# so $PKG/.MainActivity does not exist and the launch (and the TotalTime
+# grep) silently produced an empty file.
 adb shell am force-stop $PKG
-COLD_START=$(adb shell am start -W -n $PKG/.MainActivity 2>&1 | grep -E "TotalTime" || true)
+COLD_START=$(adb shell am start -W -n "$PKG/com.example.MainActivity" 2>&1 | grep -E "TotalTime" || true)
+if [ -z "$COLD_START" ]; then COLD_START="TotalTime: NOT MEASURED (launch failed)"; fi
 echo "COLD START: $COLD_START" | tee -a shots/notes.log
 echo "$COLD_START" > shots/cold-start.txt
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
