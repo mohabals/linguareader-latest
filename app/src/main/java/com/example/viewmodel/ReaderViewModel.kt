@@ -417,16 +417,26 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             description = s.description
         )
 
-    private suspend fun fetchFeedInitialBatch(lang: String, topic: String): List<com.example.model.FeedArticle> {
+    // Result of an initial feed fetch: the articles to show, plus the names
+    // of the sources that failed (so a failed request can say what failed
+    // instead of rendering as blank space).
+    private data class FeedBatchResult(
+        val articles: List<com.example.model.FeedArticle>,
+        val failedSources: List<String>
+    )
+
+    private suspend fun fetchFeedInitialBatch(lang: String, topic: String): FeedBatchResult {
         val wiki: List<com.example.model.FeedArticle>
         val gv: List<com.example.model.FeedArticle>
         val ws: List<com.example.model.FeedArticle>
+        val failedSources = mutableListOf<String>()
         if (topic == "All") {
             val wikiResults = mutableListOf<com.example.model.WikipediaSearchSuggestion>()
             try {
                 wikiResults += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
             } catch (e: Exception) {
                 // One failing source must not break the feed.
+                failedSources.add("Wikipedia")
             }
             val interestsList = interests.value
             if (interestsList.isEmpty()) {
@@ -434,18 +444,21 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     wikiResults += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
                 } catch (e: Exception) {
                     // One failing source must not break the feed.
+                    if ("Wikipedia" !in failedSources) failedSources.add("Wikipedia")
                 }
             } else {
                 try {
                     wikiResults += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[0])
                 } catch (e: Exception) {
                     // One failing source must not break the feed.
+                    if ("Wikipedia" !in failedSources) failedSources.add("Wikipedia")
                 }
                 if (interestsList.size > 1) {
                     try {
                         wikiResults += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[1])
                     } catch (e: Exception) {
                         // One failing source must not break the feed.
+                        if ("Wikipedia" !in failedSources) failedSources.add("Wikipedia")
                     }
                 }
             }
@@ -453,27 +466,32 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             gv = try {
                 com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, null)
             } catch (e: Exception) {
+                failedSources.add("Global Voices")
                 emptyList()
             }
             ws = try {
                 com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, interests.value.firstOrNull() ?: "Historia")
             } catch (e: Exception) {
+                failedSources.add("Wikisource")
                 emptyList()
             }
         } else {
             wiki = try {
                 com.example.api.WikipediaReaderService.searchWikipedia(lang, topic).take(12).map { toFeedArticle(it, lang) }
             } catch (e: Exception) {
+                failedSources.add("Wikipedia")
                 emptyList()
             }
             gv = try {
                 com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, topic)
             } catch (e: Exception) {
+                failedSources.add("Global Voices")
                 emptyList()
             }
             ws = try {
                 com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, topic)
             } catch (e: Exception) {
+                failedSources.add("Wikisource")
                 emptyList()
             }
         }
@@ -510,7 +528,18 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         // Only mark the articles actually shown as seen, so the rest stay
         // available for a later load-more pass over the same source.
         batch.forEach { feedSeenIds.add(it.id); feedSeenBaseTitles.add(baseTitleOf(it)) }
-        return batch
+        return FeedBatchResult(batch, failedSources)
+    }
+
+    // Error text for an empty feed whose sources failed: names the sources
+    // so the failure is explained instead of rendering as blank space.
+    private fun feedFailureMessage(failedSources: List<String>): String {
+        val names = when (failedSources.size) {
+            1 -> failedSources[0]
+            2 -> "${failedSources[0]} and ${failedSources[1]}"
+            else -> failedSources.dropLast(1).joinToString(", ") + " and " + failedSources.last()
+        }
+        return "Couldn't load articles from $names. Check your connection and try again."
     }
 
     fun loadFeed() {
@@ -522,8 +551,14 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedError.value = null
         viewModelScope.launch {
             try {
-                val batch = fetchFeedInitialBatch(lang, topic)
-                feedArticles.value = batch
+                val result = fetchFeedInitialBatch(lang, topic)
+                feedArticles.value = result.articles
+                // An empty batch with failed sources is a failed request, not
+                // an empty feed: name the sources so the error state explains
+                // it instead of rendering blank space.
+                if (result.articles.isEmpty() && result.failedSources.isNotEmpty()) {
+                    feedError.value = feedFailureMessage(result.failedSources)
+                }
                 feedHasMore.value = true
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
@@ -646,6 +681,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
         feedIsRefreshing.value = true
+        feedError.value = null
         feedArticles.value = emptyList()
         feedSeenIds.clear()
         feedSeenBaseTitles.clear()
@@ -654,8 +690,14 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         rebuildFeedSources(topic, shuffle = true)
         viewModelScope.launch {
             try {
-                val batch = fetchFeedInitialBatch(lang, topic)
-                feedArticles.value = batch
+                val result = fetchFeedInitialBatch(lang, topic)
+                feedArticles.value = result.articles
+                // An empty batch with failed sources is a failed request, not
+                // an empty feed: name the sources so the error state explains
+                // it instead of rendering blank space.
+                if (result.articles.isEmpty() && result.failedSources.isNotEmpty()) {
+                    feedError.value = feedFailureMessage(result.failedSources)
+                }
                 feedHasMore.value = true
                 feedLoadedTopic = topic
                 feedLoadedLang = lang

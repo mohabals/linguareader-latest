@@ -750,6 +750,41 @@ lab1() {
     done
     return 1
   }
+  # Poll until the feed has rendered its content: at least one card, or
+  # the explicit empty/error state. A card carries its source label as a
+  # TextView ("Wikipedia" / "Global Voices" / "Wikisource"); the search
+  # placeholder is "Search Wikipedia", so the exact text="..." match does
+  # NOT hit it. Accepting the empty/error state too means a genuinely
+  # empty feed still shoots its true state instead of hanging.
+  lab1_poll_feed_cards() {
+    local tries=$(( ${1:-60} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -q 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml; then return 0; fi
+      if grep -qi "No articles yet" /tmp/ui.xml; then return 0; fi
+      if grep -q 'text="Retry"' /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
+  # Poll until the reader opened: the translating header or a sentence
+  # card ("CARD #1") is visible. Either proves the article opened and we
+  # left Explore. Returns 1 if we never left Explore (empty feed, missed
+  # tap), so the caller can skip the shot instead of photographing Explore
+  # as the reader.
+  lab1_poll_reader_open() {
+    local tries=$(( ${1:-60} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "Translating\|CARD #" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
   # Scroll a list back to the top (3x swipe down) so the large title shows.
   lab1_top() {
     local i
@@ -775,6 +810,11 @@ lab1() {
     shot "lab1-reviews$suffix"
     ensure_app; nav_discover; sleep 2
     if ! lab1_poll "For you" 15; then echo "LAB1 lab1-explore$suffix NOT ON EXPLORE" >> shots/notes.log; fi
+    # Wait for the first card (or the explicit empty/error state) before
+    # shooting: "For you" appears the moment the feed UI composes, long
+    # before the network returns, so shooting right after it photographs
+    # a blank grid.
+    if ! lab1_poll_feed_cards 60; then echo "LAB1 lab1-explore$suffix FEED NEVER LOADED" >> shots/notes.log; fi
     shot "lab1-explore$suffix"
     ensure_app; nav_settings; sleep 2; lab1_top
     if ! lab1_poll "Account" 15; then echo "LAB1 lab1-settings$suffix NOT ON SETTINGS" >> shots/notes.log; fi
@@ -794,12 +834,23 @@ lab1() {
   # Light: five tabs, then the reader.
   lab1_tabs ""
   # Reader (light): open the first "For you" card, wait for translation.
+  # Wait for the feed to have a card first, or the tap lands on empty
+  # space and the reader never opens.
   ensure_app; nav_discover; sleep 2
   if ! lab1_poll "For you" 30; then echo "LAB1 lab1-reader NOT ON FEED" >> shots/notes.log; fi
+  if ! lab1_poll_feed_cards 60; then echo "LAB1 lab1-reader FEED NEVER LOADED" >> shots/notes.log; fi
   lab1_open_first_card
-  if ! lab1_poll_reader 240; then echo "LAB1 lab1-reader STILL TRANSLATING" >> shots/notes.log; fi
-  sleep 2
-  shot lab1-reader
+  # Wait for the article to open (translating header or a sentence card)
+  # before waiting for translation to finish: if the tap missed and we
+  # are still on Explore, there is no "Translating" text, so the old
+  # poll passed instantly and the shot photographed Explore as the reader.
+  if ! lab1_poll_reader_open 60; then
+    echo "LAB1 lab1-reader NEVER OPENED (still on Explore)" >> shots/notes.log
+  else
+    if ! lab1_poll_reader 240; then echo "LAB1 lab1-reader STILL TRANSLATING" >> shots/notes.log; fi
+    sleep 2
+    shot lab1-reader
+  fi
   adb shell input keyevent 4; sleep 2
   # Dark: same five tabs, then restore Light.
   set_app_theme Dark
