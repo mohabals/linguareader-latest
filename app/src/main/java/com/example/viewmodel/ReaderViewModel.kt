@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.LocalDatabase
 import com.example.data.SentenceRepository
 import com.example.model.*
@@ -360,8 +361,16 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private var feedLoadJob: Job? = null
 
     /** Article (source) language from the profile: the language the user is learning. */
-    fun profileTargetIso(): String =
-        com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLanguage).ifBlank { "es" }
+    fun profileTargetIso(): String {
+        // Lab: no profile exists (no sign-in), so the learning target would
+        // fall back to English — toIsoCode(null) returns "en", so the
+        // .ifBlank { "es" } below never fires — the same as the native
+        // language, which trips the "both English" banner on Explore.
+        // Default the lab demo to Spanish articles so the landing screen
+        // opens clean.
+        if (BuildConfig.IS_LAB_BUILD && currentUserFlow.value?.targetLanguage.isNullOrBlank()) return "es"
+        return com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLanguage).ifBlank { "es" }
+    }
 
     /** Translation target from the profile: the native language. */
     fun profileNativeIso(): String =

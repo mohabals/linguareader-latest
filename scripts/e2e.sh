@@ -830,15 +830,54 @@ lab1() {
     if ! lab1_poll "Account" 15; then echo "LAB1 lab1-settings$suffix NOT ON SETTINGS" >> shots/notes.log; fi
     shot "lab1-settings$suffix"
   }
-  # Open the first feed card by coordinates (same points as ds13).
+  # Open the first feed card by its title's uiautomator bounds, not a fixed
+  # coordinate: scroll the grid to the top, read the first card title from
+  # the dump, tap the centre of its bounds. One retry if the reader did
+  # not open (still on Explore). Returns 0 when we left Explore.
   lab1_open_first_card() {
-    tap 285 750 3
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qi "For you" /tmp/ui.xml; then tap 800 750 3; fi
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qi "For you" /tmp/ui.xml; then tap 285 1100 3; fi
+    local attempt xy
+    for attempt in 1 2; do
+      lab1_top
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      xy=$(python3 - <<'PY'
+import re
+x = open('/tmp/ui.xml', encoding='utf8').read()
+# The first card title is the first text below the chips row (y >= 900):
+# a card lays out title, excerpt, then the source label, so the topmost
+# text in the card is its title. Skip the known chrome strings and the
+# 2-letter language tags (ES, EN, ...).
+skip = {"for you", "search wikipedia", "demo mode", "wikipedia", "global voices", "wikisource", "all", "explore", "home", "reading", "reviews", "settings"}
+for m in re.finditer(r'<node[^>]*>', x):
+    n = m.group(0)
+    txt = (re.search(r' text="([^"]*)"', n) or [0, ''])[1].strip()
+    if not txt:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if not b:
+        continue
+    a = list(map(int, b.groups()))
+    if a[1] < 900 or a[1] > 2100:
+        continue
+    if txt.lower() in skip:
+        continue
+    if re.fullmatch(r'[A-Z]{2}', txt):
+        continue
+    print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2)
+    break
+PY
+)
+      if [ -n "$xy" ]; then
+        adb shell input tap $xy; sleep 3
+      else
+        echo "LAB1 lab1-reader NO CARD TITLE FOUND (attempt $attempt)" >> shots/notes.log
+      fi
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if ! grep -qi "For you" /tmp/ui.xml; then return 0; fi
+      echo "LAB1 lab1-reader STILL ON EXPLORE after tap (attempt $attempt)" >> shots/notes.log
+    done
+    return 1
   }
 
   # Light: five tabs, then the reader.
