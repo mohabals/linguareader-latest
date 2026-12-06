@@ -59,6 +59,12 @@ fun ReaderScreen(
     onNavigateToDiscover: () -> Unit = {},
     readViewMode: String = "side-by-side_feed",
     onReadViewModeChange: (String) -> Unit = {},
+    // Import / Clear dialogs are hoisted to MainActivity: the top bar
+    // opens them, so no floating button ever covers a card.
+    showImportDialog: Boolean = false,
+    onShowImportDialogChange: (Boolean) -> Unit = {},
+    showClearDialog: Boolean = false,
+    onShowClearDialogChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val sentences by viewModel.sentences.collectAsState()
@@ -70,14 +76,6 @@ fun ReaderScreen(
 
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
     val colors = labColors()
-
-    var showImportDialog by remember { mutableStateOf(false) }
-    var showClearDialog by remember { mutableStateOf(false) }
-
-    // Word-parser popup state, reported by BilingualFeedComponent: hide the
-    // floating action buttons while the popup sheet is open so they cannot
-    // cover it (they sit at the same bottom edge of the screen).
-    var isWordPopupOpen by remember { mutableStateOf(false) }
 
     // Hoisted item-independent callbacks: stable across recompositions, so a
     // classic-mode card only recomposes when its own sentence changes.
@@ -135,7 +133,6 @@ fun ReaderScreen(
                 BilingualFeedComponent(
                     viewModel = viewModel,
                     onScrollStateChanged = onScrollStateChanged,
-                    onWordPopupOpenChanged = { isWordPopupOpen = it },
                     onNavigateToDiscover = onNavigateToDiscover,
                     modifier = Modifier.weight(1f)
                 )
@@ -219,7 +216,7 @@ fun ReaderScreen(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8)) {
                             Button(
-                                onClick = { showImportDialog = true },
+                                onClick = { onShowImportDialogChange(true) },
                                 colors = ButtonDefaults.buttonColors(containerColor = colors.systemBlue, contentColor = androidx.compose.ui.graphics.Color.White),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
@@ -277,48 +274,11 @@ fun ReaderScreen(
             }
         }
 
-        // Circular Minimal FAB to open Import / Paste Dialog
-        if (activeStory != null && !isWordPopupOpen) {
-            FloatingActionButton(
-                onClick = { showImportDialog = true },
-                containerColor = colors.systemBlue,
-                contentColor = androidx.compose.ui.graphics.Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = LabSpacing.s32, end = LabSpacing.s24)
-                    .size(64.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PostAdd,
-                    contentDescription = "Post / Paste Bilingual Text",
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-
-        // Circular Secondary FAB to clear current story's context
-        if (sentences.isNotEmpty() && !isWordPopupOpen) {
-            FloatingActionButton(
-                onClick = { showClearDialog = true },
-                containerColor = colors.card,
-                contentColor = colors.secondaryLabel,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(bottom = LabSpacing.s32, start = LabSpacing.s24)
-                    .size(52.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.DeleteForever,
-                    contentDescription = "Clear story sentences",
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
     }
 
     // Custom Import Overlay Sheet/Dialog supporting both text paste and `.txt` file selector
     if (showImportDialog) {
-        LabSheet(onDismissRequest = { showImportDialog = false }) {
+        LabSheet(onDismissRequest = { onShowImportDialogChange(false) }) {
                 var textInput by remember { mutableStateOf("") }
                 var appendInsteadOfReplace by remember { mutableStateOf(false) }
 
@@ -459,7 +419,7 @@ fun ReaderScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
-                            onClick = { showImportDialog = false },
+                            onClick = { onShowImportDialogChange(false) },
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Cancel", color = colors.systemBlue)
@@ -468,7 +428,7 @@ fun ReaderScreen(
                         Button(
                             onClick = {
                                 viewModel.importText(textInput, append = appendInsteadOfReplace)
-                                showImportDialog = false
+                                onShowImportDialogChange(false)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = colors.systemBlue, contentColor = androidx.compose.ui.graphics.Color.White),
                             modifier = Modifier.heightIn(min = 48.dp)
@@ -482,7 +442,7 @@ fun ReaderScreen(
 
     // Delete All Confirmation Dialog
     if (showClearDialog) {
-        LabSheet(onDismissRequest = { showClearDialog = false }) {
+        LabSheet(onDismissRequest = { onShowClearDialogChange(false) }) {
             Column {
                 Text("Clear Current Story?", style = LabType.title2, color = colors.label)
                 Spacer(modifier = Modifier.height(LabSpacing.s8))
@@ -494,7 +454,7 @@ fun ReaderScreen(
                 Spacer(modifier = Modifier.height(LabSpacing.s16))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
-                        onClick = { showClearDialog = false },
+                        onClick = { onShowClearDialogChange(false) },
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text("Cancel", color = colors.systemBlue)
@@ -503,7 +463,7 @@ fun ReaderScreen(
                     Button(
                         onClick = {
                             viewModel.clearActiveStorySentences()
-                            showClearDialog = false
+                            onShowClearDialogChange(false)
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = colors.systemRed, contentColor = androidx.compose.ui.graphics.Color.White),
                         modifier = Modifier.heightIn(min = 48.dp)

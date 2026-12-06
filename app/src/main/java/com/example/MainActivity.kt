@@ -88,6 +88,11 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     val isEmailVerified by viewModel.isEmailVerifiedFlow.collectAsStateWithLifecycle()
     val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsStateWithLifecycle()
 
+    // Reader top-bar actions: Import is offered whenever a story is open,
+    // Clear only when the open story has sentences.
+    val readerActiveStory by viewModel.activeStory.collectAsStateWithLifecycle()
+    val readerSentences by viewModel.sentences.collectAsStateWithLifecycle()
+
     if (!isLoggedIn) {
         com.example.ui.PremiumLoginScreen(
             viewModel = viewModel,
@@ -121,6 +126,13 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     // Single Cards) is hoisted here so the top-bar menu can switch it.
     var readViewMode by rememberSaveable { mutableStateOf("side-by-side_feed") }
     var showFeedMenu by remember { mutableStateOf(false) }
+
+    // Reader Import / Clear dialogs, hoisted here so the FEED top bar can
+    // open them. The floating buttons used to sit over the cards and cover
+    // them; the top bar is where these actions live now, so no card is
+    // ever covered.
+    var showReaderImportDialog by remember { mutableStateOf(false) }
+    var showReaderClearDialog by remember { mutableStateOf(false) }
 
     BackHandler(enabled = currentScreen != ReaderScreenType.DISCOVER) {
         currentScreen = ReaderScreenType.DISCOVER
@@ -276,6 +288,34 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
+                    // Reader actions live in the top bar now, not as
+                    // floating buttons over the cards. Import (primary,
+                    // blue) opens the paste/import dialog; Clear (muted)
+                    // clears the open story's sentences.
+                    if (readerActiveStory != null) {
+                        IconButton(
+                            onClick = { showReaderImportDialog = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PostAdd,
+                                contentDescription = "Post / Paste Bilingual Text",
+                                tint = labColors().systemBlue
+                            )
+                        }
+                    }
+                    if (readerSentences.isNotEmpty()) {
+                        IconButton(
+                            onClick = { showReaderClearDialog = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteForever,
+                                contentDescription = "Clear story sentences",
+                                tint = labColors().secondaryLabel
+                            )
+                        }
+                    }
                     // Full-screen reading: menu icon in the top bar.
                     // The Bilingual Feed / Single Cards toggle and the
                     // story search/browse live here now (Discover), so the
@@ -372,7 +412,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         modifier = Modifier.fillMaxSize()
                     )
                     ReaderScreenType.LIBRARY -> LibraryScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, modifier = Modifier.fillMaxSize())
-                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, readViewMode = readViewMode, onReadViewModeChange = { readViewMode = it }, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, readViewMode = readViewMode, onReadViewModeChange = { readViewMode = it }, showImportDialog = showReaderImportDialog, onShowImportDialogChange = { showReaderImportDialog = it }, showClearDialog = showReaderClearDialog, onShowClearDialogChange = { showReaderClearDialog = it }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SETTINGS -> SettingsScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
                 }

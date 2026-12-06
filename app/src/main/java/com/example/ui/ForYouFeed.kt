@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +47,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -154,46 +156,66 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
 
         Spacer(modifier = Modifier.height(LabSpacing.s8))
 
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
-            contentPadding = PaddingValues(horizontal = LabSpacing.s16),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("feed_topic_chips")
-        ) {
-            items(topics, key = { it }, contentType = { "topicChip" }) { topic ->
-                val selected = topic == feedSelectedTopic
-                val chipBackground by animateColorAsState(
-                    targetValue = if (selected) colors.systemBlue else colors.card,
-                    animationSpec = LabSpring.snappy<Color>(),
-                    label = "topicChipBackground"
-                )
-                val chipTextColor by animateColorAsState(
-                    targetValue = if (selected) Color.White else colors.label,
-                    animationSpec = LabSpring.snappy<Color>(),
-                    label = "topicChipText"
-                )
-                Surface(
-                    color = chipBackground,
-                    shape = RoundedCornerShape(LabRadius.s20),
-                    modifier = Modifier
-                        .semantics { contentDescription = "Topic $topic" }
-                        .clickable(
-                            role = Role.Button,
-                            onClick = {
-                                haptics.tap()
-                                viewModel.selectFeedTopic(topic)
-                            }
-                        )
-                ) {
-                    Text(
-                        text = topic,
-                        style = LabType.subheadline.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
-                        color = chipTextColor,
-                        modifier = Modifier.padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8)
+        // Topic chips: a single scrollable row. A fade at the right edge
+        // signals that it scrolls — without it the row reads as clipped.
+        Box(modifier = Modifier.fillMaxWidth()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                contentPadding = PaddingValues(horizontal = LabSpacing.s16),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("feed_topic_chips")
+            ) {
+                items(topics, key = { it }, contentType = { "topicChip" }) { topic ->
+                    val selected = topic == feedSelectedTopic
+                    val chipBackground by animateColorAsState(
+                        targetValue = if (selected) colors.systemBlue else colors.card,
+                        animationSpec = LabSpring.snappy<Color>(),
+                        label = "topicChipBackground"
                     )
+                    val chipTextColor by animateColorAsState(
+                        targetValue = if (selected) Color.White else colors.label,
+                        animationSpec = LabSpring.snappy<Color>(),
+                        label = "topicChipText"
+                    )
+                    Surface(
+                        color = chipBackground,
+                        shape = RoundedCornerShape(LabRadius.s20),
+                        modifier = Modifier
+                            .semantics { contentDescription = "Topic $topic" }
+                            .clickable(
+                                role = Role.Button,
+                                onClick = {
+                                    haptics.tap()
+                                    viewModel.selectFeedTopic(topic)
+                                }
+                            )
+                    ) {
+                        Text(
+                            text = topic,
+                            style = LabType.subheadline.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                            color = chipTextColor,
+                            modifier = Modifier.padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8)
+                        )
+                    }
                 }
             }
+            // Right-edge fade: transparent -> page background, so the last
+            // visible chip dissolves instead of being cut off mid-chip.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .width(48.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                colors.background.copy(alpha = 0f),
+                                colors.background
+                            )
+                        )
+                    )
+            )
         }
 
         Spacer(modifier = Modifier.height(LabSpacing.s8))

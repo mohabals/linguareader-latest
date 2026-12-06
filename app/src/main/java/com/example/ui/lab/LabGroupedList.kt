@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -152,10 +154,18 @@ fun LabRow(
                 }
             }
             if (value != null) {
+                // The value is bounded (weight + single line + ellipsis) so
+                // a long value can never squeeze the title to near-zero
+                // width — that rendered the title one character per line
+                // (the "Interests" row showed I / n / t / e vertically).
                 Text(
                     text = value,
                     style = LabType.body,
-                    color = colors.secondaryLabel
+                    color = colors.secondaryLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(modifier = Modifier.width(LabSpacing.s8))
             }
