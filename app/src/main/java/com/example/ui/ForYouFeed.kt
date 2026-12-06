@@ -125,7 +125,12 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
             // transition instead of a stuck true that distinctUntilChanged
             // would swallow.
             val idle = !feedIsLoading && !feedIsRefreshing && !feedIsLoadingMore
-            (nearEnd || notScrollable) && feedArticles.isNotEmpty() && idle && feedHasMore
+            // A failed page waits for the user's Retry tap: feedHasMore
+            // correctly stays true after a page error, so without this the
+            // condition would go true again as soon as feedIsLoadingMore
+            // drops and the app would auto-retry in a loop. retryFeedPage()
+            // is the only path back from a failed page.
+            (nearEnd || notScrollable) && feedArticles.isNotEmpty() && idle && feedHasMore && feedPageError == null
         }
             .distinctUntilChanged()
             .collect { shouldLoad ->
