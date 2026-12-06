@@ -1,56 +1,58 @@
 package com.example.ui
 
 import android.widget.Toast
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.draw.clip
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.runtime.*
-import kotlin.math.roundToInt
-import kotlin.math.abs
-import kotlinx.coroutines.launch
-import com.example.viewmodel.ReaderViewModel
-import com.example.model.Story
-import com.example.model.StoryGroup
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CollectionsBookmark
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import com.example.R
+import com.example.model.Story
+import com.example.ui.lab.LabLargeTitle
+import com.example.ui.lab.LabRow
+import com.example.ui.lab.LabScaffold
+import com.example.ui.lab.LabSection
+import com.example.ui.lab.LabSpacing
+import com.example.ui.lab.LabSpring
+import com.example.ui.lab.LabType
+import com.example.ui.lab.labColors
+import com.example.ui.lab.rememberLabHaptics
+import com.example.viewmodel.ReaderViewModel
 
 @Composable
 fun SavedScreen(
@@ -65,6 +67,8 @@ fun SavedScreen(
     val groups by viewModel.groups.collectAsStateWithLifecycle()
     val showTranslationAlways by viewModel.showTranslationAlways.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val colors = labColors()
+    val haptics = rememberLabHaptics()
 
     // Navigation back press handler
     var selectedStoryForReview by remember { mutableStateOf<Story?>(null) }
@@ -97,8 +101,17 @@ fun SavedScreen(
     val copyMessage = remember(context) { { message: String -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() } }
     val speakText = remember(viewModel) { { txt: String -> viewModel.speakText(txt) } }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        if (savedSentences.isEmpty()) {
+    // Scroll states are hoisted (rememberSaveable) so the tab Crossfade keeps
+    // the scroll position on tab switch, and so LabScaffold can watch them
+    // for its collapsing small title.
+    val deckListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val reviewListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+
+    if (savedSentences.isEmpty()) {
+        LabScaffold(
+            title = "Reviews",
+            modifier = modifier
+        ) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -110,306 +123,256 @@ fun SavedScreen(
                     onAction = onNavigateToFeed
                 )
             }
-        } else {
-            if (selectedStoryForReview == null) {
-                // Category Deck / Categories View
-                val savedStories = remember(savedSentences, allStories) {
-                    val savedStoryIds = savedSentences.map { it.storyId }.toSet()
-                    allStories.filter { it.id in savedStoryIds }
-                }
-                
-                val savedGroups = remember(savedStories, groups) {
-                    val savedGroupIds = savedStories.map { it.groupId }.toSet()
-                    groups.filter { it.id in savedGroupIds }
-                }
+        }
+    } else if (selectedStoryForReview == null) {
+        // Category deck — grouped sections on the lab look.
+        val savedStories = remember(savedSentences, allStories) {
+            val savedStoryIds = savedSentences.map { it.storyId }.toSet()
+            allStories.filter { it.id in savedStoryIds }
+        }
 
-                var expandedGroupId by remember { mutableStateOf<Int?>(null) }
-                // Scroll state is rememberSaveable (Polish PR D) so the tab
-                // Crossfade keeps the scroll position on tab switch.
-                val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-                val coroutineScope = rememberCoroutineScope()
+        val savedGroups = remember(savedStories, groups) {
+            val savedGroupIds = savedStories.map { it.groupId }.toSet()
+            groups.filter { it.id in savedGroupIds }
+        }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top
-                ) {
+        var expandedGroupId by remember { mutableStateOf<Int?>(null) }
+        val coroutineScope = rememberCoroutineScope()
+
+        LabScaffold(
+            title = "Reviews",
+            listState = deckListState,
+            modifier = modifier
+        ) {
+            LazyColumn(
+                state = deckListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = LabSpacing.s24),
+                verticalArrangement = Arrangement.spacedBy(LabSpacing.s12)
+            ) {
+                item {
+                    LabLargeTitle("Reviews")
+                }
+                item {
                     Text(
-                        text = "Select a category below to review. Tap a category card to see its story collection. Tap any story inside to begin.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .padding(horizontal = 24.dp)
-                            .widthIn(max = 340.dp)
+                        text = "Tap a category to see its stories, then tap a story to review its saved sentences.",
+                        style = LabType.subheadline,
+                        color = colors.secondaryLabel,
+                        modifier = Modifier.padding(
+                            horizontal = LabSpacing.s16,
+                            vertical = LabSpacing.s8
+                        )
+                    )
+                }
+                item {
+                    LabSection(header = "Overview") {
+                        LabRow(
+                            title = "Saved sentences",
+                            icon = Icons.Default.Bookmark,
+                            value = savedSentences.size.toString()
+                        )
+                        LabRow(
+                            title = "Stories with saved sentences",
+                            icon = Icons.Default.MenuBook,
+                            value = savedStories.size.toString(),
+                            divider = false
+                        )
+                    }
+                }
+                itemsIndexed(
+                    items = savedGroups,
+                    key = { _, group -> group.id }
+                ) { index, group ->
+                    val isExpanded = expandedGroupId == group.id
+                    val groupStories = savedStories.filter { it.groupId == group.id }
+                    val arrowRotation by animateFloatAsState(
+                        targetValue = if (isExpanded) 180f else 0f,
+                        animationSpec = LabSpring.snappy(),
+                        label = "CategoryExpandArrow"
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    androidx.compose.foundation.lazy.LazyRow(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        contentPadding = PaddingValues(horizontal = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.Top
+                    LabSection(
+                        header = if (index == 0) "Categories" else null,
+                        footer = if (index == savedGroups.lastIndex) {
+                            "Tap a category to expand it and see its stories."
+                        } else {
+                            null
+                        }
                     ) {
-                        itemsIndexed(
-                            items = savedGroups,
-                            key = { _, group -> group.id }
-                        ) { index, group ->
-                            val isExpanded = expandedGroupId == group.id
-                            val groupStories = savedStories.filter { it.groupId == group.id }
-                            
-                            val animatedCardHeight by animateDpAsState(
-                                targetValue = if (isExpanded) 380.dp else 174.dp,
-                                animationSpec = spring<androidx.compose.ui.unit.Dp>(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                ),
-                                label = "ReviewCardExpansion"
-                            )
-                            
-                            Card(
-                                modifier = Modifier
-                                    .width(300.dp)
-                                    .height(animatedCardHeight)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable {
-                                        expandedGroupId = if (isExpanded) null else group.id
-                                        coroutineScope.launch {
-                                            listState.animateScrollToItem(index)
-                                        }
-                                    },
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.inverseSurface)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(16.dp)
-                                ) {
-                                    // Background Watermark Index
-                                    Text(
-                                        text = "%02d".format(index + 1),
-                                        style = MaterialTheme.typography.displayMedium.copy(
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 48.sp,
-                                            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.11f)
-                                        ),
-                                        modifier = Modifier.align(Alignment.TopEnd)
-                                    )
-                                    
-                                    Column(
-                                        modifier = Modifier.fillMaxSize(),
-                                        verticalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Column(modifier = Modifier.padding(end = 56.dp)) {
-                                            Text(
-                                                text = "REVIEW CATEGORY",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    letterSpacing = 1.sp,
-                                                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.6f)
-                                                )
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = group.name,
-                                                style = MaterialTheme.typography.titleLarge.copy(
-                                                    color = MaterialTheme.colorScheme.inverseOnSurface,
-                                                    fontWeight = FontWeight.Bold
-                                                ),
-                                                maxLines = 1,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.18f),
-                                                shape = RoundedCornerShape(8.dp)
-                                            ) {
-                                                val countText = "  " + pluralStringResource(R.plurals.story_review_count, groupStories.size, groupStories.size) + "  "
-                                                Text(
-                                                    text = countText,
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = 12.sp,
-                                                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                )
-                                            }
-                                        }
-                                        
-                                        if (isExpanded) {
-                                            androidx.compose.foundation.lazy.LazyColumn(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(vertical = 12.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                items(groupStories, key = { it.id }, contentType = { "story" }) { story ->
-                                                    val storySavedCount = savedSentences.count { it.storyId == story.id }
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clip(RoundedCornerShape(12.dp))
-                                                            .background(MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.08f))
-                                                            .clickable {
-                                                                selectedStoryForReview = story
-                                                            }
-                                                            .padding(12.dp),
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.MenuBook,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.inverseOnSurface,
-                                                            modifier = Modifier.size(16.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Text(
-                                                            text = story.title,
-                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                                            color = MaterialTheme.colorScheme.inverseOnSurface,
-                                                            maxLines = 1,
-                                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                                            modifier = Modifier.weight(1f)
-                                                        )
-                                                        Surface(
-                                                            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.15f),
-                                                            shape = RoundedCornerShape(8.dp)
-                                                        ) {
-                                                            Text(
-                                                                text = " $storySavedCount ",
-                                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                                    fontSize = 12.sp,
-                                                                    color = MaterialTheme.colorScheme.inverseOnSurface,
-                                                                    fontWeight = FontWeight.Bold
-                                                                ),
-                                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        
-                                        // Quick footer expand box
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.End,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .background(MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.25f)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                                    contentDescription = "Expand Review List",
-                                                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
-                                        }
+                        // Category header row — tap toggles expansion and
+                        // scrolls the group into view.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clickable {
+                                    haptics.tap()
+                                    expandedGroupId = if (isExpanded) null else group.id
+                                    coroutineScope.launch {
+                                        // Items 0, 1 and 2 are the large title,
+                                        // the intro text and the overview card.
+                                        deckListState.animateScrollToItem(3 + index)
                                     }
+                                }
+                                .padding(
+                                    horizontal = LabSpacing.s16,
+                                    vertical = LabSpacing.s8
+                                ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(colors.systemBlue),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CollectionsBookmark,
+                                    contentDescription = null,
+                                    tint = androidx.compose.ui.graphics.Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(LabSpacing.s12))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = group.name,
+                                    style = LabType.headline,
+                                    color = colors.label,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = pluralStringResource(
+                                        R.plurals.story_review_count,
+                                        groupStories.size,
+                                        groupStories.size
+                                    ),
+                                    style = LabType.subheadline,
+                                    color = colors.secondaryLabel
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = if (isExpanded) "Collapse" else "Expand",
+                                tint = colors.tertiaryLabel,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .graphicsLayer { rotationZ = arrowRotation }
+                            )
+                        }
+
+                        AnimatedVisibility(
+                            visible = isExpanded,
+                            enter = expandVertically(animationSpec = LabSpring.content()) + fadeIn(),
+                            exit = shrinkVertically(animationSpec = LabSpring.content()) + fadeOut()
+                        ) {
+                            Column {
+                                groupStories.forEachIndexed { storyIndex, story ->
+                                    val storySavedCount = savedSentences.count { it.storyId == story.id }
+                                    LabRow(
+                                        title = story.title,
+                                        icon = Icons.Default.MenuBook,
+                                        value = storySavedCount.toString(),
+                                        showChevron = true,
+                                        divider = storyIndex < groupStories.lastIndex,
+                                        onClick = { selectedStoryForReview = story }
+                                    )
                                 }
                             }
                         }
                     }
                 }
-            } else {
-                // High-fidelity standard vertical feed for reviewing saved sentences
-                val reviewListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-                val isScrolling = reviewListState.isScrollInProgress
-                LaunchedEffect(isScrolling) {
-                    onScrollStateChanged(isScrolling)
+            }
+        }
+    } else {
+        // Story review list — clean back header, SentenceItemView cards as-is.
+        val isScrolling = reviewListState.isScrollInProgress
+        LaunchedEffect(isScrolling) {
+            onScrollStateChanged(isScrolling)
+        }
+
+        LabScaffold(
+            title = selectedStoryForReview?.title ?: "Reviews",
+            listState = reviewListState,
+            modifier = modifier
+        ) {
+            // Back header — stays put above the scrolling list.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        haptics.tap()
+                        selectedStoryForReview = null
+                    }
+                    .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBackIosNew,
+                    contentDescription = "Back to categories",
+                    tint = colors.systemBlue,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(LabSpacing.s4))
+                Text(
+                    text = "Reviews",
+                    style = LabType.headline,
+                    color = colors.systemBlue
+                )
+            }
+
+            LazyColumn(
+                state = reviewListState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(
+                    start = LabSpacing.s16,
+                    end = LabSpacing.s16,
+                    bottom = LabSpacing.s24
+                ),
+                verticalArrangement = Arrangement.spacedBy(LabSpacing.s12)
+            ) {
+                item {
+                    LabLargeTitle(selectedStoryForReview?.title ?: "")
                 }
-
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top
-                ) {
-                    // Back and Header Bar for Active review story
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { selectedStoryForReview = null },
-                            modifier = Modifier
-                                .padding(end = 12.dp)
-                                .size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowBack,
-                                contentDescription = "Back to categories",
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "REVIEWING STORY",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp
-                                ),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = selectedStoryForReview?.title ?: "",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                    }
-
-                    androidx.compose.foundation.lazy.LazyColumn(
-                        state = reviewListState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        itemsIndexed(
-                            items = storySentences,
-                            key = { _, item -> item.id },
-                            contentType = { _, _ -> "sentence" }
-                        ) { index, sentence ->
-                            SentenceItemView(
-                                sentence = sentence,
-                                index = index,
-                                isStoppedHere = false,
-                                onMarkStopped = {},
-                                onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
-                                onCopy = copyMessage,
-                                fontSizeScale = fontSizeScale,
-                                alwaysShowTranslation = showTranslationAlways,
-                                translationLanguage = selectedStoryForReview?.translationLanguage.orEmpty(),
-                                originalLanguage = selectedStoryForReview?.language.orEmpty(),
-                                onAnalyze = {
-                                    com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
-                                },
-                                onRevealTranslation = {
-                                    viewModel.logCardReviewed()
-                                },
-                                onSpeak = speakText
-                            )
-                        }
-                    }
+                item {
+                    Text(
+                        text = if (storySentences.size == 1) "1 saved sentence" else "${storySentences.size} saved sentences",
+                        style = LabType.footnote,
+                        color = colors.secondaryLabel,
+                        modifier = Modifier.padding(
+                            start = LabSpacing.s16,
+                            bottom = LabSpacing.s8
+                        )
+                    )
+                }
+                itemsIndexed(
+                    items = storySentences,
+                    key = { _, item -> item.id },
+                    contentType = { _, _ -> "sentence" }
+                ) { index, sentence ->
+                    SentenceItemView(
+                        sentence = sentence,
+                        index = index,
+                        isStoppedHere = false,
+                        onMarkStopped = {},
+                        onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
+                        onCopy = copyMessage,
+                        fontSizeScale = fontSizeScale,
+                        alwaysShowTranslation = showTranslationAlways,
+                        translationLanguage = selectedStoryForReview?.translationLanguage.orEmpty(),
+                        originalLanguage = selectedStoryForReview?.language.orEmpty(),
+                        onAnalyze = {
+                            com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
+                        },
+                        onRevealTranslation = {
+                            viewModel.logCardReviewed()
+                        },
+                        onSpeak = speakText
+                    )
                 }
             }
         }
