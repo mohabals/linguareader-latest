@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 /**
  * Lab (Milestone 1) screen scaffold with a COLLAPSING large title.
@@ -69,7 +70,11 @@ fun LabScaffold(
                 .statusBarsPadding()
                 .height(48.dp)
         ) {
-            AnimatedVisibility(
+            // The ColumnScope AnimatedVisibility overload is the one in scope
+            // (we are inside the outer Column's content), but the immediate
+            // receiver here is BoxScope, so call it on the outer Column's
+            // scope explicitly.
+            this@Column.AnimatedVisibility(
                 visible = collapsed,
                 enter = fadeIn(),
                 exit = fadeOut(),
