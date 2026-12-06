@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 // --- FIREBASE IMPORTS ADDED SOBERLY HERE ---
 import com.google.firebase.FirebaseApp
 
+import com.example.ui.DesignSpecimenScreen
 import com.example.ui.LibraryScreen
 import com.example.ui.ReaderScreen
 import com.example.ui.SavedScreen
@@ -111,6 +112,18 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         com.example.ui.PremiumOnboardingScreen(
             viewModel = viewModel,
             onFinished = {},
+            modifier = Modifier.fillMaxSize()
+        )
+        return
+    }
+
+    // Design-system specimen (debug only): opened from the "Design system"
+    // row at the bottom of Settings. The branch is gated on
+    // BuildConfig.DEBUG, so in a release build there is no path to it.
+    var showDesignSpecimen by remember { mutableStateOf(false) }
+    if (BuildConfig.DEBUG && showDesignSpecimen) {
+        DesignSpecimenScreen(
+            onBack = { showDesignSpecimen = false },
             modifier = Modifier.fillMaxSize()
         )
         return
@@ -455,7 +468,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     ReaderScreenType.LIBRARY -> LibraryScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, readViewMode = readViewMode, onReadViewModeChange = { readViewMode = it }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
-                    ReaderScreenType.SETTINGS -> SettingsScreen(viewModel = viewModel, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.SETTINGS -> SettingsScreen(viewModel = viewModel, onOpenDesignSystem = { showDesignSpecimen = true }, modifier = Modifier.fillMaxSize())
                 }
             }
         }
