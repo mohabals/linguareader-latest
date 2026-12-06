@@ -2,11 +2,7 @@ package com.example.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -46,7 +42,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +70,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SentenceCard
+import com.example.ui.lab.LabSpacing
+import com.example.ui.lab.LabSpring
+import com.example.ui.lab.LabType
+import com.example.ui.lab.labColors
 import com.example.util.LanguageUtils
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -106,6 +105,7 @@ fun SentenceItemView(
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val colors = labColors()
 
     val currentOnReveal = rememberUpdatedState(onRevealTranslation)
     LaunchedEffect(isExpanded) {
@@ -125,25 +125,22 @@ fun SentenceItemView(
         if (trimmed.isNotEmpty()) "${trimmed.uppercase()} TRANSLATION" else "TRANSLATION"
     }
 
-    // Quick scale for the save star (Polish PR C): a fast 150ms pop when
-    // toggling, with the haptic already fired in the star's onClick.
+    // Quick scale for the save star: a snappy lab spring pop when toggling,
+    // with the haptic already fired in the star's onClick.
     val scaleFactor by animateFloatAsState(
         targetValue = if (sentence.isSaved) 1.2f else 1.0f,
-        animationSpec = tween(
-            durationMillis = 150,
-            easing = FastOutSlowInEasing
-        ),
+        animationSpec = LabSpring.snappy(),
         label = "star_scale"
     )
 
-    // Opaque only: the card is surface in both states;
-    // expanded is distinguished by the accent border below.
-    val containerColor = MaterialTheme.colorScheme.surface
+    // Opaque only: the card is the lab card surface in both states;
+    // expanded is distinguished by the systemBlue border below.
+    val containerColor = colors.card
 
     val borderStroke = if (isExpanded) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+        BorderStroke(1.dp, colors.systemBlue)
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        BorderStroke(1.dp, colors.separator)
     }
 
     Card(
@@ -157,10 +154,7 @@ fun SentenceItemView(
             .fillMaxWidth()
             .testTag("sentence_card_$index")
             .animateContentSize(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
+                animationSpec = LabSpring.content()
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = RoundedCornerShape(16.dp),
@@ -168,7 +162,7 @@ fun SentenceItemView(
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s16)
                 .fillMaxWidth()
         ) {
             // Top Header: Card index, stopped-here badge, quick star & expand chevron
@@ -185,17 +179,16 @@ fun SentenceItemView(
                 ) {
                     Text(
                         text = "CARD #${index + 1}",
-                        style = MaterialTheme.typography.labelMedium.copy(
+                        style = LabType.caption1.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = MaterialTheme.typography.labelMedium.fontSize,
                             letterSpacing = 1.2.sp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = colors.systemBlue
                         )
                     )
 
                     if (isStoppedHere) {
                         Surface(
-                            color = MaterialTheme.colorScheme.surface,
+                            color = colors.fill,
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Row(
@@ -205,16 +198,15 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = "Stopped Here",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = colors.systemBlue,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "Last stopped here",
-                                    style = MaterialTheme.typography.labelMedium.copy(
+                                    style = LabType.caption1.copy(
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontSize = MaterialTheme.typography.labelMedium.fontSize
+                                        color = colors.systemBlue
                                     )
                                 )
                             }
@@ -241,9 +233,9 @@ fun SentenceItemView(
                                 imageVector = if (sentence.isSaved) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                 contentDescription = if (sentence.isSaved) "Remove from saved" else "Save sentence",
                                 tint = if (sentence.isSaved) {
-                                    MaterialTheme.colorScheme.primary
+                                    colors.systemBlue
                                 } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    colors.tertiaryLabel
                                 },
                                 modifier = Modifier.size(20.dp)
                             )
@@ -262,7 +254,7 @@ fun SentenceItemView(
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                             contentDescription = if (isExpanded) "Collapse translation" else "Expand translation",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = colors.tertiaryLabel,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -288,10 +280,10 @@ fun SentenceItemView(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
-                                    // Grey pill on the card (surfaceContainerLow); the
+                                    // Grey pill on the card (lab fill); the
                                     // expanded state is carried by the accent text,
                                     // not by a tinted background (opaque only).
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                    .background(colors.fill)
                                     .clickable(
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -303,13 +295,13 @@ fun SentenceItemView(
                             ) {
                                 Text(
                                     text = word,
-                                    style = MaterialTheme.typography.titleMedium.copy(
+                                    style = LabType.headline.copy(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = (16 * fontSizeScale).sp,
                                         lineHeight = (22 * fontSizeScale).sp,
                                         textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                                     ),
-                                    color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    color = if (isExpanded) colors.systemBlue else colors.label
                                 )
                             }
                         }
@@ -317,14 +309,14 @@ fun SentenceItemView(
                 } else {
                     Text(
                         text = sentence.originalText,
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = LabType.headline.copy(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = (16 * fontSizeScale).sp,
                             lineHeight = (24 * fontSizeScale).sp,
                             textAlign = if (isRtlOriginal) TextAlign.End else TextAlign.Start,
                             textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                         ),
-                        color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        color = if (isExpanded) colors.systemBlue else colors.label,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -338,25 +330,25 @@ fun SentenceItemView(
                 ) {
                     Text(
                         text = sentence.translatedText,
-                        style = MaterialTheme.typography.bodyLarge.copy(
+                        style = LabType.subheadline.copy(
                             fontWeight = FontWeight.Normal,
                             fontSize = (15 * fontSizeScale).sp,
                             lineHeight = (22 * fontSizeScale).sp,
                             textAlign = if (isRtlTranslated) TextAlign.End else TextAlign.Start,
                             textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Ltr
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.secondaryLabel,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
             // Animated Translation Reveal inside the same card
-            // Fade + slight slide (Polish PR D): 180ms.
+            // Fade + slight slide on a lab spring.
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { it / 4 },
-                exit = fadeOut(animationSpec = tween(180)) + slideOutVertically(animationSpec = tween(180)) { it / 4 }
+                enter = fadeIn(animationSpec = LabSpring.content()) + slideInVertically(animationSpec = LabSpring.content()) { it / 4 },
+                exit = fadeOut(animationSpec = LabSpring.content()) + slideOutVertically(animationSpec = LabSpring.content()) { it / 4 }
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth()
@@ -364,7 +356,7 @@ fun SentenceItemView(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant,
+                        color = colors.separator,
                         thickness = 1.dp
                     )
 
@@ -372,13 +364,12 @@ fun SentenceItemView(
 
                     Text(
                         text = translationHeader,
-                        style = MaterialTheme.typography.labelMedium.copy(
+                        style = LabType.caption1.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = MaterialTheme.typography.labelMedium.fontSize,
                             letterSpacing = 1.sp,
                             textAlign = if (isRtlTranslated) TextAlign.End else TextAlign.Start
                         ),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = colors.systemBlue,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -390,29 +381,29 @@ fun SentenceItemView(
                         ) {
                             Text(
                                 text = sentence.translatedText,
-                                style = MaterialTheme.typography.bodyLarge.copy(
+                                style = LabType.body.copy(
                                     fontWeight = FontWeight.Normal,
-                                    fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value * fontSizeScale).sp,
-                                    lineHeight = (MaterialTheme.typography.bodyLarge.lineHeight.value * fontSizeScale).sp,
+                                    fontSize = (LabType.body.fontSize.value * fontSizeScale).sp,
+                                    lineHeight = (LabType.body.lineHeight.value * fontSizeScale).sp,
                                     textAlign = if (isRtlTranslated) TextAlign.End else TextAlign.Start,
                                     textDirection = if (isRtlTranslated) TextDirection.Rtl else TextDirection.Ltr
                                 ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = colors.secondaryLabel,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                     } else if (isTranslationLoading) {
                         Text(
                             text = "Translating...",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = LabType.footnote,
+                            color = colors.secondaryLabel,
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else if (translationUnavailable || sentence.translatedText.isBlank()) {
                         Text(
                             text = "translation unavailable",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = LabType.footnote,
+                            color = colors.secondaryLabel,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -436,7 +427,7 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = Icons.Filled.AutoAwesome,
                                     contentDescription = "Analyze Sentence with Gemini AI",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = colors.systemBlue,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -453,7 +444,7 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,
                                     contentDescription = "Play Pronunciation Audio",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = colors.systemBlue,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -484,7 +475,7 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = Icons.Default.Translate,
                                     contentDescription = "Google Translate",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = colors.systemBlue,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -501,7 +492,7 @@ fun SentenceItemView(
                                 Icon(
                                     imageVector = if (isStoppedHere) Icons.Default.CheckCircle else Icons.Default.Check,
                                     contentDescription = if (isStoppedHere) "This is the stopping point" else "Mark as stopped here",
-                                    tint = if (isStoppedHere) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (isStoppedHere) colors.systemBlue else colors.tertiaryLabel,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -523,7 +514,7 @@ fun SentenceItemView(
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,
                                 contentDescription = "Copy sentence",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = colors.tertiaryLabel,
                                 modifier = Modifier.size(20.dp)
                             )
                         }

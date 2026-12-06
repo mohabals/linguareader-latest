@@ -40,6 +40,11 @@ import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import com.example.ui.lab.LabLargeTitle
+import com.example.ui.lab.LabSheet
+import com.example.ui.lab.LabSpacing
+import com.example.ui.lab.LabType
+import com.example.ui.lab.labColors
 import com.example.viewmodel.ReaderViewModel
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -63,6 +68,7 @@ fun ReaderScreen(
     val context = LocalContext.current
 
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
+    val colors = labColors()
 
     var showImportDialog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
@@ -95,7 +101,8 @@ fun ReaderScreen(
                 } else {
                     0
                 }
-                listState.scrollToItem(targetIdx)
+                // LabLargeTitle is item 0, so sentence N sits at position N+1.
+                listState.scrollToItem(if (targetIdx > 0) targetIdx + 1 else 0)
             }
         }
     }
@@ -114,7 +121,11 @@ fun ReaderScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Full-screen reading: the Bilingual Feed / Single Cards
             // toggle moved to the top-bar menu (MainActivity). This view is
@@ -143,26 +154,27 @@ fun ReaderScreen(
                             Icon(
                                 imageVector = Icons.Default.LibraryBooks,
                                 contentDescription = "Go to Library",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = colors.tertiaryLabel,
                                 modifier = Modifier.size(64.dp)
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "No story selected",
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
+                                style = LabType.title2,
+                                color = colors.label
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Go to the Library screen to select a story or create a group category to manage your learning materials.",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = LabType.body,
+                                color = colors.secondaryLabel,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.widthIn(max = 320.dp)
                             )
                             Spacer(modifier = Modifier.height(24.dp))
                             Button(
                                 onClick = onNavigateToLibrary,
+                                colors = ButtonDefaults.buttonColors(containerColor = colors.systemBlue, contentColor = androidx.compose.ui.graphics.Color.White),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -185,28 +197,29 @@ fun ReaderScreen(
                         Icon(
                             imageVector = Icons.Default.Book,
                             contentDescription = "Empty Story Reader",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = colors.tertiaryLabel,
                             modifier = Modifier.size(64.dp)
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = activeStory?.title ?: "Empty Story",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = LabType.title2,
+                            color = colors.label
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "This story has no sentences imported yet. Type/paste aligned paragraphs, or load a text file directly mapping original to translations.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = LabType.body,
+                            color = colors.secondaryLabel,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.widthIn(max = 320.dp)
                         )
                         Spacer(modifier = Modifier.height(24.dp))
-                        
+
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { showImportDialog = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = colors.systemBlue, contentColor = androidx.compose.ui.graphics.Color.White),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -220,10 +233,13 @@ fun ReaderScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(top = 0.dp, bottom = 120.dp),
+                    verticalArrangement = Arrangement.spacedBy(LabSpacing.s8),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    item(contentType = "title") {
+                        LabLargeTitle(text = activeStory?.title ?: "Reading")
+                    }
                     itemsIndexed(
                         items = sentences,
                         key = { _, item -> item.id },
@@ -241,7 +257,7 @@ fun ReaderScreen(
                             },
                             onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
                             onCopy = copyMessage,
-                            modifier = Modifier,
+                            modifier = Modifier.padding(horizontal = LabSpacing.s16),
                             fontSizeScale = fontSizeScale,
                             alwaysShowTranslation = false,
                             translationLanguage = activeStory?.translationLanguage.orEmpty(),
@@ -264,8 +280,8 @@ fun ReaderScreen(
         if (activeStory != null && !isWordPopupOpen) {
             FloatingActionButton(
                 onClick = { showImportDialog = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = colors.systemBlue,
+                contentColor = androidx.compose.ui.graphics.Color.White,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(bottom = 32.dp, end = 24.dp)
@@ -283,8 +299,8 @@ fun ReaderScreen(
         if (sentences.isNotEmpty() && !isWordPopupOpen) {
             FloatingActionButton(
                 onClick = { showClearDialog = true },
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = colors.card,
+                contentColor = colors.secondaryLabel,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(bottom = 32.dp, start = 24.dp)
@@ -301,7 +317,7 @@ fun ReaderScreen(
 
     // Custom Import Overlay Sheet/Dialog supporting both text paste and `.txt` file selector
     if (showImportDialog) {
-        ModalBottomSheet(onDismissRequest = { showImportDialog = false }) {
+        LabSheet(onDismissRequest = { showImportDialog = false }) {
                 var textInput by remember { mutableStateOf("") }
                 var appendInsteadOfReplace by remember { mutableStateOf(false) }
 
@@ -326,21 +342,20 @@ fun ReaderScreen(
                 Column(
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
-                        .padding(24.dp)
                 ) {
                     Text(
                         text = "Import to: ${activeStory?.title}",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = LabType.title2,
+                        color = colors.label
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    
+
                     Text(
                         text = "Instructions: Input sentences. Each line represents one translation pair divided by the '|' pipe character.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = LabType.subheadline,
+                        color = colors.secondaryLabel
                     )
-                    
+
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Formatting Helper Box
@@ -348,13 +363,13 @@ fun ReaderScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surface)
+                            .background(colors.fill)
                             .padding(16.dp)
                     ) {
                         Text(
-                            text = "Original sentence | Translation\nЯ живу в Москве. | I live in Moscow.",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = MaterialTheme.typography.labelMedium.fontSize, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.primary
+                            text = "Original sentence | Translation\n\u042f \u0436\u0438\u0432\u0443 \u0432 \u041c\u043e\u0441\u043a\u0432\u0435. | I live in Moscow.",
+                            style = LabType.caption1.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            color = colors.systemBlue
                         )
                     }
 
@@ -363,12 +378,19 @@ fun ReaderScreen(
                     OutlinedTextField(
                         value = textInput,
                         onValueChange = { textInput = it },
-                        placeholder = { Text("Paste bilingual alignments here, or import a text file below...") },
+                        placeholder = { Text("Paste bilingual alignments here, or import a text file below...", style = LabType.body, color = colors.tertiaryLabel) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(160.dp),
                         shape = RoundedCornerShape(12.dp),
-                        textStyle = MaterialTheme.typography.bodyLarge
+                        textStyle = LabType.body,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.systemBlue,
+                            unfocusedBorderColor = colors.separator,
+                            focusedTextColor = colors.label,
+                            unfocusedTextColor = colors.label,
+                            cursorColor = colors.systemBlue
+                        )
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -379,7 +401,7 @@ fun ReaderScreen(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surface)
+                            .background(colors.fill)
                             .clickable {
                                 filePickerLauncher.launch("text/plain")
                             }
@@ -390,14 +412,14 @@ fun ReaderScreen(
                         Icon(
                             imageVector = Icons.Default.Attachment,
                             contentDescription = "Attach File",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = colors.systemBlue,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Load from a (.txt) file",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
+                            style = LabType.callout.copy(fontWeight = FontWeight.Bold),
+                            color = colors.systemBlue
                         )
                     }
 
@@ -411,19 +433,19 @@ fun ReaderScreen(
                         Checkbox(
                             checked = appendInsteadOfReplace,
                             onCheckedChange = { appendInsteadOfReplace = it },
-                            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
+                            colors = CheckboxDefaults.colors(checkedColor = colors.systemBlue)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(
                                 text = "Append to current story",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.onSurface
+                                style = LabType.callout.copy(fontWeight = FontWeight.Medium),
+                                color = colors.label
                             )
                             Text(
                                 text = "Add to existing lines instead of overwriting",
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = MaterialTheme.typography.labelMedium.fontSize),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = LabType.caption1,
+                                color = colors.secondaryLabel
                             )
                         }
                     }
@@ -439,7 +461,7 @@ fun ReaderScreen(
                             onClick = { showImportDialog = false },
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text("Cancel")
+                            Text("Cancel", color = colors.systemBlue)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
@@ -447,6 +469,7 @@ fun ReaderScreen(
                                 viewModel.importText(textInput, append = appendInsteadOfReplace)
                                 showImportDialog = false
                             },
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.systemBlue, contentColor = androidx.compose.ui.graphics.Color.White),
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Import")
@@ -458,18 +481,22 @@ fun ReaderScreen(
 
     // Delete All Confirmation Dialog
     if (showClearDialog) {
-        ModalBottomSheet(onDismissRequest = { showClearDialog = false }) {
-            Column(Modifier.padding(24.dp)) {
-                Text("Clear Current Story?")
+        LabSheet(onDismissRequest = { showClearDialog = false }) {
+            Column {
+                Text("Clear Current Story?", style = LabType.title2, color = colors.label)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Are you sure you want to permanently clear all sentences for '${activeStory?.title}'? Saved starred reviews inside this story will be deleted.")
+                Text(
+                    "Are you sure you want to permanently clear all sentences for '${activeStory?.title}'? Saved starred reviews inside this story will be deleted.",
+                    style = LabType.body,
+                    color = colors.secondaryLabel
+                )
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
                         onClick = { showClearDialog = false },
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text("Cancel")
+                        Text("Cancel", color = colors.systemBlue)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -477,7 +504,7 @@ fun ReaderScreen(
                             viewModel.clearActiveStorySentences()
                             showClearDialog = false
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.systemRed, contentColor = androidx.compose.ui.graphics.Color.White),
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text("Clear")

@@ -44,6 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.SentenceCard
+import com.example.ui.lab.LabLargeTitle
+import com.example.ui.lab.LabSheet
+import com.example.ui.lab.LabSpacing
+import com.example.ui.lab.LabType
+import com.example.ui.lab.labColors
 import com.example.model.Story
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
@@ -74,6 +79,7 @@ fun BilingualFeedComponent(
     val sentences by viewModel.sentences.collectAsStateWithLifecycle()
     val fontSizeScale by viewModel.fontSizeScale.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val colors = labColors()
 
     // Fallback if no story is selected yet, select the first available
     LaunchedEffect(activeStoryId, stories) {
@@ -116,28 +122,34 @@ fun BilingualFeedComponent(
     // Reset transient selection and scroll feed when switching stories
     LaunchedEffect(activeStoryId) {
         selectedWordInfo = null
+        // LabLargeTitle is item 0, so sentence N sits at position N+1.
         val targetScroll = activeStory?.lastReadIndex?.takeIf { it > 0 && it < sentences.size } ?: 0
-        feedListState.scrollToItem(targetScroll)
+        feedListState.scrollToItem(if (targetScroll > 0) targetScroll + 1 else 0)
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(colors.background)
             .testTag("bilingual_feed_list")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
         ) {
             // Full-screen reading: the search bar and the story
             // carousel live on Discover now (back arrow / menu). This view
             // is just the reading feed, filling the screen. (Revision: the
             // 'BILINGUAL READING FEED' label is removed too, so the first
             // card starts immediately under the title row.)
-            // The main tap-to-expand reading feed content
-            if (activeStory != null) {
+            // The main tap-to-expand reading feed content.
+            // The large title is the first item of the feed LazyColumn
+            // (or above the empty state when there are no sentences).
+            if (activeStory == null) {
+                LabLargeTitle(text = "Reading")
+            } else {
                 if (sentences.isEmpty()) {
+                    LabLargeTitle(text = activeStory?.title ?: "Reading")
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -163,10 +175,13 @@ fun BilingualFeedComponent(
                             .fillMaxWidth()
                             .weight(1f)
                             .testTag("sentences_bilingual_feed"),
-                        contentPadding = PaddingValues(top = 16.dp, bottom = 140.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(top = 0.dp, bottom = 140.dp),
+                        verticalArrangement = Arrangement.spacedBy(LabSpacing.s16),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        item(contentType = "title") {
+                            LabLargeTitle(text = activeStory?.title ?: "Reading")
+                        }
                         itemsIndexed(
                             items = sentences,
                             key = { _, sent -> sent.id },
@@ -186,6 +201,7 @@ fun BilingualFeedComponent(
                                     viewModel.toggleSavedDirect(sentence)
                                 },
                                 onCopy = copyMessage,
+                                modifier = Modifier.padding(horizontal = LabSpacing.s16),
                                 fontSizeScale = fontSizeScale,
                                 alwaysShowTranslation = false,
                                 translationLanguage = activeStory?.translationLanguage.orEmpty(),
@@ -206,9 +222,9 @@ fun BilingualFeedComponent(
             }
         }
 
-        // Expanded Interactive Word Parser HUD Panel (stock ModalBottomSheet)
+        // Expanded Interactive Word Parser HUD Panel (LabSheet)
         selectedWordInfo?.let { parseDetails ->
-            ModalBottomSheet(onDismissRequest = { selectedWordInfo = null }) {
+            LabSheet(onDismissRequest = { selectedWordInfo = null }) {
                 WordParserHudOverlay(
                     parseDetails = parseDetails,
                     onSpeak = { viewModel.speakText(parseDetails.word) },
@@ -230,16 +246,17 @@ fun WordParserHudOverlay(
     onAnalyze: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val colors = labColors()
     Column(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(max = 480.dp)
             .verticalScroll(rememberScrollState())
             .padding(
-                start = 16.dp,
-                top = 8.dp,
-                end = 16.dp,
-                bottom = 16.dp
+                start = 0.dp,
+                top = 0.dp,
+                end = 0.dp,
+                bottom = LabSpacing.s8
             )
     ) {
         Spacer(modifier = Modifier.height(8.dp))
@@ -253,25 +270,24 @@ fun WordParserHudOverlay(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = parseDetails.word,
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Bold,
+                            style = LabType.title1.copy(
                                 textDirection = TextDirection.Content
                             ),
-                            color = MaterialTheme.colorScheme.primary
+                            color = colors.label
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = parseDetails.phonetic,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = LabType.callout.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            color = colors.secondaryLabel,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text(
                         text = parseDetails.partOfSpeech.uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = MaterialTheme.typography.labelMedium.fontSize, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                        color = MaterialTheme.colorScheme.primary
+                        style = LabType.caption1.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                        color = colors.systemBlue
                     )
                 }
 
@@ -279,13 +295,13 @@ fun WordParserHudOverlay(
                     IconButton(
                         onClick = onSpeak,
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.surface, CircleShape)
+                            .background(colors.fill, CircleShape)
                             .size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.VolumeUp,
                             contentDescription = "Speak Tapped Word",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = colors.systemBlue,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -294,13 +310,13 @@ fun WordParserHudOverlay(
                         IconButton(
                             onClick = onAnalyze,
                             modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                .background(colors.fill, CircleShape)
                                 .size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = "AI Analyze with Gemini",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = colors.systemBlue,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -314,7 +330,7 @@ fun WordParserHudOverlay(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Dismiss Parser",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = colors.secondaryLabel
                         )
                     }
                 }
@@ -322,7 +338,7 @@ fun WordParserHudOverlay(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = colors.separator)
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -333,14 +349,14 @@ fun WordParserHudOverlay(
                 Icon(
                     imageVector = Icons.Outlined.Translate,
                     contentDescription = "Translation Symbol",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = colors.systemBlue,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = parseDetails.translation,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = LabType.title3,
+                    color = colors.label
                 )
             }
 
@@ -350,13 +366,13 @@ fun WordParserHudOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(colors.fill)
                     .padding(16.dp)
             ) {
                 Text(
                     text = parseDetails.contextNotes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = LabType.subheadline,
+                    color = colors.secondaryLabel
                 )
             }
         }
