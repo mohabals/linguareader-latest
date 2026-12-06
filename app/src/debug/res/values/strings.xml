@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">Linguareader Lab</string>
+
+    <!-- Lab: dummy Firebase string resources. The google-services plugin
+         is NOT applied on lab-apple (no google-services.json, no Firebase
+         init), so the values it normally generates (default_web_client_id,
+         firestore_database_id, google_app_id, ...) would not exist and the
+         code that references them would not compile. These dummies exist
+         only so the code compiles; they are never used, because every
+         Firebase call is gated behind BuildConfig.IS_LAB_BUILD (true in
+         the lab) and Firebase is never initialized. Do not put real
+         credentials here. -->
+    <string name="default_web_client_id">lab-dummy-web-client-id</string>
+    <string name="firestore_database_id">(default)</string>
+    <string name="google_app_id">lab-dummy-app-id</string>
+    <string name="gcm_defaultSenderId">lab-dummy-sender-id</string>
+    <string name="google_api_key">lab-dummy-api-key</string>
+    <string name="project_id">lab-dummy-project</string>
+    <string name="firebase_database_url">https://lab-dummy.firebaseio.com</string>
 </resources>

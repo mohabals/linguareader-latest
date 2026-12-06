@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.example.BuildConfig
 import com.example.data.model.UserModel
 import com.example.data.remote.firebase.FirebaseManager
 import com.example.data.remote.firebase.FirestoreUserAccount
@@ -52,6 +53,12 @@ interface AuthRepository {
 }
 
 class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
+    // Lab: when BuildConfig.IS_LAB_BUILD is true, Firebase is OFF. The lab
+    // runs fully on local/demo data (guest + simulated login) and must never
+    // read or write the production Firebase project. All Firebase-backed
+    // methods below return a "not available in the lab" failure immediately.
+    // loginGuest and loginWithGoogleSimulated are local and keep working.
+    private val isLabBuild: Boolean = BuildConfig.IS_LAB_BUILD
     private val firebaseManager = FirebaseManager.getInstance(appContext)
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sharedPrefs = appContext.getSharedPreferences("auth_session", Context.MODE_PRIVATE)
@@ -230,6 +237,10 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
         password: String,
         onFinished: (Result<UserModel>) -> Unit
     ) {
+        if (isLabBuild) {
+            onFinished(Result.failure(Exception("Sign-up is not available in the lab.")))
+            return
+        }
         repositoryScope.launch {
             val cleanEmail = email.trim().lowercase()
             val fullName = "$firstName $lastName".trim().ifEmpty { cleanEmail.substringBefore("@") }
@@ -292,6 +303,10 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
         password: String,
         onFinished: (Result<UserModel>) -> Unit
     ) {
+        if (isLabBuild) {
+            onFinished(Result.failure(Exception("Sign-in is not available in the lab. Use Continue as Guest.")))
+            return
+        }
         repositoryScope.launch {
             val cleanEmail = email.trim().lowercase()
             try {
@@ -333,6 +348,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     override suspend fun signInWithGoogle(activityContext: Context): Result<UserModel> {
+        if (isLabBuild) return Result.failure(Exception("Google sign-in is not available in the lab."))
         val authRes = firebaseManager.signInWithGoogle(activityContext)
         val firebaseUser = authRes.getOrElse { return Result.failure(it) }
         val cloudRepo = UserCloudRepository(firebaseUser.uid, firebaseManager.firestore)
@@ -344,6 +360,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     override suspend fun attemptAutoSignIn(activityContext: Context): UserModel? {
+        if (isLabBuild) return null
         val authRes = firebaseManager.attemptAutoSignIn(activityContext)
         val firebaseUser = authRes.getOrNull() ?: return null
         val cloudRepo = UserCloudRepository(firebaseUser.uid, firebaseManager.firestore)
@@ -355,6 +372,10 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     override fun sendPasswordResetEmail(email: String, onFinished: (Result<Unit>) -> Unit) {
+        if (isLabBuild) {
+            onFinished(Result.failure(Exception("Password reset is not available in the lab.")))
+            return
+        }
         repositoryScope.launch {
             val cleanEmail = email.trim().lowercase()
             try {
@@ -367,6 +388,10 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     override fun sendEmailVerification(onFinished: (Result<Unit>) -> Unit) {
+        if (isLabBuild) {
+            onFinished(Result.failure(Exception("Email verification is not available in the lab.")))
+            return
+        }
         repositoryScope.launch {
             try {
                 firebaseManager.getCurrentUser()?.sendEmailVerification()?.await()
@@ -378,6 +403,10 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     override fun reloadUser(onFinished: (Result<Unit>) -> Unit) {
+        if (isLabBuild) {
+            onFinished(Result.success(Unit))
+            return
+        }
         repositoryScope.launch {
             try {
                 val user = firebaseManager.getCurrentUser()
@@ -395,6 +424,10 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     override fun changePassword(current: String, new: String, onFinished: (Result<Unit>) -> Unit) {
+        if (isLabBuild) {
+            onFinished(Result.failure(Exception("Change password is not available in the lab.")))
+            return
+        }
         repositoryScope.launch {
             try {
                 val user = firebaseManager.getCurrentUser() ?: throw Exception("No active user session.")
@@ -416,6 +449,10 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     override fun deleteAccount(onFinished: (Result<Unit>) -> Unit) {
+        if (isLabBuild) {
+            onFinished(Result.failure(Exception("Delete account is not available in the lab.")))
+            return
+        }
         repositoryScope.launch {
             try {
                 val user = firebaseManager.getCurrentUser()
@@ -438,6 +475,7 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
     }
 
     override suspend fun deleteAccount(activityContext: Context): Result<Unit> {
+        if (isLabBuild) return Result.failure(Exception("Delete account is not available in the lab."))
         val user = firebaseManager.getCurrentUser()
             ?: return Result.failure(Exception("No active user session."))
         val cloudRepo = UserCloudRepository(user.uid, firebaseManager.firestore)

@@ -4,7 +4,11 @@ plugins {
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.roborazzi)
   alias(libs.plugins.secrets)
-  id("com.google.gms.google-services")
+  // NOTE (lab): com.google.gms.google-services is intentionally NOT applied
+  // on lab-apple. The lab runs fully local with no Firebase: no
+  // google-services.json in the lab build and no Firebase init. The
+  // BuildConfig.IS_LAB_BUILD flag (true in debug, false in release)
+  // gates every Firebase call in code. Main keeps the plugin.
 }
 
 android {
@@ -43,10 +47,19 @@ android {
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
+      // Lab flag: false for release (the lab only ships debug).
+      buildConfigField("boolean", "IS_LAB_BUILD", "false")
     }
     debug {
       applicationIdSuffix = ".lab"
       signingConfig = signingConfigs.getByName("debugConfig")
+      // Lab flag: true for the lab (debug) build on lab-apple.
+      // When true, every Firebase call is disabled (see FirebaseManager,
+      // AuthRepository, FirestoreStoryRepository) and the app runs fully
+      // on local/demo data. This is the flag that keeps the lab off the
+      // production Firebase project. Main's debug builds do not set this
+      // (main keeps the google-services plugin and Firebase on).
+      buildConfigField("boolean", "IS_LAB_BUILD", "true")
     }
   }
   compileOptions {

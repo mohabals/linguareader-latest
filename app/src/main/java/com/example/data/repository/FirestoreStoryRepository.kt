@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import android.content.Context
 import android.util.Log
+import com.example.BuildConfig
 import com.example.R
 import com.example.model.FirestoreStory
 import com.google.firebase.auth.FirebaseAuth
@@ -26,7 +27,18 @@ class FirestoreStoryRepository(private val context: Context) {
         }
     }
 
-    private fun isSignedIn(): Boolean = FirebaseAuth.getInstance().currentUser != null
+    // Lab: when BuildConfig.IS_LAB_BUILD is true, Firebase is OFF. Never
+    // call FirebaseAuth/Firestore in the lab; isSignedIn() returns false so
+    // every method falls back to the local curated catalog. The lab must
+    // never read or write the production Firestore.
+    private fun isSignedIn(): Boolean {
+        if (BuildConfig.IS_LAB_BUILD) return false
+        return try {
+            FirebaseAuth.getInstance().currentUser != null
+        } catch (e: Exception) {
+            false
+        }
+    }
 
     private val lastSnapshots = mutableMapOf<String, DocumentSnapshot>()
     private val lastOffsetMap = mutableMapOf<String, Int>()

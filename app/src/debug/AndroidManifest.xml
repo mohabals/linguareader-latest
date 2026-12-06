@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Lab: remove Firebase auto-init. With no google-services.json and no
+         google-services plugin, FirebaseApp is never configured; removing
+         FirebaseInitProvider makes that explicit so the Firebase SDK never
+         tries to initialize on app startup. Every Firebase call is also
+         gated behind BuildConfig.IS_LAB_BUILD. -->
+    <application>
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+    </application>
+
+</manifest>

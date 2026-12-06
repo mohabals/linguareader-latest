@@ -9,6 +9,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
+import com.example.BuildConfig
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -43,7 +44,18 @@ class FirebaseManager private constructor(private val appContext: Context) {
         }
     }
 
-    val auth: FirebaseAuth = Firebase.auth
+    // Lab: when BuildConfig.IS_LAB_BUILD is true, Firebase is OFF. The lab
+    // runs fully on local/demo data and must never read or write the
+    // production Firebase project (Auth, Firestore, Storage). No
+    // google-services.json is in the lab build and FirebaseInitProvider is
+    // removed (see app/src/debug/AndroidManifest.xml), so FirebaseApp is
+    // never initialized. Every method below returns early in the lab
+    // without touching Firebase. `auth` is lazy so constructing this
+    // manager never crashes in the lab; it must not be accessed when
+    // IS_LAB_BUILD is true (callers check first).
+    private val isLabBuild: Boolean = BuildConfig.IS_LAB_BUILD
+
+    val auth: FirebaseAuth by lazy { Firebase.auth }
 
     val firestore: FirebaseFirestore by lazy {
         val dbId = appContext.getString(R.string.firestore_database_id)
@@ -54,20 +66,24 @@ class FirebaseManager private constructor(private val appContext: Context) {
         CredentialManager.create(appContext)
     }
 
-    fun authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            trySend(firebaseAuth.currentUser)
+    fun authStateFlow(): Flow<FirebaseUser?> {
+        if (isLabBuild) return kotlinx.coroutines.flow.flowOf(null)
+        return callbackFlow {
+            val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+                trySend(firebaseAuth.currentUser)
+            }
+            auth.addAuthStateListener(listener)
+            trySend(auth.currentUser)
+            awaitClose { auth.removeAuthStateListener(listener) }
         }
-        auth.addAuthStateListener(listener)
-        trySend(auth.currentUser)
-        awaitClose { auth.removeAuthStateListener(listener) }
     }
 
-    fun getCurrentUser(): FirebaseUser? = auth.currentUser
+    fun getCurrentUser(): FirebaseUser? = if (isLabBuild) null else auth.currentUser
 
-    fun getCurrentUserUid(): String? = auth.currentUser?.uid
+    fun getCurrentUserUid(): String? = if (isLabBuild) null else auth.currentUser?.uid
 
     suspend fun signInWithGoogle(activityContext: Context): Result<FirebaseUser> {
+        if (isLabBuild) return Result.failure(Exception("Google sign-in is not available in the lab."))
         return try {
             val webClientId = appContext.getString(R.string.default_web_client_id)
             val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId)
@@ -97,6 +113,7 @@ class FirebaseManager private constructor(private val appContext: Context) {
     }
 
     suspend fun attemptAutoSignIn(activityContext: Context): Result<FirebaseUser?> {
+        if (isLabBuild) return Result.success(null)
         if (auth.currentUser != null) {
             return Result.success(auth.currentUser)
         }
@@ -144,6 +161,7 @@ class FirebaseManager private constructor(private val appContext: Context) {
     }
 
     suspend fun reauthenticateWithGoogle(activityContext: Context): Result<Unit> {
+        if (isLabBuild) return Result.failure(Exception("Not available in the lab."))
         val user = auth.currentUser ?: return Result.failure(Exception("Not signed in."))
         return try {
             val webClientId = appContext.getString(R.string.default_web_client_id)
@@ -171,6 +189,7 @@ class FirebaseManager private constructor(private val appContext: Context) {
     }
 
     suspend fun signOut() = withContext(NonCancellable) {
+        if (isLabBuild) return@withContext
         try {
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
         } catch (e: Exception) {
