@@ -236,6 +236,30 @@ shot 18-settings; cp shots/18-settings.png shots/ds-settings.png; cp shots/18-se
 swipe_up; shot 19-settings-scrolled; cp shots/19-settings-scrolled.png shots/ds-settings-scrolled.png; cp shots/19-settings-scrolled.png shots/ds8-settings-scrolled.png
 swipe_up; shot 20-settings-scrolled2
 swipe_up; shot 21-settings-bottom
+# Design-system specimen (debug-only "Design system" row at the bottom of
+# Settings; the e2e runs a debug build so the row is present). Open it,
+# shoot light (top + scrolled), then re-open it in dark mode and shoot
+# dark (top + scrolled), then return to Settings.
+tap_text "Design system" 5 || true
+sleep 2
+for i in 1 2 3; do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "Design System" /tmp/ui.xml; then break; fi
+  echo "Specimen not on screen (try $i), retrying tap" >> shots/notes.log
+  tap_text "Design system" 5 || true
+  sleep 2
+done
+shot specimen-light
+swipe_up; shot specimen-light-scrolled
+adb shell input keyevent 4; sleep 2
+adb shell cmd uimode night yes; sleep 3
+tap_text "Design system" 5 || true
+sleep 2
+shot specimen-dark
+swipe_up; shot specimen-dark-scrolled
+adb shell input keyevent 4; sleep 2
+adb shell cmd uimode night no; sleep 3
 nav_discover; shot 22-discover; cp shots/22-discover.png shots/ds9-discover.png; cp shots/22-discover.png shots/ds11-discover.png; cp shots/22-discover.png shots/ds11-nav-discover.png
 # DS PR 9: ds9-discover.png is the stock-M3 Discover sanity-check shot.
 tap 439 453 3; tap 443 233 2; adb shell input text "Egipto"; adb shell input keyevent 66; sleep 10; shot 23-arabic-results
