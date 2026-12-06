@@ -1034,50 +1034,157 @@ for i, (txt, y1) in enumerate(nodes):
             print((found[1] if len(found) >= 2 else found[0]).replace('"', "'"))
 PY
   }
-  # Log the footer state + the last visible card title from the current
-  # dump, so the log says where the feed is on each iteration. Footer
-  # states: loading (progress bar), error ("Couldn't load more"),
-  # retry (Retry button waiting for a tap), end ("You are all caught
-  # up"), cards (plain cards, no footer state), none.
+  # Bounds-gated footer probe. The old detector grepped the whole dump
+  # for android.widget.ProgressBar, so it said loading whenever the
+  # fixed top spinner was present (a 42x42 ProgressBar at [520,791],
+  # above the grid, most likely the pull-to-refresh indicator), whatever
+  # the footer was doing. This probe reads the scrollable node's bounds
+  # from the dump (the grid viewport) and only considers nodes whose
+  # bounds intersect it. It prints one pipe-separated line:
+  #   state|kind|bounds|in_viewport|viewport
+  # state is error / retry / end / loading / offscreen. If no footer
+  # node is inside the viewport, the state is offscreen — never loading.
+  footer_probe() {
+    python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+tree = ET.parse('/tmp/ui.xml')
+root = tree.getroot()
+def bounds_of(node):
+    b = node.get('bounds', '')
+    m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', b)
+    return tuple(map(int, m.groups())) if m else None
+def intersects(b1, b2):
+    return not (b1[2] <= b2[0] or b2[2] <= b1[0] or b1[3] <= b2[1] or b2[3] <= b1[1])
+def fmt(b):
+    return f"[{b[0]},{b[1]}][{b[2]},{b[3]}]" if b else "(none)"
+viewport = None
+best_h = -1
+for node in root.iter('node'):
+    if node.get('scrollable') == 'true':
+        b = bounds_of(node)
+        if b:
+            h = b[3] - b[1]
+            if h > best_h:
+                best_h = h
+                viewport = b
+if viewport is None:
+    viewport = (0, 0, 1080, 2400)
+cands = []
+for node in root.iter('node'):
+    cls = node.get('class', '')
+    txt = node.get('text', '')
+    b = bounds_of(node)
+    if b is None:
+        continue
+    inv = intersects(b, viewport)
+    if 'You are all caught up' in txt:
+        cands.append((0, 'end', 'end-line', b, inv))
+    elif "Couldn't load more" in txt:
+        cands.append((1, 'error', 'error-text', b, inv))
+    elif txt == 'Retry':
+        cands.append((2, 'retry', 'Retry', b, inv))
+    elif 'ProgressBar' in cls:
+        cands.append((3, 'loading', 'ProgressBar', b, inv))
+in_view = [c for c in cands if c[4]]
+if in_view:
+    in_view.sort(key=lambda c: c[0])
+    _, state, kind, b, _ = in_view[0]
+    print(f"{state}|{kind}|{fmt(b)}|true|{fmt(viewport)}")
+else:
+    if cands:
+        cands.sort(key=lambda c: c[0])
+        _, state, kind, b, _ = cands[0]
+        print(f"offscreen|{kind}|{fmt(b)}|false|{fmt(viewport)}")
+    else:
+        print(f"offscreen|(none)|(none)|false|{fmt(viewport)}")
+PY
+  }
+  # Log the footer state from the bounds-gated probe, plus the last
+  # visible card title and the elapsed seconds (if given). Sets
+  # FOOTER_STATE, FOOTER_BOUNDS and FOOTER_IN_VIEWPORT for the caller.
   log_footer_state() {
-    local state="none"
-    if grep -qi "You are all caught up" /tmp/ui.xml; then state="end";
-    elif grep -qi "Couldn't load more" /tmp/ui.xml; then state="error";
-    elif grep -q 'text="Retry"' /tmp/ui.xml; then state="retry";
-    elif grep -qi "android.widget.ProgressBar" /tmp/ui.xml; then state="loading";
-    elif grep -q 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml; then state="cards"; fi
+    local elapsed="${1:-}"
+    local probe
+    probe=$(footer_probe)
+    FOOTER_STATE=$(echo "$probe" | cut -d'|' -f1)
+    local kind
+    kind=$(echo "$probe" | cut -d'|' -f2)
+    FOOTER_BOUNDS=$(echo "$probe" | cut -d'|' -f3)
+    FOOTER_IN_VIEWPORT=$(echo "$probe" | cut -d'|' -f4)
+    local viewport
+    viewport=$(echo "$probe" | cut -d'|' -f5)
     local last_title
     last_title=$(infinite_card_titles | tail -n 1)
-    echo "INFINITE footer=$state last_card=\"$last_title\"" >> shots/notes.log
+    if [ -n "$elapsed" ]; then
+      echo "INFINITE footer=$FOOTER_STATE footer_node=\"$kind $FOOTER_BOUNDS\" in_viewport=$FOOTER_IN_VIEWPORT viewport=$viewport last_card=\"$last_title\" elapsed=${elapsed}s" >> shots/notes.log
+    else
+      echo "INFINITE footer=$FOOTER_STATE footer_node=\"$kind $FOOTER_BOUNDS\" in_viewport=$FOOTER_IN_VIEWPORT viewport=$viewport last_card=\"$last_title\"" >> shots/notes.log
+    fi
   }
-  # Log the footer region's own text: every text= and content-desc=
-  # value on nodes in the bottom 500px of the screen (top edge y >= 1900).
-  # The footer detector treats any ProgressBar anywhere in the dump as
-  # footer=loading, so if the error row and the Retry button are on
-  # screen, this shows them even when the state string disagrees. The
-  # region is the bottom 500px, not 250px: the tab bar sits at y~2155,
-  # so the footer just above it is around y1900-2050, outside the last
-  # 250px.
-  log_footer_region() {
-    python3 - <<'PY'
-import re
-x = open('/tmp/ui.xml', encoding='utf8').read()
-vals = []
-for m in re.finditer(r'<node[^>]*>', x):
-    n = m.group(0)
-    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-    if not b:
-        continue
-    if int(b.group(2)) < 1900:
-        continue
-    t = (re.search(r' text="([^"]*)"', n) or [0, ''])[1]
-    d = (re.search(r' content-desc="([^"]*)"', n) or [0, ''])[1]
-    if t:
-        vals.append('text="' + t + '"')
-    if d:
-        vals.append('desc="' + d + '"')
-print(' | '.join(vals) if vals else '(empty)')
+  # Identify the fixed top ProgressBar (most likely the pull-to-refresh
+  # indicator): print its class, bounds and content-desc plus its
+  # nearest clickable ancestor, so the log does not confuse it with the
+  # footer spinner.
+  identify_top_spinner() {
+    echo "INFINITE top spinner: $(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+tree = ET.parse('/tmp/ui.xml')
+root = tree.getroot()
+parent = {}
+for p in root.iter():
+    for c in p:
+        parent[c] = p
+def bounds_of(node):
+    b = node.get('bounds', '')
+    m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', b)
+    return tuple(map(int, m.groups())) if m else None
+best = None
+best_y1 = None
+for node in root.iter('node'):
+    if 'ProgressBar' in node.get('class', ''):
+        b = bounds_of(node)
+        if b and (best_y1 is None or b[1] < best_y1):
+            best_y1 = b[1]
+            best = node
+if best is None:
+    print('(no ProgressBar in dump)')
+else:
+    b = bounds_of(best)
+    desc = best.get('content-desc', '')
+    anc = parent.get(best)
+    anc_desc = '(none)'
+    while anc is not None:
+        if anc.get('clickable') == 'true':
+            ab = bounds_of(anc)
+            anc_desc = anc.get('class', '') + ' bounds=' + str(ab) + " text='" + anc.get('text', '') + "' desc='" + anc.get('content-desc', '') + "'"
+            break
+        anc = parent.get(anc)
+    print("class=" + best.get('class', '') + " bounds=[" + str(b[0]) + "," + str(b[1]) + "][" + str(b[2]) + "," + str(b[3]) + "] desc='" + desc + "' ancestor=" + anc_desc)
 PY
+)" >> shots/notes.log
+  }
+  # Scroll to the true bottom of the feed: loop swipe-up until the last
+  # visible card title stops changing (max 15 swipes), then dump. Only
+  # there is the footer row composed (a LazyStaggeredGrid composes only
+  # items near the viewport). Swipes start inside the grid (y=1700),
+  # never at the very top, so they cannot start a pull-to-refresh.
+  scroll_to_true_bottom() {
+    local prev_title=""
+    local title=""
+    local i=0
+    for i in $(seq 1 15); do
+      dump_ui
+      title=$(infinite_card_titles | tail -n 1)
+      if [ -n "$title" ] && [ "$title" = "$prev_title" ]; then
+        echo "INFINITE true bottom reached after $i swipes (last card \"$title\" unchanged)" >> shots/notes.log
+        return 0
+      fi
+      prev_title="$title"
+      adb shell input swipe 540 1700 540 600 300
+      sleep 1
+    done
+    echo "INFINITE true bottom NOT reached after 15 swipes (last card \"$title\")" >> shots/notes.log
+    return 1
   }
   # Tap the Retry button by its bounds from the current dump, if present.
   # A failed page waits for this tap by design, so without it the end
@@ -1110,28 +1217,6 @@ PY
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   }
-  # Bounds of the footer ProgressBar in the current /tmp/ui.xml dump,
-  # as "x1 y1 x2 y2", or empty if there is no ProgressBar. If several
-  # are present, the lowest one on screen (largest y1) is the footer.
-  footer_spinner_bounds() {
-    python3 - <<'PY'
-import re
-x = open('/tmp/ui.xml', encoding='utf8').read()
-best = None
-best_y1 = -1
-for m in re.finditer(r'<node[^>]*>', x):
-    n = m.group(0)
-    if 'android.widget.ProgressBar' in n:
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
-        if b:
-            y1 = int(b.group(2))
-            if y1 > best_y1:
-                best_y1 = y1
-                best = b.groups()
-if best:
-    print(' '.join(best))
-PY
-  }
   # Count the feed cards in the current /tmp/ui.xml dump (source labels).
   count_feed_cards() {
     grep -o 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml | wc -l | tr -d ' '
@@ -1158,19 +1243,16 @@ PY
   if ! poll_feed_cards 30; then echo "INFINITE go_feed: feed cards not visible" >> shots/notes.log; return 1; fi
   dump_ui
   cards_first=$(count_feed_cards)
-  # (A) Retry state, without racing. Turn the network off, swipe so a
-  # page fetch starts and fails, then poll the dump up to 40 times (3s
-  # apart) until it contains "Couldn't load more" or "Retry", logging
-  # which it found, the last visible card title, and the footer region's
-  # own text each time. When it is present, take infinite-retry.png
-  # immediately after that dump, with no extra sleep, so the frame
-  # matches the dump. Then turn the network back on, tap Retry by its
-  # bounds from a fresh dump, wait, and dump again: log whether new
-  # cards arrived (last visible card title before vs after) and take
-  # infinite-recovered.png. If the Retry state never appears, log it
-  # with the footer text seen and skip both shots. The elapsed seconds
-  # are logged when the state finally changes, so the log says how long
-  # the spinner lasted instead of only "not reached".
+  # (A) Retry state, without racing. First reach the true bottom with
+  # the network on (the footer row is only composed there). Turn the
+  # network off and prove it, then one short swipe up and back down so
+  # the trigger can fire. Poll up to 40 times (3s apart), each poll
+  # logging footer_state, footer_node bounds, in_viewport and elapsed
+  # seconds. Shoot infinite-retry.png only when "Couldn't load more" or
+  # Retry is inside the viewport with bounds that prove it. If the
+  # footer row never comes into the viewport, log that in one line and
+  # shoot nothing. A missing shot is honest; a wrong shot is not.
+  scroll_to_true_bottom
   net_off
   # Prove the network is really off (or say so if it is not): the
   # airplane-mode setting plus the connectivity dump. If the emulator
@@ -1184,24 +1266,34 @@ PY
   else
     echo "INFINITE network off: no CONNECTED network in dumpsys (airplane_mode_on=$airplane_state)" >> shots/notes.log
   fi
-  swipe_up; sleep 2
-  swipe_up; sleep 2
+  # One short swipe up and back down so the trigger can fire. Both
+  # swipes start inside the grid (y=1500 and y=1200), never at the very
+  # top, so they cannot start a pull-to-refresh.
+  adb shell input swipe 540 1500 540 1200 300; sleep 1
+  adb shell input swipe 540 1200 540 1500 300; sleep 1
+  # Identify the fixed top ProgressBar once (most likely the
+  # pull-to-refresh indicator) so the log does not confuse it with the
+  # footer spinner.
+  dump_ui
+  identify_top_spinner
   retry_ok=0
   retry_state="none"
+  footer_seen_in_viewport=0
   retry_start=$(date +%s)
   for i in $(seq 1 40); do
     dump_ui
-    log_footer_state
-    echo "INFINITE footer region: $(log_footer_region)" >> shots/notes.log
-    if grep -qi "Couldn't load more" /tmp/ui.xml; then retry_ok=1; retry_state="error"; break; fi
-    if grep -q 'text="Retry"' /tmp/ui.xml; then retry_ok=1; retry_state="retry"; break; fi
+    elapsed=$(( $(date +%s) - retry_start ))
+    log_footer_state "$elapsed"
+    if [ "$FOOTER_IN_VIEWPORT" = "true" ]; then footer_seen_in_viewport=1; fi
+    if [ "$FOOTER_IN_VIEWPORT" = "true" ] && [ "$FOOTER_STATE" = "error" ]; then retry_ok=1; retry_state="error"; break; fi
+    if [ "$FOOTER_IN_VIEWPORT" = "true" ] && [ "$FOOTER_STATE" = "retry" ]; then retry_ok=1; retry_state="retry"; break; fi
     sleep 3
   done
   retry_elapsed=$(( $(date +%s) - retry_start ))
   if [ $retry_ok -eq 1 ]; then
     shot infinite-retry
     last_title_before=$(infinite_card_titles | tail -n 1)
-    echo "INFINITE infinite-retry: footer=$retry_state, last_card=\"$last_title_before\", spinner lasted ${retry_elapsed}s" >> shots/notes.log
+    echo "INFINITE infinite-retry: footer=$retry_state footer_node=\"$FOOTER_BOUNDS\" in_viewport=$FOOTER_IN_VIEWPORT, last_card=\"$last_title_before\", spinner lasted ${retry_elapsed}s" >> shots/notes.log
     net_on
     dump_ui
     if tap_retry_if_present; then
@@ -1221,13 +1313,13 @@ PY
     fi
   else
     net_on
-    dump_ui
-    log_footer_state
-    if grep -qi "Couldn't load more" /tmp/ui.xml; then footer_text="Couldn't load more articles...";
-    elif grep -qi "You are all caught up" /tmp/ui.xml; then footer_text="You are all caught up";
-    elif grep -qi "android.widget.ProgressBar" /tmp/ui.xml; then footer_text="loading spinner (no text)";
-    else footer_text="cards, no footer state"; fi
-    echo "INFINITE retry state not reached after 40 polls (${retry_elapsed}s, last footer: $footer_text); infinite-retry and infinite-recovered skipped" >> shots/notes.log
+    if [ "$footer_seen_in_viewport" -eq 0 ]; then
+      echo "INFINITE footer never entered the viewport after 40 polls (${retry_elapsed}s); infinite-retry and infinite-recovered skipped — no shot, the footer row was never composed" >> shots/notes.log
+    else
+      dump_ui
+      log_footer_state "$retry_elapsed"
+      echo "INFINITE retry state not reached after 40 polls (${retry_elapsed}s, last footer: $FOOTER_STATE $FOOTER_BOUNDS in_viewport=$FOOTER_IN_VIEWPORT); infinite-retry and infinite-recovered skipped" >> shots/notes.log
+    fi
   fi
   dump_ui
   cards_after_a=$(count_feed_cards)
@@ -1244,50 +1336,38 @@ PY
     pages_a=1
   fi
   echo "INFINITE end line NOT reachable in this test: $cards_after_a feed cards loaded in total (~$pages_a pages); Wikipedia keeps returning new offsets so a full source rotation never returns empty — end loop removed" >> shots/notes.log
-  # (C) Keep the existing infinite-loading shot, but only take it when
-  # the footer spinner is actually on screen. Both earlier runs had a
-  # ProgressBar in the dump yet no spinner in the picture, because the
-  # grid was mid-fling and the footer sat below the fold. So the gate
-  # now also requires the ProgressBar's bounds to be inside the visible
-  # viewport (top edge above the tab bar, y in [200, 2050]). If it is
-  # not on screen, scroll a little and dump again, up to 10 tries,
-  # logging the footer bounds each time. If it never lands on screen,
-  # say so in the log and skip the shot. The log line states plainly
-  # whether the spinner was actually visible in the frame: the shot's
-  # own dump is checked for the ProgressBar.
+  # (C) infinite-loading shot, bounds-gated. The old gate trusted any
+  # ProgressBar in the dump, but the only ProgressBar is a fixed top
+  # spinner (pull-to-refresh indicator, y~791, above the grid), so
+  # infinite-loading.png was never a footer shot. The shot is now taken
+  # only when the footer probe reports a ProgressBar INSIDE the grid
+  # viewport. Scroll to the true bottom first so the footer is composed.
   # Prove the swipes scroll: log the visible card titles before the
   # first batch of swipes.
   dump_ui
   echo "INFINITE cards before swipes:" >> shots/notes.log
   infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
-  # Trigger a page load with fast swipes, then let the fling settle.
+  # Trigger a page load with fast swipes, then get to the true bottom.
   for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
   sleep 2
+  scroll_to_true_bottom
   dump_ui
   echo "INFINITE cards after first swipes:" >> shots/notes.log
   infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
   loading_ok=0
   for i in $(seq 1 10); do
     dump_ui
-    footer_bounds=$(footer_spinner_bounds)
-    if [ -n "$footer_bounds" ]; then
-      y1=$(echo "$footer_bounds" | cut -d' ' -f2)
-      echo "INFINITE loading try $i: footer ProgressBar bounds [$footer_bounds]" >> shots/notes.log
-    else
-      y1=""
-      echo "INFINITE loading try $i: no ProgressBar in dump" >> shots/notes.log
-    fi
-    if [ -n "$y1" ] && [ "$y1" -ge 200 ] && [ "$y1" -le 2050 ] && grep -q 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml; then
+    log_footer_state
+    if [ "$FOOTER_STATE" = "loading" ] && [ "$FOOTER_IN_VIEWPORT" = "true" ]; then
       loading_ok=1
       break
     fi
-    if [ -n "$y1" ]; then
-      # Spinner exists but is below the fold: scroll a little so the
-      # footer comes into view.
+    if [ "$FOOTER_STATE" = "offscreen" ]; then
+      # Footer not composed: scroll a little so it comes into view.
       swipe_up
     else
-      # No load in flight: clear a failed page and scroll fast to
-      # trigger a new one.
+      # Footer is in view but not loading (or a failed page): clear it
+      # and scroll fast to trigger a new load.
       tap_retry_if_present || true
       for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
       sleep 2
@@ -1296,10 +1376,15 @@ PY
   done
   if [ $loading_ok -eq 1 ]; then
     shot infinite-loading
-    if grep -qi "android.widget.ProgressBar" shots/infinite-loading.xml; then
-      echo "INFINITE infinite-loading: spinner VISIBLE in frame (ProgressBar present in the shot's own dump)" >> shots/notes.log
+    # Verify the shot's own dump with the same bounds-gated probe (swap
+    # /tmp/ui.xml for the shot's dump). A top spinner in the shot's dump
+    # must not count as a footer spinner.
+    cp shots/infinite-loading.xml /tmp/ui.xml
+    log_footer_state
+    if [ "$FOOTER_STATE" = "loading" ] && [ "$FOOTER_IN_VIEWPORT" = "true" ]; then
+      echo "INFINITE infinite-loading: footer spinner VISIBLE in frame (in-viewport ProgressBar $FOOTER_BOUNDS in the shot's own dump)" >> shots/notes.log
     else
-      echo "INFINITE infinite-loading: spinner NOT visible in frame (no ProgressBar in the shot's own dump — the page finished loading before the shot, though the pre-shot dump had one)" >> shots/notes.log
+      echo "INFINITE infinite-loading: footer spinner NOT visible in frame (shot's own dump: footer=$FOOTER_STATE $FOOTER_BOUNDS in_viewport=$FOOTER_IN_VIEWPORT)" >> shots/notes.log
     fi
   else
     echo "INFINITE loading state not captured on screen after 10 tries" >> shots/notes.log
