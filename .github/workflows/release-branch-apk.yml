@@ -20,8 +20,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
-      - name: Create debug keystore (it is gitignored)
-        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Restore the stable debug keystore
+        run: |
+          base64 -d .github/keystore/debug.jks.b64 > debug.keystore
+          keytool -list -keystore debug.keystore -storepass android | grep -i 'SHA-256'
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
       - name: Publish branch release
@@ -33,4 +35,4 @@ jobs:
           BRANCH=${GITHUB_REF_NAME//\//-}
           cp app/build/outputs/apk/debug/*.apk "Linguareader-${BRANCH}-${SHORT}.apk"
           ls -l Linguareader-*.apk
-          gh release create "${BRANCH}-${SHORT}" "Linguareader-${BRANCH}-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Debug APK ${BRANCH} ${SHORT}" --notes "Debug APK built from ${GITHUB_REF_NAME} at ${SHA}"
+          gh release create "${BRANCH}-${SHORT}" "Linguareader-${BRANCH}-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Debug APK ${BRANCH} ${SHORT}" --notes "Debug APK built from ${GITHUB_REF_NAME} at ${SHA}, signed with the committed stable debug key"
