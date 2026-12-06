@@ -3,6 +3,10 @@ name: Android CI (build, test, emulator screenshots)
 on:
   push:
     branches-ignore: [gh-pages, muse-run, muse-cmd, muse-results, live-view]
+    # Docs and research notes do not need a 40-minute emulator run.
+    paths-ignore:
+      - 'research/**'
+      - '**.md'
   pull_request:
   workflow_dispatch:
 
@@ -83,7 +87,14 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash e2e.sh
+          # The Pixel Launcher ANRs while the emulator is loaded, and its
+          # "isn't responding" dialog dims every screenshot taken while it is
+          # up, which makes pixel measurements meaningless. Suppress system
+          # error dialogs before the tour starts.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell settings put global anr_show_background 0
+            bash e2e.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
