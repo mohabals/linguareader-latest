@@ -1083,7 +1083,12 @@ for node in root.iter('node'):
         cands.append((1, 'error', 'error-text', b, inv))
     elif txt == 'Retry':
         cands.append((2, 'retry', 'Retry', b, inv))
-    elif 'ProgressBar' in cls:
+    elif 'ProgressBar' in cls and inv:
+        # A ProgressBar whose bounds do not intersect the viewport is
+        # never a footer candidate: it is the fixed top spinner (the
+        # pull-to-refresh indicator), logged separately by
+        # identify_top_spinner. Only an in-viewport ProgressBar is the
+        # footer spinner.
         cands.append((3, 'loading', 'ProgressBar', b, inv))
 in_view = [c for c in cands if c[4]]
 if in_view:
@@ -1120,6 +1125,34 @@ PY
     else
       echo "INFINITE footer=$FOOTER_STATE footer_node=\"$kind $FOOTER_BOUNDS\" in_viewport=$FOOTER_IN_VIEWPORT viewport=$viewport last_card=\"$last_title\"" >> shots/notes.log
     fi
+  }
+  # Log the footer region's own text: every text= and content-desc=
+  # value on nodes in the bottom 500px of the screen (top edge y >= 1900).
+  # The region is the bottom 500px, not 250px: the tab bar sits at y~2155,
+  # so the footer just above it is around y1900-2050, outside the last
+  # 250px. Used as a cross-check on the bounds-gated probe: when the
+  # footer row is in the viewport, its error text and Retry button show
+  # up here even if the probe disagrees.
+  log_footer_region() {
+    python3 - <<'PY'
+import re
+x = open('/tmp/ui.xml', encoding='utf8').read()
+vals = []
+for m in re.finditer(r'<node[^>]*>', x):
+    n = m.group(0)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if not b:
+        continue
+    if int(b.group(2)) < 1900:
+        continue
+    t = (re.search(r' text="([^"]*)"', n) or [0, ''])[1]
+    d = (re.search(r' content-desc="([^"]*)"', n) or [0, ''])[1]
+    if t:
+        vals.append('text="' + t + '"')
+    if d:
+        vals.append('desc="' + d + '"')
+print(' | '.join(vals) if vals else '(empty)')
+PY
   }
   # Identify the fixed top ProgressBar (most likely the pull-to-refresh
   # indicator): print its class, bounds and content-desc plus its
@@ -1163,27 +1196,64 @@ else:
 PY
 )" >> shots/notes.log
   }
+  # True when the dump's lowest feed card (by its source label's bottom
+  # edge) is fully inside the grid viewport. Used by
+  # scroll_to_true_bottom: the last card title alone can stop changing
+  # while the lowest card is still clipped at the viewport's bottom
+  # edge, which means the footer below it is still offscreen.
+  lowest_card_in_viewport() {
+    python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+tree = ET.parse('/tmp/ui.xml')
+root = tree.getroot()
+def bounds_of(node):
+    b = node.get('bounds', '')
+    m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', b)
+    return tuple(map(int, m.groups())) if m else None
+viewport = None
+best_h = -1
+for node in root.iter('node'):
+    if node.get('scrollable') == 'true':
+        b = bounds_of(node)
+        if b:
+            h = b[3] - b[1]
+            if h > best_h:
+                best_h = h
+                viewport = b
+if viewport is None:
+    viewport = (0, 0, 1080, 2400)
+max_y2 = -1
+for node in root.iter('node'):
+    if node.get('text', '') in ('Wikipedia', 'Global Voices', 'Wikisource'):
+        b = bounds_of(node)
+        if b and b[3] > max_y2:
+            max_y2 = b[3]
+print('true' if max_y2 >= 0 and max_y2 <= viewport[3] else 'false')
+PY
+  }
   # Scroll to the true bottom of the feed: loop swipe-up until the last
-  # visible card title stops changing (max 15 swipes), then dump. Only
-  # there is the footer row composed (a LazyStaggeredGrid composes only
-  # items near the viewport). Swipes start inside the grid (y=1700),
-  # never at the very top, so they cannot start a pull-to-refresh.
+  # visible card title stops changing AND the lowest card is fully
+  # inside the viewport (max 10 swipes), then dump. Only there is the
+  # footer row composed (a LazyStaggeredGrid composes only items near
+  # the viewport). Swipes start inside the grid (y=1700), never at the
+  # very top, so they cannot start a pull-to-refresh. With the network
+  # off (so nothing more can append) this converges in 1-2 swipes.
   scroll_to_true_bottom() {
     local prev_title=""
     local title=""
     local i=0
-    for i in $(seq 1 15); do
+    for i in $(seq 1 10); do
       dump_ui
       title=$(infinite_card_titles | tail -n 1)
-      if [ -n "$title" ] && [ "$title" = "$prev_title" ]; then
-        echo "INFINITE true bottom reached after $i swipes (last card \"$title\" unchanged)" >> shots/notes.log
+      if [ -n "$title" ] && [ "$title" = "$prev_title" ] && [ "$(lowest_card_in_viewport)" = "true" ]; then
+        echo "INFINITE true bottom reached after $i swipes (last card \"$title\" unchanged, lowest card fully in viewport)" >> shots/notes.log
         return 0
       fi
       prev_title="$title"
       adb shell input swipe 540 1700 540 600 300
       sleep 1
     done
-    echo "INFINITE true bottom NOT reached after 15 swipes (last card \"$title\")" >> shots/notes.log
+    echo "INFINITE true bottom NOT reached after 10 swipes (last card \"$title\")" >> shots/notes.log
     return 1
   }
   # Tap the Retry button by its bounds from the current dump, if present.
@@ -1243,16 +1313,22 @@ PY
   if ! poll_feed_cards 30; then echo "INFINITE go_feed: feed cards not visible" >> shots/notes.log; return 1; fi
   dump_ui
   cards_first=$(count_feed_cards)
-  # (A) Retry state, without racing. First reach the true bottom with
-  # the network on (the footer row is only composed there). Turn the
-  # network off and prove it, then one short swipe up and back down so
-  # the trigger can fire. Poll up to 40 times (3s apart), each poll
-  # logging footer_state, footer_node bounds, in_viewport and elapsed
-  # seconds. Shoot infinite-retry.png only when "Couldn't load more" or
-  # Retry is inside the viewport with bounds that prove it. If the
-  # footer row never comes into the viewport, log that in one line and
-  # shoot nothing. A missing shot is honest; a wrong shot is not.
-  scroll_to_true_bottom
+  # (A) Retry state, without racing. Load the feed and wait for cards
+  # (do NOT try to reach the bottom yet — while the network is on, every
+  # scroll near the end loads another page, so the feed grows and the
+  # bottom can never be reached). Turn the network off and prove it,
+  # then swipe up 2-3 times inside the grid: with no network,
+  # loadMoreFeed hits the connectivity check and sets feedPageError, so
+  # nothing new appends and the feed stops growing. Now scroll to the
+  # true bottom (max 10 swipes); with no network this converges in 1-2
+  # swipes. Dump and log the footer with the bounds gate, plus the
+  # footer region's own text. If "Couldn't load more" or Retry is
+  # inside the viewport, shoot infinite-retry.png immediately. Then
+  # network back on, tap Retry, wait, swipe once, log whether the last
+  # card changed and how many cards are visible, then shoot
+  # infinite-recovered.png. If the footer row is still not inside the
+  # viewport after scrolling to the bottom, log one line and shoot
+  # nothing. A missing shot is honest; a wrong shot is not.
   net_off
   # Prove the network is really off (or say so if it is not): the
   # airplane-mode setting plus the connectivity dump. If the emulator
@@ -1266,16 +1342,21 @@ PY
   else
     echo "INFINITE network off: no CONNECTED network in dumpsys (airplane_mode_on=$airplane_state)" >> shots/notes.log
   fi
-  # One short swipe up and back down so the trigger can fire. Both
-  # swipes start inside the grid (y=1500 and y=1200), never at the very
-  # top, so they cannot start a pull-to-refresh.
-  adb shell input swipe 540 1500 540 1200 300; sleep 1
-  adb shell input swipe 540 1200 540 1500 300; sleep 1
+  # Swipe up 3 times inside the grid so the trigger fires. With no
+  # network, loadMoreFeed hits the connectivity check and sets
+  # feedPageError, so nothing new appends and the feed stops growing.
+  # Then the bottom IS reachable.
+  swipe_up; sleep 2
+  swipe_up; sleep 2
+  swipe_up; sleep 2
+  scroll_to_true_bottom
   # Identify the fixed top ProgressBar once (most likely the
   # pull-to-refresh indicator) so the log does not confuse it with the
   # footer spinner.
   dump_ui
   identify_top_spinner
+  log_footer_state
+  echo "INFINITE footer region: $(log_footer_region)" >> shots/notes.log
   retry_ok=0
   retry_state="none"
   footer_seen_in_viewport=0
@@ -1284,6 +1365,7 @@ PY
     dump_ui
     elapsed=$(( $(date +%s) - retry_start ))
     log_footer_state "$elapsed"
+    echo "INFINITE footer region: $(log_footer_region)" >> shots/notes.log
     if [ "$FOOTER_IN_VIEWPORT" = "true" ]; then footer_seen_in_viewport=1; fi
     if [ "$FOOTER_IN_VIEWPORT" = "true" ] && [ "$FOOTER_STATE" = "error" ]; then retry_ok=1; retry_state="error"; break; fi
     if [ "$FOOTER_IN_VIEWPORT" = "true" ] && [ "$FOOTER_STATE" = "retry" ]; then retry_ok=1; retry_state="retry"; break; fi
@@ -1314,7 +1396,7 @@ PY
   else
     net_on
     if [ "$footer_seen_in_viewport" -eq 0 ]; then
-      echo "INFINITE footer never entered the viewport after 40 polls (${retry_elapsed}s); infinite-retry and infinite-recovered skipped — no shot, the footer row was never composed" >> shots/notes.log
+      echo "INFINITE footer row not composed at the bottom — cannot verify Retry (after 40 polls, ${retry_elapsed}s); infinite-retry and infinite-recovered skipped" >> shots/notes.log
     else
       dump_ui
       log_footer_state "$retry_elapsed"
