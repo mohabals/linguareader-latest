@@ -553,10 +553,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
         if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
-        // Guard against concurrent loads: cancel a stale in-flight load so
-        // the two LaunchedEffects in ForYouFeed cannot race. The latest
-        // requested topic/language always wins.
-        feedLoadJob?.cancel()
+        // Guard against concurrent loads: if one is already in flight, skip
+        // the duplicate call so the two LaunchedEffects in ForYouFeed cannot
+        // race. The in-flight load populates the feed.
+        if (feedLoadJob?.isActive == true) return
         // The seen sets exist for pagination (loadMore), not for the initial
         // batch: a second initial load in one session must not filter out
         // the articles the first load already showed. Clear them here, the
@@ -566,7 +566,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedSeenBaseTitles.clear()
         feedIsLoading.value = true
         feedError.value = null
-        val job = viewModelScope.launch {
+        feedLoadJob = viewModelScope.launch {
             try {
                 val result = fetchFeedInitialBatch(lang, topic)
                 // Never let an empty initial result replace a non-empty
@@ -585,21 +585,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
             } catch (e: Exception) {
-                // A cancelled load is not a failure; a newer load has
-                // already taken over.
-                if (e !is CancellationException) {
-                    feedError.value = "Failed to load feed. Pull to refresh or try again."
-                }
+                feedError.value = "Failed to load feed. Pull to refresh or try again."
             } finally {
-                // Only clear the loading flag if this job is still the
-                // latest; a newer load may have started after this one was
-                // cancelled, and its flag must not be cleared early.
-                if (feedLoadJob == job) {
-                    feedIsLoading.value = false
-                }
+                feedIsLoading.value = false
             }
         }
-        feedLoadJob = job
     }
 
     fun selectFeedTopic(topic: String) {
