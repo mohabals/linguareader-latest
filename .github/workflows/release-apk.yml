@@ -22,8 +22,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
-      - name: Create debug keystore (it is gitignored)
-        run: echo "${{ secrets.DEBUG_KEYSTORE_B64 }}" | base64 -d > debug.keystore
+      - name: Restore the stable debug keystore
+        run: |
+          base64 -d .github/keystore/debug.jks.b64 > debug.keystore
+          keytool -list -keystore debug.keystore -storepass android | grep -i 'SHA-256'
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
       - name: Publish private release
@@ -34,4 +36,8 @@ jobs:
           SHORT=${SHA:0:7}
           cp app/build/outputs/apk/debug/*.apk "BilingualReader-${SHORT}.apk"
           ls -l BilingualReader-*.apk
-          gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA}"
+          if gh release view "apk-${SHORT}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA}, signed with the committed stable debug key"
+          fi
