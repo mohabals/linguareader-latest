@@ -17,6 +17,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReaderViewModel(application: Application) : AndroidViewModel(application) {
@@ -654,21 +655,53 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         return batch
     }
 
+    /** Cheap connectivity check (NetworkCapabilities, as used in
+     * PremiumLoginScreen): true when the device has an active network
+     * that claims internet. A phone in a tunnel has none, so a page
+     * fetch must fail fast with Retry instead of spinning.
+     */
+    private fun isNetworkAvailable(): Boolean {
+        val connManager = getApplication<Application>()
+            .getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+            ?: return false
+        val activeNet = connManager.activeNetwork ?: return false
+        val caps = connManager.getNetworkCapabilities(activeNet) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
     fun loadMoreFeed() {
         if (feedIsLoading.value || feedIsRefreshing.value || !feedHasMore.value || feedIsLoadingMore.value) return
+        // Cheap connectivity check first: a phone with no signal gets
+        // the page error and Retry immediately, with no request at all.
+        if (!isNetworkAvailable()) {
+            feedPageError.value = "Couldn't load more articles. Check your connection and try again."
+            return
+        }
         feedIsLoadingMore.value = true
         feedPageError.value = null
         viewModelScope.launch {
             try {
                 var appended = false
+                var failed = false
                 // An empty or all-already-seen page must not stop the feed
                 // dead: retry the rotation up to two more times in this
                 // call. Each retry fetches the next pages (offsets advance),
                 // so it can only surface fresh articles, never duplicates.
                 // Only a full cycle that still yields nothing ends the feed.
                 var attempt = 0
-                while (attempt < 3 && !appended) {
-                    val batch = fetchFeedMoreBatch()
+                while (attempt < 3 && !appended && !failed) {
+                    // A page must fail as a unit, not per socket: one
+                    // fetchFeedMoreBatch walks several sources (up to 3
+                    // Wikipedia calls, then Global Voices, then
+                    // Wikisource), so a per-call timeout lets a dead
+                    // network hang for minutes. 20s for the whole batch;
+                    // a timeout is treated exactly like a failed page.
+                    val batch = withTimeoutOrNull(20_000) { fetchFeedMoreBatch() }
+                    if (batch == null) {
+                        feedPageError.value = "Couldn't load more articles. Check your connection and try again."
+                        failed = true
+                        break
+                    }
                     if (batch.isNotEmpty()) {
                         batch.forEach { feedSeenIds.add(it.id) }
                         feedArticles.value = feedArticles.value + batch
@@ -676,7 +709,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     attempt++
                 }
-                if (!appended) {
+                if (!appended && !failed) {
                     feedHasMore.value = false
                 }
             } catch (e: Exception) {
