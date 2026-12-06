@@ -36,6 +36,10 @@ import com.example.ui.SavedScreen
 import com.example.ui.SettingsScreen
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
+import com.example.ui.lab.LabSheet
+import com.example.ui.lab.LabTabBar
+import com.example.ui.lab.LabTheme
+import com.example.ui.lab.labColors
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.ReaderViewModel
@@ -63,7 +67,11 @@ class MainActivity : ComponentActivity() {
                 false -> false
             }
             MyApplicationTheme(darkTheme = darkTheme) {
-                MainAppContainer(viewModel)
+                // Lab (Milestone 1): the lab palette follows the same resolved
+                // app dark/light setting as the M3 theme.
+                LabTheme(darkTheme = darkTheme) {
+                    MainAppContainer(viewModel)
+                }
             }
         }
     }
@@ -158,11 +166,12 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         }
     }
     
-    val activeStory by viewModel.activeStory.collectAsStateWithLifecycle()
+    // (Lab M1: the story title no longer lives in MainActivity — the feed
+    // renders it as its large title, so no activeStory state is needed here.)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = labColors().background,
         bottomBar = {
             if (currentScreen != ReaderScreenType.FEED) {
                 AnimatedVisibility(
@@ -176,63 +185,13 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                         animationSpec = tween(durationMillis = 250)
                     ) + fadeOut(animationSpec = tween(150))
                 ) {
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = currentScreen == ReaderScreenType.DISCOVER,
-                            onClick = { currentScreen = ReaderScreenType.DISCOVER },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Explore,
-                                    contentDescription = "Discover Content"
-                                )
-                            },
-                            label = { Text("Explore", maxLines = 1, softWrap = false) }
-                        )
-                        NavigationBarItem(
-                            selected = currentScreen == ReaderScreenType.LIBRARY,
-                            onClick = { currentScreen = ReaderScreenType.LIBRARY },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Home,
-                                    contentDescription = "Home"
-                                )
-                            },
-                            label = { Text("Home", maxLines = 1, softWrap = false) }
-                        )
-                        NavigationBarItem(
-                            selected = currentScreen == ReaderScreenType.FEED,
-                            onClick = { currentScreen = ReaderScreenType.FEED },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Default.MenuBook,
-                                    contentDescription = "Reading Feed"
-                                )
-                            },
-                            label = { Text("Reading", maxLines = 1, softWrap = false) }
-                        )
-                        NavigationBarItem(
-                            selected = currentScreen == ReaderScreenType.SAVED,
-                            onClick = { currentScreen = ReaderScreenType.SAVED },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Bookmark,
-                                    contentDescription = "Saved Reviews"
-                                )
-                            },
-                            label = { Text("Reviews", maxLines = 1, softWrap = false) }
-                        )
-                        NavigationBarItem(
-                            selected = currentScreen == ReaderScreenType.SETTINGS,
-                            onClick = { currentScreen = ReaderScreenType.SETTINGS },
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Settings,
-                                    contentDescription = "Settings"
-                                )
-                            },
-                            label = { Text("Settings", maxLines = 1, softWrap = false) }
-                        )
-                    }
+                    // Lab (Milestone 1): Apple-style tab bar. Same slot, size and
+                    // tab order as the stock NavigationBar it replaces, so the
+                    // e2e tap coordinates keep landing on the right tab.
+                    LabTabBar(
+                        currentScreen = currentScreen,
+                        onSelect = { currentScreen = it }
+                    )
                 }
             }
         }
@@ -245,7 +204,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(labColors().background)
             ) {
             // Background job progress (feature-progress): shown on
             // non-Discover tabs while a Read Live translation or an Import
@@ -291,62 +250,32 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     }
                 }
             }
-            if (currentScreen != ReaderScreenType.DISCOVER) {
+            // Lab (Milestone 1): the title row is gone — Home, Reviews and
+            // Settings render their own collapsing large titles and Explore
+            // has its own header. Only the FEED keeps a slim top bar (back +
+            // menu); the story title is the feed's large title and scrolls
+            // with the cards.
+            if (currentScreen == ReaderScreenType.FEED) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        // Full-screen reading: on the FEED
-                        // the title row sits right under the status bar with
-                        // minimal padding, so content starts immediately.
-                        .padding(top = if (currentScreen == ReaderScreenType.FEED) 0.dp else 16.dp, bottom = if (currentScreen == ReaderScreenType.FEED) 4.dp else 8.dp, start = if (currentScreen == ReaderScreenType.FEED) 12.dp else 24.dp, end = 24.dp),
+                        .padding(top = 0.dp, bottom = 4.dp, start = 12.dp, end = 24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (currentScreen == ReaderScreenType.FEED) {
-                        IconButton(
-                            onClick = { currentScreen = ReaderScreenType.DISCOVER },
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowBack,
-                                contentDescription = "Go Home",
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = when (currentScreen) {
-                                ReaderScreenType.DISCOVER -> ""
-                                ReaderScreenType.LIBRARY -> "MY STORIES HOME"
-                                ReaderScreenType.FEED -> activeStory?.let { "READING: ${it.title.uppercase()}" } ?: "BILINGUAL STORY FEED"
-                                ReaderScreenType.SAVED -> "STARRED VOCABULARY REVIEWS"
-                                ReaderScreenType.SETTINGS -> "APPLICATION CONTROL PANEL"
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.5.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = when (currentScreen) {
-                                ReaderScreenType.DISCOVER -> ""
-                                ReaderScreenType.LIBRARY -> "Collections Deck"
-                                ReaderScreenType.FEED -> activeStory?.title ?: "No story selected"
-                                ReaderScreenType.SAVED -> "Saved Reads"
-                                ReaderScreenType.SETTINGS -> "System Settings"
-                            },
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = MaterialTheme.colorScheme.onBackground
+                    IconButton(
+                        onClick = { currentScreen = ReaderScreenType.DISCOVER },
+                        modifier = Modifier
+                            .padding(end = 4.dp)
+                            .size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Go Home",
+                            tint = labColors().label
                         )
                     }
+                    Spacer(modifier = Modifier.weight(1f))
                     // Full-screen reading: menu icon in the top bar.
                     // The Bilingual Feed / Single Cards toggle and the
                     // story search/browse live here now (Discover), so the
@@ -365,8 +294,8 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             }
                         }
                         if (showFeedMenu) {
-                            ModalBottomSheet(onDismissRequest = { showFeedMenu = false }) {
-                                Column(Modifier.padding(24.dp)) {
+                            LabSheet(onDismissRequest = { showFeedMenu = false }) {
+                                Column {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
