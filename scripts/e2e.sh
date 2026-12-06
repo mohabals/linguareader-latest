@@ -680,9 +680,93 @@ ds14_feed() {
   echo "DS14 ds14-feed-sources labels:$(labels_now)" >> shots/notes.log
   shot ds14-feed-sources
 }
+# Lab Milestone 1: the five rebuilt screens in Light, the reader (Light),
+# then the same five in Dark. Runs last so the earlier tour steps have
+# already loaded the feed (a story exists for the Reading tab and the
+# reader card). The lab tab bar keeps the stock tap coordinates.
+lab1() {
+  # Poll the UI dump for $1, up to $2 seconds (2s interval). Returns 0/1.
+  lab1_poll() {
+    local text="$1"
+    local tries=$(( ${2:-15} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "$text" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
+  # Poll until the reader header no longer shows "Translating", up to $1 s.
+  lab1_poll_reader() {
+    local tries=$(( ${1:-240} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if ! grep -qi "Translating" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
+  # Scroll a list back to the top (3x swipe down) so the large title shows.
+  lab1_top() {
+    local i
+    for i in 1 2 3; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  }
+  # The five tab shots for one theme. $1 = "" (light) or "-dark".
+  lab1_tabs() {
+    local suffix="$1"
+    ensure_app; nav_home; sleep 2; lab1_top
+    if ! lab1_poll "Library" 15; then echo "LAB1 lab1-home$suffix NOT ON HOME" >> shots/notes.log; fi
+    shot "lab1-home$suffix"
+    ensure_app; nav_feed; sleep 2; lab1_top
+    if ! lab1_poll "Go Home" 15; then echo "LAB1 lab1-reading$suffix NOT ON FEED" >> shots/notes.log; fi
+    shot "lab1-reading$suffix"
+    # The feed hides the bottom nav: tap Go Home to return to Discover
+    # before the next tab tap.
+    tap 97 240 2
+    ensure_app; nav_saved; sleep 2; lab1_top
+    if ! lab1_poll "Reviews" 15; then echo "LAB1 lab1-reviews$suffix NOT ON REVIEWS" >> shots/notes.log; fi
+    shot "lab1-reviews$suffix"
+    ensure_app; nav_discover; sleep 2
+    if ! lab1_poll "Explore" 15; then echo "LAB1 lab1-explore$suffix NOT ON EXPLORE" >> shots/notes.log; fi
+    shot "lab1-explore$suffix"
+    ensure_app; nav_settings; sleep 2; lab1_top
+    if ! lab1_poll "Settings" 15; then echo "LAB1 lab1-settings$suffix NOT ON SETTINGS" >> shots/notes.log; fi
+    shot "lab1-settings$suffix"
+  }
+  # Open the first feed card by coordinates (same points as ds13).
+  lab1_open_first_card() {
+    tap 285 750 3
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "For you" /tmp/ui.xml; then tap 800 750 3; fi
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "For you" /tmp/ui.xml; then tap 285 1100 3; fi
+  }
+
+  # Light: five tabs, then the reader.
+  lab1_tabs ""
+  # Reader (light): open the first "For you" card, wait for translation.
+  ensure_app; nav_discover; sleep 2
+  if ! lab1_poll "For you" 30; then echo "LAB1 lab1-reader NOT ON FEED" >> shots/notes.log; fi
+  lab1_open_first_card
+  if ! lab1_poll_reader 240; then echo "LAB1 lab1-reader STILL TRANSLATING" >> shots/notes.log; fi
+  sleep 2
+  shot lab1-reader
+  adb shell input keyevent 4; sleep 2
+  # Dark: same five tabs, then restore Light.
+  set_app_theme Dark
+  lab1_tabs "-dark"
+  set_app_theme Light
+}
 ds12_onboarding
 ds13_feed
 ds14_feed
+lab1
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
