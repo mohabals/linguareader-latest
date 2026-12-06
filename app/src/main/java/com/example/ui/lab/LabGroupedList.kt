@@ -95,6 +95,9 @@ fun LabRow(
     showChevron: Boolean = false,
     destructive: Boolean = false,
     divider: Boolean = true,
+    // When false the row is visibly muted and not tappable (used by the
+    // lab for cloud actions that are not available in the lab build).
+    enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = labColors()
@@ -105,7 +108,7 @@ fun LabRow(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .then(
-                    if (onClick != null) {
+                    if (onClick != null && enabled) {
                         Modifier.clickable {
                             haptics.tap()
                             onClick()
@@ -122,7 +125,7 @@ fun LabRow(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(RoundedCornerShape(7.dp))
-                        .background(iconBackground ?: colors.systemBlue),
+                        .background(if (!enabled) colors.secondaryLabel else (iconBackground ?: colors.systemBlue)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -138,7 +141,7 @@ fun LabRow(
                 Text(
                     text = title,
                     style = LabType.body,
-                    color = if (destructive) colors.systemRed else colors.label
+                    color = if (!enabled) colors.secondaryLabel else if (destructive) colors.systemRed else colors.label
                 )
                 if (subtitle != null) {
                     Text(

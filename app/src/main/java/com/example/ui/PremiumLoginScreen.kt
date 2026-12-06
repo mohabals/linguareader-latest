@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
 import com.example.ui.theme.*
@@ -55,6 +56,9 @@ fun PremiumLoginScreen(
 ) {
     val context = LocalContext.current
     val isFallbackMode by viewModel.isFirebaseFallback.collectAsStateWithLifecycle()
+    // Lab: the lab runs fully on local/demo data — Firebase is off, so the
+    // login badge must never claim Firebase is active (see banner below).
+    val isLabBuild = BuildConfig.IS_LAB_BUILD
     val isRememberMe by viewModel.isRememberMeEnabled.collectAsStateWithLifecycle()
 
     var activeMode by remember { mutableStateOf(LoginScreenMode.SIGN_IN) }
@@ -245,16 +249,31 @@ fun PremiumLoginScreen(
                         }
                     }
 
-                    // Connected Network Banner
+                    // Connected Network Banner.
+                    // Lab: never claim Firebase is active in the lab — the lab
+                    // runs fully on local/demo data, so the badge says so.
+                    val bannerText = when {
+                        isLabBuild -> "Local demo mode — nothing leaves this device"
+                        isFallbackMode -> "Simulation Mode (Offline-Resilient)"
+                        else -> "Firebase Cloud Services Active"
+                    }
+                    val bannerAccent = when {
+                        isLabBuild -> MaterialTheme.colorScheme.onSurfaceVariant
+                        isFallbackMode -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.primary
+                    }
+                    val bannerContainer = when {
+                        isLabBuild -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        isFallbackMode -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.12f)
+                        else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.08f)
+                    }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isFallbackMode) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.12f)
-                                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.08f),
+                        color = bannerContainer,
                         border = BorderStroke(
                             1.dp,
-                            if (isFallbackMode) MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
-                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            bannerAccent.copy(alpha = 0.2f)
                         )
                     ) {
                         Row(
@@ -266,14 +285,14 @@ fun PremiumLoginScreen(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(if (isFallbackMode) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                                    .background(bannerAccent)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (isFallbackMode) "Simulation Mode (Offline-Resilient)" else "Firebase Cloud Services Active",
+                                text = bannerText,
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isFallbackMode) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                    color = bannerAccent
                                 )
                             )
                         }
