@@ -979,7 +979,9 @@ PY
   shot ds15-feed-nointerests
 }
 infinite_scroll() {
-  # Local helpers (do not hoist).
+  # Local helpers (do not hoist). The dump helpers below read /tmp/ui.xml
+  # and do NOT dump themselves: the caller dumps first, then the helpers
+  # read that same dump, so one iteration costs one dump.
   poll_feed_cards() {
     local tries=$(( ${1:-30} / 2 ))
     local i
@@ -993,24 +995,150 @@ infinite_scroll() {
     done
     return 1
   }
+  # Card titles from the current /tmp/ui.xml dump, one per line, in dump
+  # order. A card lays out title, excerpt, then its source label, so the
+  # title of a card is the 2nd text node walking back from its source
+  # label (1st = excerpt). Chrome strings and 2-letter language tags
+  # are skipped. Titles have double quotes replaced so they are safe to
+  # log inside a quoted string.
+  infinite_card_titles() {
+    python3 - <<'PY'
+import re
+x = open('/tmp/ui.xml', encoding='utf8').read()
+nodes = []
+for m in re.finditer(r'<node[^>]*>', x):
+    n = m.group(0)
+    txt = (re.search(r' text="([^"]*)"', n) or [0, ''])[1].strip()
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    y1 = int(b.group(2)) if b else -1
+    nodes.append((txt, y1))
+skip = {"for you", "search wikipedia", "demo mode", "wikipedia", "global voices", "wikisource", "all", "explore", "home", "reading", "reviews", "settings", "you are all caught up", "couldn't load more", "retry", "no articles yet", "try another topic or pull to refresh", "pick your interests", "choose topics to personalize your feed"}
+src = ("Wikipedia", "Global Voices", "Wikisource")
+for i, (txt, y1) in enumerate(nodes):
+    if txt in src and 900 <= y1 <= 2100:
+        found = []
+        for j in range(i - 1, -1, -1):
+            t2, y2 = nodes[j]
+            if t2 in src:
+                break
+            if not t2 or y2 < 900 or y2 > 2100:
+                continue
+            if t2.lower() in skip:
+                continue
+            if re.fullmatch(r'[A-Z]{2}', t2):
+                continue
+            found.append(t2)
+            if len(found) == 2:
+                break
+        if found:
+            print((found[1] if len(found) >= 2 else found[0]).replace('"', "'"))
+PY
+  }
+  # Log the footer state + the last visible card title from the current
+  # dump, so the log says where the feed is on each iteration. Footer
+  # states: loading (progress bar), error ("Couldn't load more"),
+  # retry (Retry button waiting for a tap), end ("You are all caught
+  # up"), cards (plain cards, no footer state), none.
+  log_footer_state() {
+    local state="none"
+    if grep -qi "You are all caught up" /tmp/ui.xml; then state="end";
+    elif grep -qi "Couldn't load more" /tmp/ui.xml; then state="error";
+    elif grep -q 'text="Retry"' /tmp/ui.xml; then state="retry";
+    elif grep -qi "android.widget.ProgressBar" /tmp/ui.xml; then state="loading";
+    elif grep -q 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml; then state="cards"; fi
+    local last_title
+    last_title=$(infinite_card_titles | tail -n 1)
+    echo "INFINITE footer=$state last_card=\"$last_title\"" >> shots/notes.log
+  }
+  # Tap the Retry button by its bounds from the current dump, if present.
+  # A failed page waits for this tap by design, so without it the end
+  # line can never appear.
+  tap_retry_if_present() {
+    if ! grep -q 'text="Retry"' /tmp/ui.xml; then return 1; fi
+    xy=$(python3 - <<'PY'
+import re
+x = open('/tmp/ui.xml', encoding='utf8').read()
+for m in re.finditer(r'<node[^>]*>', x):
+    n = m.group(0)
+    txt = (re.search(r' text="([^"]*)"', n) or [0, ''])[1].strip()
+    if txt == "Retry":
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b:
+            a = list(map(int, b.groups()))
+            print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2)
+            break
+PY
+)
+    if [ -n "$xy" ]; then
+      echo "INFINITE tapping Retry at $xy" >> shots/notes.log
+      adb shell input tap $xy; sleep 3
+      return 0
+    fi
+    return 1
+  }
   # Go to Explore and wait for the first cards.
   ensure_app; nav_discover; sleep 2
   if ! poll_feed_cards 30; then echo "INFINITE go_feed: feed cards not visible" >> shots/notes.log; return 1; fi
-  # (1) Loading state: scroll fast to the bottom so a page is in flight,
-  # then capture immediately while the footer spinner should be showing.
-  for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
-  shot infinite-loading
-  if grep -qi "android.widget.ProgressBar" shots/infinite-loading.xml; then echo "INFINITE infinite-loading: spinner visible" >> shots/notes.log; else echo "INFINITE infinite-loading: no spinner in dump" >> shots/notes.log; fi
-  # (2) End of feed: keep scrolling until the end line appears, then capture.
+  # (5) Prove the swipes scroll: log the visible card titles before the
+  # first batch of swipes.
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  echo "INFINITE cards before swipes:" >> shots/notes.log
+  infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
+  # (1) Loading state: scroll fast to the bottom so a page is in flight.
+  # Only take the shot when the dump taken immediately before it contains
+  # BOTH a progress bar and feed cards. Try up to 10 times; if no dump
+  # has both, log it and do not publish a shot that does not show it.
+  loading_ok=0
+  for i in $(seq 1 10); do
+    for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if [ $i -eq 1 ]; then
+      echo "INFINITE cards after first swipes:" >> shots/notes.log
+      infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
+    fi
+    if grep -qi "android.widget.ProgressBar" /tmp/ui.xml && grep -q 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml; then
+      loading_ok=1
+      break
+    fi
+    # A failed page waits for Retry by design — tap it so the feed can
+    # keep loading, then try again.
+    tap_retry_if_present || true
+    log_footer_state
+    sleep 2
+  done
+  if [ $loading_ok -eq 1 ]; then
+    shot infinite-loading
+    echo "INFINITE infinite-loading: spinner + cards in dump before shot" >> shots/notes.log
+  else
+    echo "INFINITE loading state not captured after 10 tries" >> shots/notes.log
+  fi
+  # (2) End of feed: loop up to 60 times, tapping Retry when present and
+  # swiping up, and stop ONLY when the dump contains "You are all caught
+  # up". Then take infinite-end. If it is never reached, log the last
+  # footer state seen and skip the shot rather than publishing a
+  # misleading one.
   end_ok=0
-  for i in $(seq 1 40); do
+  last_state="none"
+  for i in $(seq 1 60); do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "You are all caught up" /tmp/ui.xml; then end_ok=1; break; fi
+    log_footer_state
+    if grep -qi "Couldn't load more" /tmp/ui.xml; then last_state="error";
+    elif grep -q 'text="Retry"' /tmp/ui.xml; then last_state="retry";
+    elif grep -qi "android.widget.ProgressBar" /tmp/ui.xml; then last_state="loading";
+    else last_state="cards"; fi
+    tap_retry_if_present || true
     swipe_up; sleep 2
   done
-  if [ $end_ok -eq 0 ]; then echo "INFINITE END LINE NOT REACHED after 40 scrolls" >> shots/notes.log; fi
-  shot infinite-end
+  if [ $end_ok -eq 1 ]; then
+    shot infinite-end
+    echo "INFINITE infinite-end: end line reached" >> shots/notes.log
+  else
+    echo "INFINITE END LINE NOT REACHED after 60 scrolls, last footer state=$last_state" >> shots/notes.log
+  fi
 }
 ds12_onboarding
 ds13_feed
