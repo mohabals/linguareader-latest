@@ -1,0 +1,37 @@
+name: Lab APK (from lab-apple)
+
+on:
+  push:
+    branches: [lab-release]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: lab-apple
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore (it is gitignored)
+        run: echo "${{ secrets.DEBUG_KEYSTORE_B64 }}" | base64 -d > debug.keystore
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
+      - name: Publish private release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          SHORT=${SHA:0:7}
+          cp app/build/outputs/apk/debug/*.apk "LinguareaderLab-${SHORT}.apk"
+          ls -l LinguareaderLab-*.apk
+          gh release create "lab-${SHORT}" "LinguareaderLab-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Linguareader Lab debug APK ${SHORT}" --notes "Lab debug APK built from lab-apple at ${SHA}"
