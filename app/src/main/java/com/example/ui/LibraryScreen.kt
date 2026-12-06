@@ -3,54 +3,107 @@ package com.example.ui
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.runtime.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.NoteAdd
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
-import kotlin.math.roundToInt
-import kotlin.math.abs
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.Story
 import com.example.model.StoryGroup
+import com.example.ui.lab.LabLargeTitle
+import com.example.ui.lab.LabRow
+import com.example.ui.lab.LabScaffold
+import com.example.ui.lab.LabSection
+import com.example.ui.lab.LabSheet
+import com.example.ui.lab.LabSpacing
+import com.example.ui.lab.LabSpring
+import com.example.ui.lab.LabType
+import com.example.ui.lab.labColors
+import com.example.ui.lab.rememberLabHaptics
 import com.example.viewmodel.ReaderViewModel
-import coil.compose.AsyncImage
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Library (Home) tab, rebuilt on the lab design foundation (Milestone 1).
+ *
+ * LabScaffold + LabLargeTitle ("Library"), grouped sections for collections
+ * and Wikipedia spotlights, systemBlue accents, spring expand/collapse and
+ * haptics on key taps. All state, ViewModel calls, navigation and dialog
+ * flows are unchanged — only the presentation moved.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     viewModel: ReaderViewModel,
@@ -62,972 +115,796 @@ fun LibraryScreen(
     val allStories by viewModel.allStories.collectAsStateWithLifecycle()
     val activeStory by viewModel.activeStory.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val colors = labColors()
+    val haptics = rememberLabHaptics()
 
     var showCreateGroupDialog by remember { mutableStateOf(false) }
     var showCreateStoryDialog by remember { mutableStateOf<StoryGroup?>(null) }
     var showGTranslateShortcutDialog by remember { mutableStateOf<String?>(null) }
-    // Pending deletes: deleting is destructive, so both ask first (was one tap).
+    // Pending deletes: deleting is destructive, so both ask first.
     var groupPendingDelete by remember { mutableStateOf<StoryGroup?>(null) }
     var storyPendingDelete by remember { mutableStateOf<Story?>(null) }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        if (groups.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(24.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.School,
-                        contentDescription = "Empty Library",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(64.dp)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "Your Library is empty",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Create category groups to organize your bilingual text materials, articles, and book chapters. You can start by loading classic samples or imports.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.widthIn(max = 320.dp)
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Button(
-                        onClick = { showCreateGroupDialog = true }
+    // Scroll state is rememberSaveable so the tab keeps its scroll position
+    // on tab switch.
+    val libraryScrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
+
+    LabScaffold(
+        title = "Library",
+        scrollState = libraryScrollState,
+        modifier = modifier
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (groups.isEmpty()) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    LabLargeTitle("Library")
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Create Story Group")
-                    }
-                }
-            }
-        } else {
-            var expandedGroupId by remember { mutableStateOf<Int?>(null) }
-
-            var showCategoriesDialog by remember { mutableStateOf(false) }
-            var showStoriesDialog by remember { mutableStateOf(false) }
-            var showBookmarksDialog by remember { mutableStateOf(false) }
-
-            val automaticWikiArticles by viewModel.automaticWikipediaArticles.collectAsStateWithLifecycle()
-            val isAutomaticWikiLoading by viewModel.isAutomaticWikiLoading.collectAsStateWithLifecycle()
-            val wikiLang by viewModel.wikiSelectedLanguage.collectAsStateWithLifecycle()
-            val wikiTargetLang by viewModel.wikiTargetLanguage.collectAsStateWithLifecycle()
-
-            // Scroll state is rememberSaveable (Polish PR D) so the tab
-            // Crossfade keeps the scroll position on tab switch.
-            val libraryScrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(libraryScrollState)
-                    .padding(top = 4.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.Top
-            ) {
-                // 1. Dashboard Stats Tiles Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    DashboardStatTile(
-                        label = "Categories",
-                        value = "${groups.size}",
-                        icon = Icons.Default.FolderOpen,
-                        onClick = { showCategoriesDialog = true },
-                        modifier = Modifier.weight(1f)
-                    )
-                    DashboardStatTile(
-                        label = "Stories",
-                        value = "${allStories.size}",
-                        icon = Icons.Default.MenuBook,
-                        onClick = { showStoriesDialog = true },
-                        modifier = Modifier.weight(1f)
-                    )
-                    val bookmarkedCount = allStories.count { it.lastReadIndex > 0 }
-                    DashboardStatTile(
-                        label = "Bookmarks",
-                        value = "$bookmarkedCount",
-                        icon = Icons.Default.CheckCircle,
-                        onClick = { showBookmarksDialog = true },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // 2. Control buttons
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = { showCreateGroupDialog = true },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(imageVector = Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("New Group", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-
-                    val currentActiveGroup = expandedGroupId?.let { id -> groups.find { it.id == id } } ?: groups.firstOrNull()
-                    Button(
-                        onClick = { currentActiveGroup?.let { showCreateStoryDialog = it } },
-                        enabled = currentActiveGroup != null,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Icon(imageVector = Icons.Default.NoteAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Add Story +", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 3. Responsive Collections Grid (fits 100% inside screen width, zero overlap)
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    val columns = when {
-                        maxWidth < 320.dp -> 1
-                        maxWidth >= 640.dp -> 3
-                        else -> 2
-                    }
-                    val groupRows = remember(groups, columns) { groups.chunked(columns) }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        groupRows.forEach { rowGroups ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(LabSpacing.s24)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.School,
+                                contentDescription = "Empty Library",
+                                tint = colors.tertiaryLabel,
+                                modifier = Modifier.size(64.dp)
+                            )
+                            Spacer(modifier = Modifier.height(LabSpacing.s16))
+                            Text(
+                                text = "Your Library is empty",
+                                style = LabType.title2,
+                                color = colors.label
+                            )
+                            Spacer(modifier = Modifier.height(LabSpacing.s8))
+                            Text(
+                                text = "Create category groups to organize your bilingual text materials, articles, and book chapters. You can start by loading classic samples or imports.",
+                                style = LabType.subheadline,
+                                color = colors.secondaryLabel,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.widthIn(max = 320.dp)
+                            )
+                            Spacer(modifier = Modifier.height(LabSpacing.s24))
+                            Button(
+                                onClick = { haptics.tap(); showCreateGroupDialog = true },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.systemBlue,
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(12.dp)
                             ) {
-                                rowGroups.forEach { group ->
-                                    val index = groups.indexOfFirst { it.id == group.id }.coerceAtLeast(0)
-                                    val isExpanded = expandedGroupId == group.id
-                                    val groupStories = allStories.filter { it.groupId == group.id }
+                                Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(LabSpacing.s8))
+                                Text("Create Story Group")
+                            }
+                        }
+                    }
+                }
+            } else {
+                var expandedGroupId by remember { mutableStateOf<Int?>(null) }
 
-                                    // Neutral category card: solid surfaceContainerLow,
-                                    // 1dp outlineVariant border, no gradient, stock M3 Card.
-                                    Card(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(172.dp)
-                                            .clickable {
-                                                expandedGroupId = if (isExpanded) null else group.id
-                                            },
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                        shape = RoundedCornerShape(16.dp),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .padding(16.dp)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.fillMaxSize(),
-                                                verticalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                // Top metadata & index badge (no overlap)
-                                                Column(modifier = Modifier.fillMaxWidth()) {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Text(
-                                                            text = "CATEGORY #${index + 1}",
-                                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                                fontWeight = FontWeight.Bold,
-                                                                letterSpacing = 1.sp,
-                                                                color = MaterialTheme.colorScheme.primary
-                                                            ),
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.weight(1f)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                        Text(
-                                                            text = "%02d".format(index + 1),
-                                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                                fontWeight = FontWeight.Black,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                            )
-                                                        )
-                                                    }
+                var showCategoriesDialog by remember { mutableStateOf(false) }
+                var showStoriesDialog by remember { mutableStateOf(false) }
+                var showBookmarksDialog by remember { mutableStateOf(false) }
 
-                                                    Spacer(modifier = Modifier.height(4.dp))
+                val automaticWikiArticles by viewModel.automaticWikipediaArticles.collectAsStateWithLifecycle()
+                val isAutomaticWikiLoading by viewModel.isAutomaticWikiLoading.collectAsStateWithLifecycle()
+                val wikiLang by viewModel.wikiSelectedLanguage.collectAsStateWithLifecycle()
+                val wikiTargetLang by viewModel.wikiTargetLanguage.collectAsStateWithLifecycle()
 
-                                                    Text(
-                                                        text = group.name,
-                                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(libraryScrollState)
+                ) {
+                    LabLargeTitle("Library")
 
-                                                    Spacer(modifier = Modifier.height(8.dp))
+                    // 1. Dashboard stats
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8),
+                        horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8)
+                    ) {
+                        DashboardStatTile(
+                            label = "Categories",
+                            value = "${groups.size}",
+                            icon = Icons.Default.FolderOpen,
+                            onClick = { showCategoriesDialog = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                        DashboardStatTile(
+                            label = "Stories",
+                            value = "${allStories.size}",
+                            icon = Icons.Default.MenuBook,
+                            onClick = { showStoriesDialog = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                        val bookmarkedCount = allStories.count { it.lastReadIndex > 0 }
+                        DashboardStatTile(
+                            label = "Bookmarks",
+                            value = "$bookmarkedCount",
+                            icon = Icons.Default.CheckCircle,
+                            onClick = { showBookmarksDialog = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
-                                                    Surface(
-                                                        color = MaterialTheme.colorScheme.surface,
-                                                        shape = RoundedCornerShape(12.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = pluralStringResource(
-                                                                R.plurals.story_count,
-                                                                groupStories.size,
-                                                                groupStories.size
-                                                            ),
-                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = MaterialTheme.colorScheme.primary,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                        )
-                                                    }
-                                                }
+                    // 2. Primary actions
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8),
+                        horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8)
+                    ) {
+                        Button(
+                            onClick = { haptics.tap(); showCreateGroupDialog = true },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.systemBlue,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Icon(imageVector = Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(LabSpacing.s8))
+                            Text("New Group", style = LabType.callout, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
 
-                                                // Bottom card actions
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        IconButton(
-                                                            onClick = { showCreateStoryDialog = group },
-                                                            colors = IconButtonDefaults.iconButtonColors(
-                                                                containerColor = MaterialTheme.colorScheme.surface
-                                                            ),
-                                                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Default.NoteAdd,
-                                                                contentDescription = "Quick Add Story Inside",
-                                                                tint = MaterialTheme.colorScheme.onSurface,
-                                                                modifier = Modifier.size(20.dp)
-                                                            )
-                                                        }
-                                                        IconButton(
-                                                            onClick = { groupPendingDelete = group },
-                                                            colors = IconButtonDefaults.iconButtonColors(
-                                                                containerColor = MaterialTheme.colorScheme.surface
-                                                            ),
-                                                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Default.Delete,
-                                                                contentDescription = "Delete Group",
-                                                                tint = MaterialTheme.colorScheme.error,
-                                                                modifier = Modifier.size(20.dp)
-                                                            )
-                                                        }
-                                                    }
+                        val currentActiveGroup = expandedGroupId?.let { id -> groups.find { it.id == id } } ?: groups.firstOrNull()
+                        Button(
+                            onClick = { haptics.tap(); currentActiveGroup?.let { showCreateStoryDialog = it } },
+                            enabled = currentActiveGroup != null,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.card,
+                                contentColor = colors.label
+                            )
+                        ) {
+                            Icon(imageVector = Icons.Default.NoteAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(LabSpacing.s8))
+                            Text("Add Story +", style = LabType.callout, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
 
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                                            .clip(RoundedCornerShape(12.dp))
-                                                            .background(MaterialTheme.colorScheme.surface),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                                            contentDescription = if (isExpanded) "Collapse" else "Expand",
-                                                            tint = MaterialTheme.colorScheme.onSurface,
-                                                            modifier = Modifier.size(20.dp)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
+                    // 3. Collections — one grouped card; each group is a row
+                    // that expands in place (spring) to reveal its stories.
+                    LabSection(header = "Collections") {
+                        groups.forEachIndexed { index, group ->
+                            val isExpanded = expandedGroupId == group.id
+                            val groupStories = allStories.filter { it.groupId == group.id }
+                            val chevronRotation by animateFloatAsState(
+                                targetValue = if (isExpanded) 180f else 0f,
+                                animationSpec = LabSpring.content(),
+                                label = "groupChevron"
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 56.dp)
+                                    .clickable {
+                                        haptics.tap()
+                                        expandedGroupId = if (isExpanded) null else group.id
                                     }
+                                    .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(colors.systemBlue),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Folder,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
-
-                                // Keep trailing partial row aligned cleanly
-                                repeat(columns - rowGroups.size) {
-                                    Spacer(modifier = Modifier.weight(1f))
+                                Spacer(modifier = Modifier.width(LabSpacing.s12))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = group.name,
+                                        style = LabType.body,
+                                        color = colors.label,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = pluralStringResource(
+                                            R.plurals.story_count,
+                                            groupStories.size,
+                                            groupStories.size
+                                        ),
+                                        style = LabType.subheadline,
+                                        color = colors.secondaryLabel
+                                    )
                                 }
+                                IconButton(
+                                    onClick = { haptics.tap(); groupPendingDelete = group },
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "Delete Group",
+                                        tint = colors.systemRed,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowDown,
+                                    contentDescription = if (isExpanded) "Collapse" else "Expand",
+                                    tint = colors.tertiaryLabel,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .graphicsLayer { rotationZ = chevronRotation }
+                                )
                             }
 
-                            // Full-width expanded stories drawer below this row
-                            val expandedGroupInRow = rowGroups.find { it.id == expandedGroupId }
-                            AnimatedVisibility(visible = expandedGroupInRow != null) {
-                                expandedGroupInRow?.let { expGroup ->
-                                    val expStories = allStories.filter { it.groupId == expGroup.id }
-                                    // Neutral expanded drawer: same treatment
-                                    // as the category card — solid surfaceContainerLow, 1dp border.
-                                    Card(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                        shape = RoundedCornerShape(16.dp),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                    ) {
+                            // Expanded stories drawer, inside the same card.
+                            AnimatedVisibility(
+                                visible = isExpanded,
+                                enter = expandVertically(animationSpec = LabSpring.content()),
+                                exit = shrinkVertically(animationSpec = LabSpring.content())
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    HorizontalDivider(
+                                        color = colors.separator,
+                                        thickness = 1.dp,
+                                        modifier = Modifier.padding(start = 56.dp)
+                                    )
+                                    if (groupStories.isEmpty()) {
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                .padding(vertical = LabSpacing.s16),
+                                            horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Book,
+                                                contentDescription = null,
+                                                tint = colors.secondaryLabel,
+                                                modifier = Modifier.size(32.dp)
+                                            )
+                                            Spacer(modifier = Modifier.height(LabSpacing.s8))
+                                            Text(
+                                                text = "No stories inside this category",
+                                                style = LabType.subheadline,
+                                                color = colors.secondaryLabel
+                                            )
+                                            Spacer(modifier = Modifier.height(LabSpacing.s8))
+                                            Button(
+                                                onClick = { haptics.tap(); showCreateStoryDialog = group },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = colors.systemBlue,
+                                                    contentColor = Color.White
+                                                ),
+                                                shape = RoundedCornerShape(12.dp)
+                                            ) {
+                                                Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                                                Spacer(modifier = Modifier.width(LabSpacing.s8))
+                                                Text("Add Story", style = LabType.headline)
+                                            }
+                                        }
+                                    } else {
+                                        groupStories.forEachIndexed { storyIdx, story ->
+                                            val isSelected = activeStory?.id == story.id
                                             Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .background(if (isSelected) colors.fill else Color.Transparent)
+                                                    .clickable {
+                                                        haptics.tap()
+                                                        viewModel.selectStory(story)
+                                                        Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
+                                                        onNavigateToFeed()
+                                                    }
+                                                    .padding(
+                                                        start = 56.dp,
+                                                        end = LabSpacing.s16,
+                                                        top = LabSpacing.s8,
+                                                        bottom = LabSpacing.s8
+                                                    ),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(28.dp)
+                                                        .clip(RoundedCornerShape(7.dp))
+                                                        .background(if (isSelected) colors.systemBlue else colors.fill),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "%02d".format(storyIdx + 1),
+                                                        style = LabType.caption1.copy(fontWeight = FontWeight.Bold),
+                                                        color = if (isSelected) Color.White else colors.label
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(LabSpacing.s8))
                                                 Text(
-                                                    text = expGroup.name,
-                                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    text = story.title,
+                                                    style = LabType.body,
+                                                    color = colors.label,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
                                                 )
-                                                Text(
-                                                    text = pluralStringResource(
-                                                        R.plurals.story_count,
-                                                        expStories.size,
-                                                        expStories.size
-                                                    ),
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
+                                                Icon(
+                                                    imageVector = if (story.lastReadIndex > 0) Icons.Default.Bookmark else Icons.Default.PlayArrow,
+                                                    contentDescription = if (story.lastReadIndex > 0) "In progress" else "Not started",
+                                                    tint = if (story.lastReadIndex > 0) colors.systemBlue else colors.tertiaryLabel,
+                                                    modifier = Modifier.size(18.dp)
                                                 )
-                                            }
-
-                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
-
-                                            if (expStories.isEmpty()) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(vertical = 16.dp),
-                                                    horizontalAlignment = Alignment.CenterHorizontally
+                                                IconButton(
+                                                    onClick = { haptics.tap(); storyPendingDelete = story },
+                                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                                 ) {
                                                     Icon(
-                                                        imageVector = Icons.Default.Book,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.size(32.dp)
+                                                        imageVector = Icons.Default.Close,
+                                                        contentDescription = "Delete Story",
+                                                        tint = colors.secondaryLabel,
+                                                        modifier = Modifier.size(20.dp)
                                                     )
-                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                    Text(
-                                                        text = "No stories inside this category",
-                                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                    Button(
-                                                        onClick = { showCreateStoryDialog = expGroup },
-                                                        modifier = Modifier,
-                                                        colors = ButtonDefaults.buttonColors(
-                                                            containerColor = MaterialTheme.colorScheme.primary,
-                                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                                        ),
-                                                        shape = RoundedCornerShape(12.dp)
-                                                    ) {
-                                                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Text("Add Story", fontWeight = FontWeight.Bold)
-                                                    }
-                                                }
-                                            } else {
-                                                expStories.forEachIndexed { storyIdx, story ->
-                                                    val isSelected = activeStory?.id == story.id
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clip(RoundedCornerShape(12.dp))
-                                                            .background(
-                                                                if (isSelected) MaterialTheme.colorScheme.surface
-                                                                else Color.Transparent
-                                                            )
-                                                            .clickable {
-                                                                viewModel.selectStory(story)
-                                                                Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
-                                                                onNavigateToFeed()
-                                                            }
-                                                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(28.dp)
-                                                                .clip(RoundedCornerShape(12.dp))
-                                                                .background(
-                                                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                                                    else MaterialTheme.colorScheme.surface
-                                                                ),
-                                                            contentAlignment = Alignment.Center
-                                                        ) {
-                                                            Text(
-                                                                text = "%02d".format(storyIdx + 1),
-                                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                                    fontWeight = FontWeight.Bold,
-                                                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                                                )
-                                                            )
-                                                        }
-
-                                                        Spacer(modifier = Modifier.width(8.dp))
-
-                                                        Text(
-                                                            text = story.title,
-                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                                                            color = MaterialTheme.colorScheme.onSurface,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.weight(1f)
-                                                        )
-
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = if (story.lastReadIndex > 0) Icons.Default.Bookmark else Icons.Default.PlayArrow,
-                                                                contentDescription = if (story.lastReadIndex > 0) "In progress" else "Not started",
-                                                                tint = if (story.lastReadIndex > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                modifier = Modifier.size(18.dp)
-                                                            )
-                                                            IconButton(
-                                                                onClick = { storyPendingDelete = story },
-                                                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector = Icons.Default.Close,
-                                                                    contentDescription = "Delete Story",
-                                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                    modifier = Modifier.size(20.dp)
-                                                                )
-                                                            }
-                                                        }
-                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
+                            if (index < groups.size - 1) {
+                                HorizontalDivider(
+                                    color = colors.separator,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(start = 56.dp)
+                                )
+                            }
                         }
                     }
-                }
 
-                // 4. AUTOMATIC WIKIPEDIA SPOTLIGHTS (Properly inside Column, below Collections Grid)
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Public,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "WIKIPEDIA SPOTLIGHTS",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.5.sp
-                                ),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Daily Bilingual Reads in ${wikiLang.uppercase()}",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { viewModel.loadAutomaticWikipediaArticles(wikiLang) },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Sync spot news",
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (isAutomaticWikiLoading) {
-                    // Static loading placeholder (Polish PR C): fixed-height
-                    // cards matching the loaded article cards (216dp), no
-                    // shimmer and no animation, so the layout never jumps.
+                    // 4. Wikipedia Spotlights — list rows with thumbnails.
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .padding(
+                                start = LabSpacing.s16,
+                                end = LabSpacing.s16,
+                                top = LabSpacing.s24,
+                                bottom = LabSpacing.s8
+                            ),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        repeat(2) {
-                            Card(
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Wikipedia Spotlights",
+                                style = LabType.title2,
+                                color = colors.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Daily Bilingual Reads in ${wikiLang.uppercase()}",
+                                style = LabType.subheadline,
+                                color = colors.secondaryLabel
+                            )
+                        }
+                        IconButton(
+                            onClick = { haptics.tap(); viewModel.loadAutomaticWikipediaArticles(wikiLang) },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(colors.fill)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Sync spot news",
+                                tint = colors.systemBlue,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    if (isAutomaticWikiLoading) {
+                        // Static loading placeholder: fixed-height rows matching
+                        // the loaded article rows, no shimmer and no animation,
+                        // so the layout never jumps.
+                        LabSection {
+                            repeat(2) { idx ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(LabSpacing.s16),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(colors.fill)
+                                    )
+                                    Spacer(modifier = Modifier.width(LabSpacing.s12))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(0.8f)
+                                                .height(16.dp)
+                                                .background(colors.fill, RoundedCornerShape(4.dp))
+                                        )
+                                        Spacer(modifier = Modifier.height(LabSpacing.s8))
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(0.6f)
+                                                .height(8.dp)
+                                                .background(colors.fill, RoundedCornerShape(4.dp))
+                                        )
+                                    }
+                                }
+                                if (idx == 0) {
+                                    HorizontalDivider(
+                                        color = colors.separator,
+                                        thickness = 1.dp,
+                                        modifier = Modifier.padding(start = 92.dp)
+                                    )
+                                }
+                            }
+                        }
+                    } else if (automaticWikiArticles.isEmpty()) {
+                        LabSection {
+                            Column(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(216.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surface
-                                )
+                                    .fillMaxWidth()
+                                    .padding(vertical = LabSpacing.s16),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Column(modifier = Modifier.fillMaxSize()) {
+                                Icon(
+                                    imageVector = Icons.Default.Article,
+                                    contentDescription = null,
+                                    tint = colors.secondaryLabel,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Spacer(modifier = Modifier.height(LabSpacing.s8))
+                                Text(
+                                    text = "No spotlight articles found.",
+                                    style = LabType.subheadline,
+                                    color = colors.secondaryLabel
+                                )
+                                Spacer(modifier = Modifier.height(LabSpacing.s8))
+                                Button(
+                                    onClick = { haptics.tap(); viewModel.loadAutomaticWikipediaArticles(wikiLang) },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.systemBlue,
+                                        contentColor = Color.White
+                                    ),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Refresh", style = LabType.headline)
+                                }
+                            }
+                        }
+                    } else {
+                        LabSection {
+                            automaticWikiArticles.forEachIndexed { idx, article ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            haptics.tap()
+                                            viewModel.selectAndTranslateWikipediaArticle(
+                                                lang = wikiLang,
+                                                targetLang = wikiTargetLang,
+                                                title = article.title
+                                            )
+                                            Toast.makeText(context, "Consulting Wikipedia: ${article.title}", Toast.LENGTH_SHORT).show()
+                                        }
+                                        .padding(LabSpacing.s16),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(92.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                            .size(64.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(colors.fill),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (!article.imageUrl.isNullOrEmpty()) {
+                                            AsyncImage(
+                                                model = coil.request.ImageRequest.Builder(context)
+                                                    .data(article.imageUrl!!.let { u -> if (u.startsWith("//")) "https:" + u else u.replace("http://", "https://") })
+                                                    .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
+                                                    .crossfade(true)
+                                                    .build(),
+                                                contentDescription = "Spotlight Banner",
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.MenuBook,
+                                                contentDescription = null,
+                                                tint = colors.secondaryLabel,
+                                                modifier = Modifier.size(28.dp)
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(LabSpacing.s12))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = article.title,
+                                            style = LabType.headline,
+                                            color = colors.label,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (article.snippet.isNotBlank()) article.snippet else "Press to open live bilingual translation read...",
+                                            style = LabType.subheadline,
+                                            color = colors.secondaryLabel,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.ChevronRight,
+                                        contentDescription = null,
+                                        tint = colors.tertiaryLabel,
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.8f)
-                                            .height(16.dp)
-                                            .padding(start = 16.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(4.dp))
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.6f)
-                                            .height(8.dp)
-                                            .padding(start = 16.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(4.dp))
+                                }
+                                if (idx < automaticWikiArticles.size - 1) {
+                                    HorizontalDivider(
+                                        color = colors.separator,
+                                        thickness = 1.dp,
+                                        modifier = Modifier.padding(start = 92.dp)
                                     )
                                 }
                             }
                         }
                     }
-                } else if (automaticWikiArticles.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        EmptyState(
-                            icon = Icons.Default.Article,
-                            message = "No spotlight articles found.",
-                            actionLabel = "Refresh",
-                            onAction = { viewModel.loadAutomaticWikipediaArticles(wikiLang) }
-                        )
+
+                    Spacer(modifier = Modifier.height(LabSpacing.s24))
+                }
+
+                // Stat-tile sheets (inside the else branch: they expand groups).
+                if (showCategoriesDialog) {
+                    LabSheet(onDismissRequest = { showCategoriesDialog = false }) {
+                        Text("All Categories", style = LabType.title3, color = colors.label)
+                        Spacer(modifier = Modifier.height(LabSpacing.s8))
+                        LazyColumn(
+                            modifier = Modifier.heightIn(max = 300.dp),
+                            verticalArrangement = Arrangement.spacedBy(LabSpacing.s8)
+                        ) {
+                            items(groups, key = { grp -> grp.id }) { grp ->
+                                val count = allStories.count { it.groupId == grp.id }
+                                LabRow(
+                                    title = grp.name,
+                                    subtitle = pluralStringResource(R.plurals.story_count, count, count),
+                                    icon = Icons.Default.Folder,
+                                    showChevron = true,
+                                    divider = false,
+                                    onClick = {
+                                        expandedGroupId = grp.id
+                                        showCategoriesDialog = false
+                                    }
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(LabSpacing.s16))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(
+                                onClick = { showCategoriesDialog = false },
+                                colors = ButtonDefaults.textButtonColors(contentColor = colors.systemBlue)
+                            ) {
+                                Text("Close")
+                            }
+                        }
                     }
-                } else {
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        val wikiColumns = when {
-                            maxWidth < 320.dp -> 1
-                            maxWidth >= 640.dp -> 3
-                            else -> 2
-                        }
-                        val wikiRows = remember(automaticWikiArticles, wikiColumns) {
-                            automaticWikiArticles.chunked(wikiColumns)
-                        }
+                }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            wikiRows.forEach { rowArticles ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    rowArticles.forEach { article ->
-                                        Card(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(216.dp)
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .clickable {
-                                                    viewModel.selectAndTranslateWikipediaArticle(
-                                                        lang = wikiLang,
-                                                        targetLang = wikiTargetLang,
-                                                        title = article.title
-                                                    )
-                                                    Toast.makeText(context, "Consulting Wikipedia: ${article.title}", Toast.LENGTH_SHORT).show()
-                                                },
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = MaterialTheme.colorScheme.surface
-                                            )
-                                        ) {
-                                            Column(modifier = Modifier.fillMaxSize()) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(92.dp)
-                                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                                ) {
-                                                    if (!article.imageUrl.isNullOrEmpty()) {
-                                                        AsyncImage(
-                                                            model = coil.request.ImageRequest.Builder(context)
-                                                                .data(article.imageUrl!!.let { u -> if (u.startsWith("//")) "https:" + u else u.replace("http://", "https://") })
-                                                                .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
-                                                                .crossfade(true)
-                                                                .build(),
-                                                            contentDescription = "Spotlight Banner",
-                                                            modifier = Modifier.fillMaxSize(),
-                                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                                        )
-                                                    } else {
-                                                        Box(
-                                                            modifier = Modifier.fillMaxSize()
-                                                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                                                            contentAlignment = Alignment.Center
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = Icons.Default.MenuBook,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                modifier = Modifier.size(32.dp)
-                                                            )
-                                                        }
-                                                    }
-                                                }
-
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxSize()
-                                                        .padding(16.dp),
-                                                    verticalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    Text(
-                                                        text = article.title,
-                                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-
-                                                    Text(
-                                                        text = if (article.snippet.isNotBlank()) article.snippet else "Press to open live bilingual translation read...",
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
+                if (showStoriesDialog) {
+                    LabSheet(onDismissRequest = { showStoriesDialog = false }) {
+                        Text("All Stories", style = LabType.title3, color = colors.label)
+                        Spacer(modifier = Modifier.height(LabSpacing.s8))
+                        if (allStories.isEmpty()) {
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                EmptyState(
+                                    icon = Icons.Default.Book,
+                                    message = "No stories in your library yet.",
+                                    actionLabel = "Browse Discover",
+                                    onAction = onNavigateToDiscover
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.heightIn(max = 300.dp),
+                                verticalArrangement = Arrangement.spacedBy(LabSpacing.s8)
+                            ) {
+                                items(allStories, key = { story -> story.id }) { story ->
+                                    val grp = groups.find { it.id == story.groupId }
+                                    LabRow(
+                                        title = story.title,
+                                        subtitle = grp?.name ?: "No Category",
+                                        icon = Icons.Default.PlayArrow,
+                                        showChevron = true,
+                                        divider = false,
+                                        onClick = {
+                                            viewModel.selectStory(story)
+                                            Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
+                                            onNavigateToFeed()
+                                            showStoriesDialog = false
                                         }
-                                    }
-
-                                    repeat(wikiColumns - rowArticles.size) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
+                                    )
                                 }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(LabSpacing.s16))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(
+                                onClick = { showStoriesDialog = false },
+                                colors = ButtonDefaults.textButtonColors(contentColor = colors.systemBlue)
+                            ) {
+                                Text("Close")
+                            }
+                        }
+                    }
+                }
+
+                if (showBookmarksDialog) {
+                    LabSheet(onDismissRequest = { showBookmarksDialog = false }) {
+                        Text("Saved Bookmarks", style = LabType.title3, color = colors.label)
+                        Spacer(modifier = Modifier.height(LabSpacing.s8))
+                        val bookmarkedStories = allStories.filter { it.lastReadIndex > 0 }
+                        if (bookmarkedStories.isEmpty()) {
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                EmptyState(
+                                    icon = Icons.Default.Bookmark,
+                                    message = "No active bookmarks.",
+                                    actionLabel = "Read a story",
+                                    onAction = onNavigateToFeed
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.heightIn(max = 300.dp),
+                                verticalArrangement = Arrangement.spacedBy(LabSpacing.s8)
+                            ) {
+                                items(bookmarkedStories, key = { story -> story.id }) { story ->
+                                    val grp = groups.find { it.id == story.groupId }
+                                    LabRow(
+                                        title = story.title,
+                                        subtitle = "${grp?.name ?: "No Category"} • Card #${story.lastReadIndex + 1}",
+                                        icon = Icons.Default.Bookmark,
+                                        showChevron = true,
+                                        divider = false,
+                                        onClick = {
+                                            viewModel.selectStory(story)
+                                            Toast.makeText(context, "Resuming story: ${story.title}", Toast.LENGTH_SHORT).show()
+                                            onNavigateToFeed()
+                                            showBookmarksDialog = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(LabSpacing.s16))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(
+                                onClick = { showBookmarksDialog = false },
+                                colors = ButtonDefaults.textButtonColors(contentColor = colors.systemBlue)
+                            ) {
+                                Text("Close")
                             }
                         }
                     }
                 }
             }
 
-            // Popups / Overlays for each top stat tile when pressed
-            if (showCategoriesDialog) {
-                ModalBottomSheet(onDismissRequest = { showCategoriesDialog = false }) {
-                        Column(modifier = Modifier.padding(24.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(imageVector = Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("All Categories", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            LazyColumn(
-                                modifier = Modifier.heightIn(max = 300.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                itemsIndexed(groups, key = { _, grp -> grp.id }) { idx, grp ->
-                                    val count = allStories.count { it.groupId == grp.id }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(MaterialTheme.colorScheme.surface)
-                                            .clickable {
-                                                expandedGroupId = grp.id
-                                                showCategoriesDialog = false
-                                            }
-                                            .padding(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(grp.name, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                            Text(
-                                                text = pluralStringResource(R.plurals.story_count, count, count),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Icon(imageVector = Icons.Default.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { showCategoriesDialog = false }) {
-                                    Text("Close")
-                                }
-                            }
-                        }
-                    }
+            // Immersive Live Wikipedia Reader view overlay.
+            val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsStateWithLifecycle()
+            activeWikiArticle?.let { article ->
+                WikipediaReaderComponent(
+                    viewModel = viewModel,
+                    article = article,
+                    onClose = { viewModel.closeWikipediaArticle() }
+                )
             }
-
-            if (showStoriesDialog) {
-                ModalBottomSheet(onDismissRequest = { showStoriesDialog = false }) {
-                        Column(modifier = Modifier.padding(24.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(imageVector = Icons.Default.Book, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("All Stories", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            if (allStories.isEmpty()) {
-                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    EmptyState(
-                                        icon = Icons.Default.Book,
-                                        message = "No stories in your library yet.",
-                                        actionLabel = "Browse Discover",
-                                        onAction = onNavigateToDiscover
-                                    )
-                                }
-                            } else {
-                                LazyColumn(
-                                    modifier = Modifier.heightIn(max = 300.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    items(allStories, key = { story -> story.id }, contentType = { "story" }) { story ->
-                                        val grp = groups.find { it.id == story.groupId }
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(MaterialTheme.colorScheme.surface)
-                                                .clickable {
-                                                    viewModel.selectStory(story)
-                                                    Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
-                                                    onNavigateToFeed()
-                                                    showStoriesDialog = false
-                                                }
-                                                .padding(16.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(story.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                                Text(grp?.name ?: "No Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            }
-                                            Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { showStoriesDialog = false }) {
-                                    Text("Close")
-                                }
-                            }
-                        }
-                    }
-            }
-
-            if (showBookmarksDialog) {
-                ModalBottomSheet(onDismissRequest = { showBookmarksDialog = false }) {
-                        Column(modifier = Modifier.padding(24.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text("Saved Bookmarks", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            val bookmarkedStories = allStories.filter { it.lastReadIndex > 0 }
-                            if (bookmarkedStories.isEmpty()) {
-                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    EmptyState(
-                                        icon = Icons.Default.Bookmark,
-                                        message = "No active bookmarks.",
-                                        actionLabel = "Read a story",
-                                        onAction = onNavigateToFeed
-                                    )
-                                }
-                            } else {
-                                LazyColumn(
-                                    modifier = Modifier.heightIn(max = 300.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    items(bookmarkedStories, key = { story -> story.id }, contentType = { "story" }) { story ->
-                                        val grp = groups.find { it.id == story.groupId }
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(MaterialTheme.colorScheme.surface)
-                                                .clickable {
-                                                    viewModel.selectStory(story)
-                                                    Toast.makeText(context, "Resuming story: ${story.title}", Toast.LENGTH_SHORT).show()
-                                                    onNavigateToFeed()
-                                                    showBookmarksDialog = false
-                                                }
-                                                .padding(16.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(story.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(grp?.name ?: "No Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text(" • ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("Card #${story.lastReadIndex + 1}", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
-                                                }
-                                            }
-                                            Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { showBookmarksDialog = false }) {
-                                    Text("Close")
-                                }
-                            }
-                        }
-                    }
-            }
-        }
-
-        // 🏆 Immersive Live Wikipedia Reader view Overlay
-        val activeWikiArticle by viewModel.activeWikipediaArticle.collectAsStateWithLifecycle()
-        activeWikiArticle?.let { article ->
-            WikipediaReaderComponent(
-                viewModel = viewModel,
-                article = article,
-                onClose = { viewModel.closeWikipediaArticle() }
-            )
         }
     }
 
-    // Dialog Create Category Group
+    // Dialog: Create Category Group
     if (showCreateGroupDialog) {
-        ModalBottomSheet(onDismissRequest = { showCreateGroupDialog = false }) {
-                var groupNameInput by remember { mutableStateOf("") }
+        LabSheet(onDismissRequest = { showCreateGroupDialog = false }) {
+            var groupNameInput by remember { mutableStateOf("") }
 
-                Column(
-                    modifier = Modifier.padding(24.dp)
+            Text(
+                text = "Create Group Category",
+                style = LabType.title3,
+                color = colors.label
+            )
+            Spacer(modifier = Modifier.height(LabSpacing.s16))
+
+            OutlinedTextField(
+                value = groupNameInput,
+                onValueChange = { groupNameInput = it },
+                placeholder = { Text("E.g. German Readings, Italian Clips") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = labTextFieldColors()
+            )
+
+            Spacer(modifier = Modifier.height(LabSpacing.s24))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = { showCreateGroupDialog = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.systemBlue)
                 ) {
-                    Text(
-                        text = "Create Group Category",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    OutlinedTextField(
-                        value = groupNameInput,
-                        onValueChange = { groupNameInput = it },
-                        placeholder = { Text("E.g. German Readings, Italian Clips") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = { showCreateGroupDialog = false }) {
-                            Text("Cancel")
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                viewModel.addGroup(groupNameInput)
-                                showCreateGroupDialog = false
-                            }
-                        ) {
-                            Text("Create")
-                        }
-                    }
+                    Text("Cancel")
+                }
+                Spacer(modifier = Modifier.width(LabSpacing.s8))
+                Button(
+                    onClick = {
+                        haptics.confirm()
+                        viewModel.addGroup(groupNameInput)
+                        showCreateGroupDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.systemBlue,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Create")
                 }
             }
+        }
     }
 
     // Confirm before deleting a group (and all its stories).
     groupPendingDelete?.let { group ->
-        ModalBottomSheet(onDismissRequest = { groupPendingDelete = null }) {
-            Column(Modifier.padding(24.dp)) {
-                Text("Delete group?")
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("“${group.name}” and all its stories will be permanently deleted.")
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { groupPendingDelete = null }) { Text("Cancel") }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(
-                        onClick = {
-                            viewModel.deleteGroup(group)
-                            groupPendingDelete = null
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text("Delete") }
+        LabSheet(onDismissRequest = { groupPendingDelete = null }) {
+            Text("Delete group?", style = LabType.title3, color = colors.label)
+            Spacer(modifier = Modifier.height(LabSpacing.s8))
+            Text(
+                "“${group.name}” and all its stories will be permanently deleted.",
+                style = LabType.body,
+                color = colors.secondaryLabel
+            )
+            Spacer(modifier = Modifier.height(LabSpacing.s16))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = { groupPendingDelete = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.systemBlue)
+                ) {
+                    Text("Cancel")
+                }
+                Spacer(modifier = Modifier.width(LabSpacing.s8))
+                TextButton(
+                    onClick = {
+                        haptics.confirm()
+                        viewModel.deleteGroup(group)
+                        groupPendingDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.systemRed)
+                ) {
+                    Text("Delete")
                 }
             }
         }
@@ -1035,22 +912,36 @@ fun LibraryScreen(
 
     // Confirm before deleting a story.
     storyPendingDelete?.let { story ->
-        ModalBottomSheet(onDismissRequest = { storyPendingDelete = null }) {
-            Column(Modifier.padding(24.dp)) {
-                Text("Delete story?")
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("“${story.title}” and its sentences will be permanently deleted.")
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { storyPendingDelete = null }) { Text("Cancel") }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(
-                        onClick = {
-                            viewModel.deleteStory(story)
-                            storyPendingDelete = null
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text("Delete") }
+        LabSheet(onDismissRequest = { storyPendingDelete = null }) {
+            Text("Delete story?", style = LabType.title3, color = colors.label)
+            Spacer(modifier = Modifier.height(LabSpacing.s8))
+            Text(
+                "“${story.title}” and its sentences will be permanently deleted.",
+                style = LabType.body,
+                color = colors.secondaryLabel
+            )
+            Spacer(modifier = Modifier.height(LabSpacing.s16))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = { storyPendingDelete = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.systemBlue)
+                ) {
+                    Text("Cancel")
+                }
+                Spacer(modifier = Modifier.width(LabSpacing.s8))
+                TextButton(
+                    onClick = {
+                        haptics.confirm()
+                        viewModel.deleteStory(story)
+                        storyPendingDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.systemRed)
+                ) {
+                    Text("Delete")
                 }
             }
         }
@@ -1058,207 +949,225 @@ fun LibraryScreen(
 
     // Google Translate Shortcut App Launcher overlay dialog (Premium Add-On)
     showGTranslateShortcutDialog?.let { currentLabel ->
-        ModalBottomSheet(onDismissRequest = { showGTranslateShortcutDialog = null }) {
-                var translateTextInput by remember { mutableStateOf("") }
-                
-                Column(
-                    modifier = Modifier.padding(24.dp)
+        LabSheet(onDismissRequest = { showGTranslateShortcutDialog = null }) {
+            var translateTextInput by remember { mutableStateOf("") }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Translate,
+                    contentDescription = "Google Translate Toolkit",
+                    tint = colors.systemBlue,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(LabSpacing.s8))
+                Text(
+                    text = "Google Translate Quick Tool",
+                    style = LabType.title3,
+                    color = colors.label
+                )
+            }
+
+            Spacer(modifier = Modifier.height(LabSpacing.s8))
+
+            Text(
+                text = "Access Google Scholar translation instantly! Paste any difficult word, line, or idiom you are studying from your list below to translate in the target Google Translate utility:",
+                style = LabType.subheadline,
+                color = colors.secondaryLabel
+            )
+
+            Spacer(modifier = Modifier.height(LabSpacing.s16))
+
+            OutlinedTextField(
+                value = translateTextInput,
+                onValueChange = { translateTextInput = it },
+                placeholder = { Text("Type word / paste idiom here...") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(100.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = labTextFieldColors()
+            )
+
+            Spacer(modifier = Modifier.height(LabSpacing.s24))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = { showGTranslateShortcutDialog = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.systemBlue)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Translate,
-                            contentDescription = "Google Translate Toolkit",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Google Translate Quick Tool",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    Text(
-                        text = "Access Google Scholar translation instantly! Paste any difficult word, line, or idiom you are studying from your list below to translate in the target Google Translate utility:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    OutlinedTextField(
-                        value = translateTextInput,
-                        onValueChange = { translateTextInput = it },
-                        placeholder = { Text("Type word / paste idiom here...") },
-                        modifier = Modifier.fillMaxWidth().height(100.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = { showGTranslateShortcutDialog = null }) {
-                            Text("Dismiss")
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                if (translateTextInput.isNotBlank()) {
-                                    try {
-                                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(android.content.Intent.EXTRA_TEXT, translateTextInput)
-                                            `package` = "com.google.android.apps.translate"
-                                        }
-                                        context.startActivity(intent)
-                                    } catch (e: Exception) {
-                                        val encodedText = java.net.URLEncoder.encode(translateTextInput, "UTF-8")
-                                        val webIntent = android.content.Intent(
-                                            android.content.Intent.ACTION_VIEW,
-                                            android.net.Uri.parse("https://translate.google.com/?sl=auto&tl=en&text=$encodedText&op=translate")
-                                        )
-                                        context.startActivity(webIntent)
-                                    }
+                    Text("Dismiss")
+                }
+                Spacer(modifier = Modifier.width(LabSpacing.s8))
+                Button(
+                    onClick = {
+                        if (translateTextInput.isNotBlank()) {
+                            try {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(android.content.Intent.EXTRA_TEXT, translateTextInput)
+                                    `package` = "com.google.android.apps.translate"
                                 }
-                                showGTranslateShortcutDialog = null
-                            },
-                            enabled = translateTextInput.isNotBlank()
-                        ) {
-                            Text("Open Translate App")
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                val encodedText = java.net.URLEncoder.encode(translateTextInput, "UTF-8")
+                                val webIntent = android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://translate.google.com/?sl=auto&tl=en&text=$encodedText&op=translate")
+                                )
+                                context.startActivity(webIntent)
+                            }
                         }
-                    }
+                        showGTranslateShortcutDialog = null
+                    },
+                    enabled = translateTextInput.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.systemBlue,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Open Translate App")
                 }
             }
+        }
     }
 
-    // Dialog Create Story inside selected Category Group (Contains Direct File Import contract)
+    // Dialog: Create Story inside selected Category Group (Contains Direct File Import contract)
     showCreateStoryDialog?.let { targetGroup ->
-        ModalBottomSheet(onDismissRequest = { showCreateStoryDialog = null }) {
-                var storyTitleInput by remember { mutableStateOf("") }
-                var rawBilingualContentInput by remember { mutableStateOf("") }
+        LabSheet(onDismissRequest = { showCreateStoryDialog = null }) {
+            var storyTitleInput by remember { mutableStateOf("") }
+            var rawBilingualContentInput by remember { mutableStateOf("") }
 
-                val filePickerLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.GetContent()
-                ) { uri ->
-                    uri?.let {
-                        val contentResolver = context.contentResolver
-                        try {
-                            contentResolver.openInputStream(uri)?.use { inputStream ->
-                                val txt = inputStream.bufferedReader().use { reader -> reader.readText() }
-                                rawBilingualContentInput = txt
-                                Toast.makeText(context, "Loaded file contents into editor!", Toast.LENGTH_SHORT).show()
-                            }
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Error loading file: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            val filePickerLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.GetContent()
+            ) { uri ->
+                uri?.let {
+                    val contentResolver = context.contentResolver
+                    try {
+                        contentResolver.openInputStream(uri)?.use { inputStream ->
+                            val txt = inputStream.bufferedReader().use { reader -> reader.readText() }
+                            rawBilingualContentInput = txt
+                            Toast.makeText(context, "Loaded file contents into editor!", Toast.LENGTH_SHORT).show()
                         }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.padding(24.dp)
-                ) {
-                    Text(
-                        text = "Add Story to '${targetGroup.name}'",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    OutlinedTextField(
-                        value = storyTitleInput,
-                        onValueChange = { storyTitleInput = it },
-                        label = { Text("Story Title") },
-                        placeholder = { Text("E.g. Chapter 1, Short Story") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = "Bilingual text input (formatted: Original | Translation per line):",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    OutlinedTextField(
-                        value = rawBilingualContentInput,
-                        onValueChange = { rawBilingualContentInput = it },
-                        placeholder = { Text("Or write/paste sentences here...") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(160.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Import Text File Trigger Row
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .clickable {
-                                filePickerLauncher.launch("text/plain")
-                            }
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AttachFile,
-                            contentDescription = "Upload Text File",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Import from a (.txt) Text File",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = { showCreateStoryDialog = null }) {
-                            Text("Cancel")
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                viewModel.addStoryToGroup(
-                                    groupId = targetGroup.id,
-                                    title = storyTitleInput,
-                                    content = rawBilingualContentInput,
-                                    onSuccess = {
-                                        showCreateStoryDialog = null
-                                        onNavigateToFeed()
-                                    }
-                                )
-                            },
-                            enabled = storyTitleInput.isNotBlank()
-                        ) {
-                            Text("Create & Read")
-                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Error loading file: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                     }
                 }
             }
+
+            // Tall sheet: scroll so nothing clips on small screens.
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = "Add Story to '${targetGroup.name}'",
+                    style = LabType.title3,
+                    color = colors.label
+                )
+                Spacer(modifier = Modifier.height(LabSpacing.s16))
+
+                OutlinedTextField(
+                    value = storyTitleInput,
+                    onValueChange = { storyTitleInput = it },
+                    label = { Text("Story Title") },
+                    placeholder = { Text("E.g. Chapter 1, Short Story") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = labTextFieldColors()
+                )
+
+                Spacer(modifier = Modifier.height(LabSpacing.s16))
+
+                Text(
+                    text = "Bilingual text input (formatted: Original | Translation per line):",
+                    style = LabType.subheadline,
+                    color = colors.secondaryLabel
+                )
+                Spacer(modifier = Modifier.height(LabSpacing.s4))
+
+                OutlinedTextField(
+                    value = rawBilingualContentInput,
+                    onValueChange = { rawBilingualContentInput = it },
+                    placeholder = { Text("Or write/paste sentences here...") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = labTextFieldColors()
+                )
+
+                Spacer(modifier = Modifier.height(LabSpacing.s16))
+
+                // Import Text File Trigger Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.fill)
+                        .clickable {
+                            haptics.tap()
+                            filePickerLauncher.launch("text/plain")
+                        }
+                        .padding(LabSpacing.s16),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AttachFile,
+                        contentDescription = "Upload Text File",
+                        tint = colors.systemBlue,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(LabSpacing.s8))
+                    Text(
+                        text = "Import from a (.txt) Text File",
+                        style = LabType.subheadline.copy(fontWeight = FontWeight.Bold),
+                        color = colors.systemBlue
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(LabSpacing.s24))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = { showCreateStoryDialog = null },
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.systemBlue)
+                    ) {
+                        Text("Cancel")
+                    }
+                    Spacer(modifier = Modifier.width(LabSpacing.s8))
+                    Button(
+                        onClick = {
+                            haptics.confirm()
+                            viewModel.addStoryToGroup(
+                                groupId = targetGroup.id,
+                                title = storyTitleInput,
+                                content = rawBilingualContentInput,
+                                onSuccess = {
+                                    showCreateStoryDialog = null
+                                    onNavigateToFeed()
+                                }
+                            )
+                        },
+                        enabled = storyTitleInput.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.systemBlue,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Create & Read")
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1270,47 +1179,58 @@ fun DashboardStatTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        // Stock M3 Card: default elevation, 1dp border.
-        modifier = modifier
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
+    val colors = labColors()
+    val haptics = rememberLabHaptics()
+    Surface(
+        modifier = modifier.clickable { haptics.tap(); onClick() },
+        color = colors.card,
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(LabSpacing.s16)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = colors.systemBlue,
                 modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(LabSpacing.s8))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
+                style = LabType.title2,
+                color = colors.label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = LabType.footnote,
+                color = colors.secondaryLabel,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
+}
+
+/** Lab-styled text field colors (systemBlue focus, separator border, lab text). */
+@Composable
+private fun labTextFieldColors(): TextFieldColors {
+    val colors = labColors()
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.label,
+        unfocusedTextColor = colors.label,
+        focusedBorderColor = colors.systemBlue,
+        unfocusedBorderColor = colors.separator,
+        cursorColor = colors.systemBlue,
+        focusedLabelColor = colors.systemBlue,
+        unfocusedLabelColor = colors.secondaryLabel,
+        focusedPlaceholderColor = colors.tertiaryLabel,
+        unfocusedPlaceholderColor = colors.tertiaryLabel
+    )
 }
