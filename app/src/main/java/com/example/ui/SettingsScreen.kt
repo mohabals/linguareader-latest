@@ -495,12 +495,18 @@ fun SettingsScreen(
                         }
                     }
                 } ?: run {
-                    Text(
-                        text = if (isLabBuild) "Local demo mode — the lab keeps everything on this device. Sign-in and cloud sync are not available in the lab." else "Sign in to compile, manage, and synchronize your progress automatically with Firebase.",
-                        style = LabType.subheadline,
-                        color = colors.secondaryLabel,
-                        modifier = Modifier.padding(LabSpacing.s16)
-                    )
+                    // Lab: the section note above ("Lab build — everything
+                    // stays on this device...") is the single lab note for
+                    // this section, so the signed-out prompt stays
+                    // main-only and does not repeat it.
+                    if (!isLabBuild) {
+                        Text(
+                            text = "Sign in to compile, manage, and synchronize your progress automatically with Firebase.",
+                            style = LabType.subheadline,
+                            color = colors.secondaryLabel,
+                            modifier = Modifier.padding(LabSpacing.s16)
+                        )
+                    }
                 }
             }
 
