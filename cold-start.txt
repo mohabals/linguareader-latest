@@ -1,0 +1,8 @@
+TotalTime: 4857
+TotalTime: 4461
+TotalTime: 4307
+TotalTime: 3957
+TotalTime: 2436
+TotalTime: 2520
+TotalTime: 2561
+MEDIAN: 3957

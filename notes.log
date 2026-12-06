@@ -1,0 +1,138 @@
+COLD START TotalTime: 4857,4461,4307,3957,2436,2520,2561 | WaitTime: 4873,4740,4360,3962,2472,2532,2612 | MEDIAN TotalTime: 3957
+COLD START TRACE:
+12-06 12:44:27.990 I/ActivityManager(  525): Start proc 838:com.android.systemui/u0a168 for service {com.android.systemui/com.android.systemui.wallpapers.ImageWallpaper}
+12-06 12:44:28.015 I/ActivityManager(  525): Start proc 845:com.google.android.permissioncontroller/u0a189 for service {com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionControllerServiceImpl}
+12-06 12:44:28.376 I/ActivityManager(  525): Start proc 953:WebViewLoader-x86_64/1037 [android.webkit.WebViewLibraryLoader$RelroFileCreator] for 
+12-06 12:44:28.497 I/ActivityManager(  525): Start proc 984:com.android.networkstack.process/1073 for service {com.google.android.networkstack/com.android.server.NetworkStackService}
+12-06 12:44:28.772 I/ActivityManager(  525): Start proc 1026:com.google.android.bluetooth/1002 for service {com.google.android.bluetooth/com.android.bluetooth.btservice.AdapterService}
+12-06 12:44:28.778 I/ActivityManager(  525): Start proc 1039:com.android.se/1068 for added application com.android.se
+12-06 12:44:28.784 I/ActivityManager(  525): Start proc 1040:com.android.phone/1001 for added application com.android.phone
+12-06 12:44:28.788 I/ActivityManager(  525): Start proc 1041:com.android.settings/1000 for top-activity {com.android.settings/com.android.settings.FallbackHome}
+12-06 12:44:28.856 I/ActivityManager(  525): Start proc 1075:com.google.android.apps.nexuslauncher/u0a169 for service {com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService}
+12-06 12:44:29.096 I/ActivityManager(  525): Start proc 1140:com.android.bluetooth/1002 for content provider {com.android.bluetooth/com.google.android.bluetooth.BluetoothLegacyMigration}
+12-06 12:44:29.106 I/ActivityTaskManager(  525): Displayed com.android.settings/.FallbackHome for user 0: +360ms
+12-06 12:44:29.693 I/ActivityManager(  525): Start proc 1275:com.google.android.cellbroadcastreceiver/u0a181 for broadcast {com.google.android.cellbroadcastreceiver/com.android.cellbroadcastreceiver.CellBroadcastReceiver}
+12-06 12:44:29.827 I/ActivityManager(  525): Start proc 1327:com.android.cellbroadcastreceiver/u0a91 for content provider {com.android.cellbroadcastreceiver/com.android.cellbroadcastreceiver.LegacyCellBroadcastContentProvider}
+12-06 12:44:30.346 I/ActivityManager(  525): Start proc 1410:com.google.android.gms.persistent/u0a131 for broadcast {com.google.android.gms/com.google.android.gms.chimera.GmsIntentOperationService$PersistentTrustedReceiver}
+12-06 12:44:30.699 I/ActivityManager(  525): Start proc 1441:com.android.carrierconfig/u0a165 for service {com.android.carrierconfig/com.android.carrierconfig.DefaultCarrierConfigService}
+12-06 12:44:31.308 I/ActivityManager(  525): Start proc 1462:com.google.android.gms/u0a131 for service {com.google.android.gms/com.google.android.gms.chimera.GmsIntentOperationService}
+12-06 12:44:31.704 I/ActivityManager(  525): Start proc 1511:android.process.acore/u0a85 for content provider {com.android.providers.blockednumber/com.android.providers.blockednumber.BlockedNumberProvider}
+12-06 12:44:31.962 I/ActivityManager(  525): Start proc 1545:com.google.android.inputmethod.latin/u0a143 for service {com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME}
+12-06 12:44:32.018 I/ActivityManager(  525): Start proc 1548:com.google.android.ext.services/u0a182 for on-hold
+12-06 12:44:32.058 I/ActivityManager(  525): Start proc 1556:com.google.android.apps.wellbeing/u0a119 for on-hold
+12-06 12:44:32.477 I/ActivityManager(  525): Start proc 1641:com.android.carrierdefaultapp/u0a107 for broadcast {com.android.carrierdefaultapp/com.android.carrierdefaultapp.CarrierDefaultBroadcastReceiver}
+12-06 12:44:32.700 I/ActivityManager(  525): Start proc 1655:com.google.android.providers.media.module/u0a172 for service {com.google.android.providers.media.module/com.android.providers.media.fuse.ExternalStorageServiceImpl}
+12-06 12:44:32.709 I/ActivityManager(  525): Start proc 1677:com.google.process.gservices/u0a131 for content provider {com.google.android.gsf/com.google.android.gsf.gservices.GservicesProvider}
+12-06 12:44:32.813 I/ActivityManager(  525): Start proc 1698:com.google.android.as/u0a124 for service {com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService}
+12-06 12:44:33.169 I/ActivityManager(  525): Start proc 1745:com.google.android.googlequicksearchbox:interactor/u0a132 for service {com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService}
+12-06 12:44:33.287 I/ActivityManager(  525): Start proc 1767:com.android.emulator.multidisplay/1000 for added application com.android.emulator.multidisplay
+12-06 12:44:33.430 I/ActivityManager(  525): Start proc 1791:com.google.android.apps.youtube.music/u0a156 for service {com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.mediabrowser.MusicBrowserService}
+12-06 12:44:33.544 I/ActivityManager(  525): Start proc 1797:com.google.android.googlequicksearchbox:search/u0a132 for service {com.google.android.googlequicksearchbox/com.google.android.apps.gsa.staticplugins.mediabrowser.PodcastsMediaBrowserService}
+12-06 12:44:33.590 I/ActivityManager(  525): Start proc 1826:com.google.android.youtube/u0a139 for service {com.google.android.youtube/com.google.android.apps.youtube.app.extensions.mediabrowser.impl.MainAppMediaBrowserService}
+12-06 12:44:33.603 I/ActivityManager(  525): Start proc 1830:com.google.android.devicelockcontroller/u0a175 for broadcast {com.google.android.devicelockcontroller/com.android.devicelockcontroller.receivers.LockedBootCompletedReceiver}
+12-06 12:44:33.611 I/ActivityManager(  525): Start proc 1834:com.google.android.googlesdksetup/u0a157 for top-activity {com.google.android.googlesdksetup/com.google.android.googlesdksetup.DefaultActivity}
+12-06 12:44:33.726 I/ActivityManager(  525): Start proc 1874:com.google.android.as.oss/u0a122 for service {com.google.android.as.oss/com.google.android.apps.miphone.astrea.grpc.AstreaGrpcService}
+12-06 12:44:34.190 I/ActivityManager(  525): Start proc 1954:com.android.managedprovisioning/u0a99 for broadcast {com.android.managedprovisioning/com.android.managedprovisioning.ota.PreBootListener}
+12-06 12:44:34.275 I/ActivityManager(  525): Start proc 1976:com.google.process.gapps/u0a131 for content provider {com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}
+12-06 12:44:34.282 I/ActivityManager(  525): Start proc 1978:com.android.printspooler/u0a102 for service {com.android.printspooler/com.android.printspooler.model.PrintSpoolerService}
+12-06 12:44:34.335 I/ActivityManager(  525): Start proc 1997:com.android.keychain/1000 for service {com.android.keychain/com.android.keychain.KeyChainService}
+12-06 12:44:34.790 I/ActivityManager(  525): Start proc 2144:com.android.providers.calendar/u0a89 for broadcast {com.android.providers.calendar/com.android.providers.calendar.CalendarUpgradeReceiver}
+12-06 12:44:35.119 I/ActivityManager(  525): Start proc 2228:android.process.media/u0a87 for content provider {com.android.providers.media/com.android.providers.media.LegacyMediaProvider}
+12-06 12:44:35.136 I/ActivityManager(  525): Start proc 2239:com.google.android.partnersetup/u0a125 for broadcast {com.google.android.partnersetup/com.google.android.partnersetup.PhoneStateReceiver}
+12-06 12:44:35.159 I/ActivityManager(  525): Start proc 2246:com.google.android.contacts/u0a155 for content provider {com.google.android.contacts/com.google.android.apps.contacts.othercontacts.OtherContactsProvider}
+12-06 12:44:35.974 I/ActivityManager(  525): Start proc 2349:com.android.imsserviceentitlement/u0a117 for broadcast {com.android.imsserviceentitlement/com.android.imsserviceentitlement.ImsEntitlementReceiver}
+12-06 12:44:36.372 I/ActivityManager(  525): Start proc 2411:com.android.localtransport/1000 for service {com.android.localtransport/com.android.localtransport.LocalTransportService}
+12-06 12:44:37.236 I/ActivityManager(  525): Start proc 2513:com.google.android.gm/u0a141 for content provider {com.google.android.gm/com.android.exchange.provider.ExchangeDirectoryProvider}
+12-06 12:44:38.003 I/ActivityManager(  525): Start proc 2641:com.google.android.tts/u0a149 for service {com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTtsService}
+12-06 12:44:38.276 I/ActivityManager(  525): Start proc 2667:com.android.chrome/u0a150 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-06 12:44:38.550 I/ActivityManager(  525): Start proc 2690:com.google.android.packageinstaller/u0a94 for broadcast {com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver}
+12-06 12:44:38.873 I/ActivityManager(  525): Start proc 2742:com.google.android.gms.unstable/u0a131 for service {com.google.android.gms/com.google.android.gms.droidguard.DroidGuardService}
+12-06 12:44:38.932 I/ActivityManager(  525): Start proc 2758:com.google.android.apps.wallpaper/u0a161 for content provider {com.google.android.apps.wallpaper/com.google.android.apps.wallpaper.provider.RecentWallpapersProvider}
+12-06 12:44:39.287 I/ActivityManager(  525): Start proc 2826:com.aistudio.storyreader.fklpwq.lab/u0a192 for next-top-activity {com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity}
+12-06 12:44:39.882 I/ActivityManager(  525): Start proc 2878:com.android.externalstorage/u0a84 for broadcast {com.android.externalstorage/com.android.externalstorage.MountReceiver}
+12-06 12:44:41.493 I/ActivityManager(  525): Start proc 3010:com.google.android.dialer/u0a128 for broadcast {com.google.android.dialer/com.android.dialer.theme.base.ThemeSettingReceiver}
+12-06 12:44:43.971 I/ActivityTaskManager(  525): Displayed com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity for user 0: +4s857ms
+12-06 12:44:44.001 I/ActivityManager(  525): Start proc 3249:com.google.android.documentsui/u0a98 for broadcast {com.google.android.documentsui/com.android.documentsui.PreBootReceiver}
+12-06 12:44:47.303 I/ActivityManager(  525): Start proc 3446:com.aistudio.storyreader.fklpwq.lab/u0a192 for next-top-activity {com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity}
+12-06 12:44:47.923 I/ActivityManager(  525): Start proc 3486:com.google.android.webview:webview_service/u0a134 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-06 12:44:48.041 I/ActivityManager(  525): Start proc 3502:com.android.traceur/u0a115 for broadcast {com.android.traceur/com.android.traceur.Receiver}
+12-06 12:44:48.474 I/ActivityManager(  525): Start proc 3545:com.google.android.onetimeinitializer/u0a127 for broadcast {com.google.android.onetimeinitializer/com.google.android.onetimeinitializer.OneTimeInitializerReceiver}
+12-06 12:44:48.589 I/ActivityManager(  525): Start proc 3548:com.google.android.rkpdapp/u0a174 for service {com.google.android.rkpdapp/com.android.rkpdapp.service.RemoteProvisioningService}
+12-06 12:44:49.506 I/ActivityManager(  525): Start proc 3647:com.android.camera2/u0a146 for broadcast {com.android.camera2/com.android.camera.SetActivitiesCameraReceiver}
+12-06 12:44:50.302 I/ActivityManager(  525): Start proc 3721:com.android.dynsystem/1000 for broadcast {com.android.dynsystem/com.android.dynsystem.BootCompletedReceiver}
+12-06 12:44:50.553 I/ActivityManager(  525): Start proc 3748:com.android.dynsystem:dynsystem/1000 for service {com.android.dynsystem/com.android.dynsystem.DynamicSystemInstallationService}
+12-06 12:44:50.752 I/ActivityManager(  525): Start proc 3754:com.android.intentresolver/u0a92 for broadcast {com.android.intentresolver/com.android.intentresolver.ChooserActivityReEnabler}
+12-06 12:44:51.181 I/ActivityManager(  525): Start proc 3803:com.android.nfc/1027 for broadcast {com.android.nfc/com.android.nfc.NfcBootCompletedReceiver}
+12-06 12:44:51.728 I/ActivityTaskManager(  525): Displayed com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity for user 0: +4s461ms
+12-06 12:44:52.312 I/ActivityManager(  525): Start proc 3852:com.android.shell/2000 for broadcast {com.android.shell/com.android.shell.HeapDumpReceiver}
+12-06 12:44:53.300 I/ActivityManager(  525): Start proc 3914:com.google.android.configupdater/u0a129 for broadcast {com.google.android.configupdater/com.google.android.configupdater.MainReceiver}
+12-06 12:44:54.056 I/ActivityManager(  525): Start proc 3984:com.google.android.projection.gearhead:shared/u0a123 for broadcast {com.google.android.projection.gearhead/com.google.android.apps.auto.components.app.fzero.FzeroReceiver}
+12-06 12:44:54.508 I/ActivityManager(  525): Start proc 4026:com.google.android.gm/u0a141 for broadcast {com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.tiktok.GrowthKitBootCompletedListener_Receiver}
+12-06 12:44:54.536 I/ActivityManager(  525): Start proc 4027:com.aistudio.storyreader.fklpwq.lab/u0a192 for next-top-activity {com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity}
+12-06 12:44:55.715 I/ActivityManager(  525): Start proc 4120:com.google.android.settings.intelligence/u0a118 for broadcast {com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.JobBootBroadcastReceiver}
+12-06 12:44:56.595 I/ActivityManager(  525): Start proc 4188:com.google.android.settings.intelligence/u0a118 for broadcast {com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.batterywidget.impl.BatteryWidgetBootBroadcastReceiver}
+12-06 12:44:58.710 I/ActivityTaskManager(  525): Displayed com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity for user 0: +4s307ms
+12-06 12:45:00.502 I/ActivityManager(  525): Start proc 4393:com.android.emergency/u0a164 for content provider {com.android.emergency/com.android.emergency.EmergencySearchIndexablesProvider}
+12-06 12:45:00.621 I/ActivityManager(  525): Start proc 4411:com.google.android.apps.messaging/u0a130 for content provider {com.google.android.apps.messaging/com.google.android.apps.messaging.settings.search.MessagesSearchIndexablesProvider}
+12-06 12:45:00.630 I/ActivityManager(  525): Start proc 4414:com.google.android.gms.ui/u0a131 for content provider {com.google.android.gms/com.google.android.gms.accountsettings.content.SettingsSearchContentProvider}
+12-06 12:45:00.639 I/ActivityManager(  525): Start proc 4415:com.google.android.healthconnect.controller/u0a190 for content provider {com.google.android.healthconnect.controller/com.android.healthconnect.controller.searchindexables.HealthConnectSearchIndexablesProvider}
+12-06 12:45:00.653 I/ActivityManager(  525): Start proc 4418:com.google.android.marvin.talkback/u0a138 for content provider {com.google.android.marvin.talkback/com.google.android.accessibility.talkback.preference.search.TalkBackSearchIndexablesProvider}
+12-06 12:45:01.345 I/ActivityManager(  525): Start proc 4521:com.aistudio.storyreader.fklpwq.lab/u0a192 for next-top-activity {com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity}
+12-06 12:45:05.346 I/ActivityTaskManager(  525): Displayed com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity for user 0: +3s957ms
+12-06 12:45:07.836 I/ActivityManager(  525): Start proc 4791:com.aistudio.storyreader.fklpwq.lab/u0a192 for next-top-activity {com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity}
+12-06 12:45:10.205 I/ActivityTaskManager(  525): Displayed com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity for user 0: +2s436ms
+12-06 12:45:12.615 I/ActivityManager(  525): Start proc 4891:com.aistudio.storyreader.fklpwq.lab/u0a192 for next-top-activity {com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity}
+12-06 12:45:14.113 I/ActivityManager(  525): Start proc 4929:com.google.android.webview/u0a134 for broadcast {com.google.android.webview/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver}
+12-06 12:45:15.093 I/ActivityTaskManager(  525): Displayed com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity for user 0: +2s520ms
+12-06 12:45:17.326 I/ActivityManager(  525): Start proc 5033:com.aistudio.storyreader.fklpwq.lab/u0a192 for next-top-activity {com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity}
+12-06 12:45:19.645 I/ActivityManager(  525): Start proc 5152:com.google.android.googlequicksearchbox/u0a132 for broadcast {com.google.android.googlequicksearchbox/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver}
+12-06 12:45:19.654 I/ActivityManager(  525): Start proc 5153:com.google.android.apps.messaging:rcs/u0a130 for service {com.google.android.apps.messaging/com.google.android.ims.service.JibeService}
+12-06 12:45:19.908 I/ActivityTaskManager(  525): Displayed com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity for user 0: +2s561ms
+12-06 12:45:20.808 I/ActivityManager(  525): Start proc 5218:com.google.android.settings.intelligence/u0a118 for service {com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService}
+Read Live not found, skipping reader steps
+Settings title not on screen (try 1), retrying tab tap
+Settings title not on screen (try 2), retrying tab tap
+Settings title not on screen (try 3), retrying tab tap
+NO ELEMENT: Delete Account permanently
+NO ELEMENT: Dismiss
+NO ELEMENT: Delete Account permanently
+NO ELEMENT: Dismiss
+NO ELEMENT: Re-enact Premium Onboarding Setup
+NO ELEMENT: Re-enact Premium Onboarding Setup
+NO ELEMENT: Re-enact Premium Onboarding Setup
+ONBOARDING DID NOT OPEN after Re-enact tap
+NO ELEMENT: Get Started
+NO ELEMENT: Your name
+Name not typed (try 2), re-tapping field
+NO ELEMENT: Your name
+NO ELEMENT: Continue
+NO ELEMENT: Spanish
+NO ELEMENT: Continue
+NO ELEMENT: English
+NO ELEMENT: Continue
+NO ELEMENT: Sports
+NO ELEMENT: History
+NO ELEMENT: Science
+NO ELEMENT: Astronomy
+NO ELEMENT: Technology
+NO ELEMENT: Continue, 5 selected
+NO ELEMENT: Continue
+NO ELEMENT: Continue
+NO ELEMENT: Continue with Google
+NO ELEMENT: Start Reading
+INTERESTS SHEET DID NOT OPEN
+DS13 FEED DID NOT LOAD
+DS13 ds13-feed NOT ON FEED
+DS13 ds13-feed-dark NOT ON FEED
+NO ELEMENT: Topic Sports
+NO ELEMENT: Sports
+DS13 ds13-feed-chip NOT ON FEED
+NO ELEMENT: Topic All
+NO ELEMENT: All
+DS13 ds13-feed-scrolled NOT ON FEED
+DS13 ds13-feed-scrolled NOT ON FEED
+DS13 ds13-feed-back NOT ON FEED
+DS14 ds14-feed labels: Wikipedia Global Voices Wikisource
+DS14 ds14-feed-sources labels: Wikipedia Global Voices Wikisource
+NO ELEMENT (exact): Technology
+LAB1 lab1-explore-topic TECHNOLOGY cards=4

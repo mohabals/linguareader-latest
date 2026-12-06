@@ -1,0 +1,61 @@
+12-06 12:44:44.247   525  1659 W ActivityTaskManager: Force removing ActivityRecord{31b8d31 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity t8 f}}: app died, no saved state
+12-06 12:44:45.139   525   548 W WindowManager: Failed to deliver inset control state change to w=Window{1765d30 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:44:46.943   525  2622 W WindowManager: Exception thrown during dispatchAppVisibility Window{1765d30 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:44:52.158   525   598 W ActivityTaskManager: Force removing ActivityRecord{1bc2ac u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity t9 f}}: app died, no saved state
+12-06 12:44:53.008   525   548 W WindowManager: Failed to deliver inset control state change to w=Window{8bab686 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:44:53.733   525  2080 W WindowManager: Exception thrown during dispatchAppVisibility Window{8bab686 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:44:57.154  4027  4226 E FirestoreStoryRepo: java.lang.IllegalStateException: Default FirebaseApp is not initialized in this process com.aistudio.storyreader.fklpwq.lab. Make sure to call FirebaseApp.initializeApp(Context) first.
+12-06 12:44:58.686   525  1837 W InputManager-JNI: Input channel object '649f397 Splash Screen com.aistudio.storyreader.fklpwq.lab (client)' was disposed without first being removed with the input manager!
+12-06 12:44:58.688   525   544 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:44:59.039   525  1659 W ActivityTaskManager: Force removing ActivityRecord{c956740 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity t10 f}}: app died, no saved state
+12-06 12:44:59.087   525  1921 W InputManager-JNI: Input channel object 'ea7a99 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:44:59.088   525  1921 W WindowManager: Failed to deliver inset control state change to w=Window{ea7a99 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:44:59.404   525  1930 W WindowManager: Exception thrown during dispatchAppVisibility Window{ea7a99 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:45:01.768  4521  4521 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:01.768  4521  4521 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:03.377  4521  4618 E FirestoreStoryRepo: java.lang.IllegalStateException: Default FirebaseApp is not initialized in this process com.aistudio.storyreader.fklpwq.lab. Make sure to call FirebaseApp.initializeApp(Context) first.
+12-06 12:45:05.203   525  1926 W InputManager-JNI: Input channel object 'cd49340 Splash Screen com.aistudio.storyreader.fklpwq.lab (client)' was disposed without first being removed with the input manager!
+12-06 12:45:05.219   525   544 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:05.421   525   902 W ActivityTaskManager: Force removing ActivityRecord{737af0c u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity t11 f}}: app died, no saved state
+12-06 12:45:05.565   525   548 W WindowManager: Failed to deliver inset control state change to w=Window{c59523d u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity}
+12-06 12:45:05.570   525  2229 W InputManager-JNI: Input channel object 'c59523d com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:45:05.731   525   902 W WindowManager: Exception thrown during dispatchAppVisibility Window{c59523d u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:45:08.123  4791  4791 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:08.123  4791  4791 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:09.303  4791  4828 E FirestoreStoryRepo: java.lang.IllegalStateException: Default FirebaseApp is not initialized in this process com.aistudio.storyreader.fklpwq.lab. Make sure to call FirebaseApp.initializeApp(Context) first.
+12-06 12:45:10.177   525   544 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:10.251   525   602 W InputManager-JNI: Input channel object 'a4b5ff5 Splash Screen com.aistudio.storyreader.fklpwq.lab (client)' was disposed without first being removed with the input manager!
+12-06 12:45:10.475   525   598 W ActivityTaskManager: Force removing ActivityRecord{8777d00 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity t12 f}}: app died, no saved state
+12-06 12:45:10.587   525  1927 W InputManager-JNI: Input channel object '61e7755 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:45:10.720   525   902 W WindowManager: Exception thrown during dispatchAppVisibility Window{61e7755 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:45:13.030  4891  4891 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:13.030  4891  4891 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:14.073  4891  4916 E FirestoreStoryRepo: java.lang.IllegalStateException: Default FirebaseApp is not initialized in this process com.aistudio.storyreader.fklpwq.lab. Make sure to call FirebaseApp.initializeApp(Context) first.
+12-06 12:45:15.092   525   544 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:15.141   525  1924 W InputManager-JNI: Input channel object 'afa7fa6 Splash Screen com.aistudio.storyreader.fklpwq.lab (client)' was disposed without first being removed with the input manager!
+12-06 12:45:15.252   525  1924 W ActivityTaskManager: Force removing ActivityRecord{5eecf6 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity t13 f}}: app died, no saved state
+12-06 12:45:15.327   525   541 W InputManager-JNI: Input channel object 'ec38e51 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:45:15.489   525   824 W WindowManager: Exception thrown during dispatchAppVisibility Window{ec38e51 u0 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity EXITING}
+12-06 12:45:17.589  5033  5033 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:17.589  5033  5033 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:18.752  5033  5086 E FirestoreStoryRepo: java.lang.IllegalStateException: Default FirebaseApp is not initialized in this process com.aistudio.storyreader.fklpwq.lab. Make sure to call FirebaseApp.initializeApp(Context) first.
+12-06 12:45:19.873   525   544 W ziparchive: Unable to open '/data/app/~~ni4SkbFvDBXRsf0XZYw5vA==/com.aistudio.storyreader.fklpwq.lab-vSfSxa-DDPdgdgldxiHFGQ==/base.dm': No such file or directory
+12-06 12:45:19.932   525  1659 W InputManager-JNI: Input channel object '987b3dd Splash Screen com.aistudio.storyreader.fklpwq.lab (client)' was disposed without first being removed with the input manager!
+12-06 12:45:21.962  5264  5264 W Monkey  : args: [-p, com.aistudio.storyreader.fklpwq.lab, -c, android.intent.category.LAUNCHER, 1]
+12-06 12:45:21.962  5264  5264 W Monkey  :  arg: "com.aistudio.storyreader.fklpwq.lab"
+12-06 12:45:21.962  5264  5264 W Monkey  : data="com.aistudio.storyreader.fklpwq.lab"
+12-06 12:45:22.202  5033  5099 E FirestoreStoryRepo: java.lang.IllegalStateException: Default FirebaseApp is not initialized in this process com.aistudio.storyreader.fklpwq.lab. Make sure to call FirebaseApp.initializeApp(Context) first.
+12-06 12:48:33.849  5033  5033 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.aistudio.storyreader.fklpwq.lab>
+12-06 12:48:38.957  5033  5033 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.aistudio.storyreader.fklpwq.lab>
+12-06 12:48:41.132   525  1922 W InputManager-JNI: Input channel object 'b54fc81 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:49:35.893   525  1921 W InputManager-JNI: Input channel object 'a562a9f com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:50:30.550   525   895 W InputManager-JNI: Input channel object '8b8463f com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:51:25.920   525  1926 W InputManager-JNI: Input channel object '538d82e com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:53:00.799   525  1113 W InputManager-JNI: Input channel object 'baf6bf9 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:53:10.236   525   929 W InputManager-JNI: Input channel object '3321bcd com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:53:29.716   525   541 W InputManager-JNI: Input channel object 'c91af44 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:54:32.464   525   598 W InputManager-JNI: Input channel object '5952081 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:54:41.823   525  1928 W InputManager-JNI: Input channel object '968db30 com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:55:01.215   525  1747 W InputManager-JNI: Input channel object 'e969d5c com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-06 12:56:15.227   525  1113 W NotificationService: Toast already killed. pkg=com.aistudio.storyreader.fklpwq.lab token=android.os.BinderProxy@c90b5ad
+12-06 13:04:04.704   525   598 W InputManager-JNI: Input channel object '79627fd com.aistudio.storyreader.fklpwq.lab/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
