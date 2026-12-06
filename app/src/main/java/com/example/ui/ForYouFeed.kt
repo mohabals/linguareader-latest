@@ -1,6 +1,6 @@
 package com.example.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,15 +28,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -48,6 +46,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -64,12 +63,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.model.FeedArticle
+import com.example.ui.lab.LabSpacing
+import com.example.ui.lab.LabSpring
+import com.example.ui.lab.LabType
+import com.example.ui.lab.labColors
+import com.example.ui.lab.rememberLabHaptics
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.flow.collect
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = labColors()
+    val haptics = rememberLabHaptics()
     val feedArticles by viewModel.feedArticles.collectAsStateWithLifecycle()
     val feedSelectedTopic by viewModel.feedSelectedTopic.collectAsStateWithLifecycle()
     val feedIsLoading by viewModel.feedIsLoading.collectAsStateWithLifecycle()
@@ -123,41 +129,73 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = LabSpacing.s16)
         ) {
             Text(
                 text = "For you",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = LabType.title2,
+                color = colors.label
             )
             Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = { viewModel.refreshFeed() }) {
+            IconButton(onClick = {
+                haptics.tap()
+                viewModel.refreshFeed()
+            }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
-                    contentDescription = "Refresh feed"
+                    contentDescription = "Refresh feed",
+                    tint = colors.secondaryLabel
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(LabSpacing.s8))
 
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+            contentPadding = PaddingValues(horizontal = LabSpacing.s16),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("feed_topic_chips")
         ) {
             items(topics, key = { it }, contentType = { "topicChip" }) { topic ->
-                FilterChip(
-                    selected = topic == feedSelectedTopic,
-                    onClick = { viewModel.selectFeedTopic(topic) },
-                    label = { Text(topic) },
-                    modifier = Modifier.semantics { contentDescription = "Topic $topic" }
+                val selected = topic == feedSelectedTopic
+                val chipBackground by animateColorAsState(
+                    targetValue = if (selected) colors.systemBlue else colors.card,
+                    animationSpec = LabSpring.snappy(),
+                    label = "topicChipBackground"
                 )
+                val chipTextColor by animateColorAsState(
+                    targetValue = if (selected) Color.White else colors.label,
+                    animationSpec = LabSpring.snappy(),
+                    label = "topicChipText"
+                )
+                Surface(
+                    color = chipBackground,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .semantics { contentDescription = "Topic $topic" }
+                        .clickable(
+                            role = Role.Button,
+                            onClick = {
+                                haptics.tap()
+                                viewModel.selectFeedTopic(topic)
+                            }
+                        )
+                ) {
+                    Text(
+                        text = topic,
+                        style = LabType.subheadline.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                        color = chipTextColor,
+                        modifier = Modifier.padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8)
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(LabSpacing.s8))
 
         PullToRefreshBox(
             isRefreshing = feedIsRefreshing,
@@ -170,20 +208,20 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
             if (feedIsLoading && feedArticles.isEmpty()) {
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(2),
-                    verticalItemSpacing = 8.dp,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    verticalItemSpacing = LabSpacing.s8,
+                    horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                    contentPadding = PaddingValues(
+                        start = LabSpacing.s16,
+                        end = LabSpacing.s16,
+                        bottom = LabSpacing.s24
+                    ),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(4, contentType = { "feedSkeleton" }) {
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant
+                                containerColor = colors.card
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -192,18 +230,18 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(120.dp)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                        .background(colors.fill)
                                 )
                                 Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier.padding(LabSpacing.s12),
+                                    verticalArrangement = Arrangement.spacedBy(LabSpacing.s8)
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.7f)
                                             .height(16.dp)
                                             .background(
-                                                MaterialTheme.colorScheme.surfaceContainerLow,
+                                                colors.fill,
                                                 RoundedCornerShape(4.dp)
                                             )
                                     )
@@ -212,7 +250,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                                             .fillMaxWidth(0.45f)
                                             .height(8.dp)
                                             .background(
-                                                MaterialTheme.colorScheme.surfaceContainerLow,
+                                                colors.fill,
                                                 RoundedCornerShape(4.dp)
                                             )
                                     )
@@ -227,23 +265,34 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp)
+                        .padding(LabSpacing.s16)
                 ) {
                     Icon(
                         imageVector = Icons.Default.CloudOff,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = colors.systemBlue,
                         modifier = Modifier.size(64.dp)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
                     Text(
                         text = feedErrorMessage,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = LabType.body,
+                        color = colors.label,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { viewModel.loadFeed() }) {
-                        Text("Retry")
+                    Spacer(modifier = Modifier.height(LabSpacing.s16))
+                    Button(
+                        onClick = {
+                            haptics.tap()
+                            viewModel.loadFeed()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.systemBlue,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Retry", style = LabType.headline)
                     }
                 }
             } else if (feedArticles.isEmpty()) {
@@ -252,38 +301,53 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp)
+                        .padding(LabSpacing.s16)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MenuBook,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = colors.systemBlue,
                         modifier = Modifier.size(64.dp)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
                     Text(
                         text = "No articles yet.",
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = LabType.body,
+                        color = colors.label,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s4))
                     Text(
                         text = "Try another topic or pull to refresh.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = LabType.subheadline,
+                        color = colors.secondaryLabel,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { viewModel.loadFeed() }) {
-                        Text("Retry")
+                    Spacer(modifier = Modifier.height(LabSpacing.s16))
+                    Button(
+                        onClick = {
+                            haptics.tap()
+                            viewModel.loadFeed()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.systemBlue,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Retry", style = LabType.headline)
                     }
                 }
             } else {
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(2),
-                    verticalItemSpacing = 8.dp,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    verticalItemSpacing = LabSpacing.s8,
+                    horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                    contentPadding = PaddingValues(
+                        start = LabSpacing.s16,
+                        end = LabSpacing.s16,
+                        bottom = LabSpacing.s24
+                    ),
                     state = gridState,
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -301,9 +365,10 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp)
+                                    .padding(LabSpacing.s16)
                             ) {
                                 CircularProgressIndicator(
+                                    color = colors.systemBlue,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -313,20 +378,19 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     if (offlineArticles.isNotEmpty()) {
                         item(span = StaggeredGridItemSpan.FullLine) {
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(top = 8.dp)
+                                verticalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                                modifier = Modifier.padding(top = LabSpacing.s8)
                             ) {
                                 Text(
                                     text = "Saved offline",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = LabType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.secondaryLabel
                                 )
                                 offlineArticles.forEach { cached ->
                                     Card(
                                         shape = RoundedCornerShape(12.dp),
                                         colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.surface
+                                            containerColor = colors.card
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -343,41 +407,40 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                                             )
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(12.dp),
+                                            modifier = Modifier.padding(LabSpacing.s12),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Book,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = colors.systemBlue,
                                                 modifier = Modifier.size(22.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Spacer(modifier = Modifier.width(LabSpacing.s8))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = cached.title,
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    fontWeight = FontWeight.Bold
+                                                    style = LabType.body.copy(fontWeight = FontWeight.Bold),
+                                                    color = colors.label
                                                 )
                                                 Text(
                                                     text = "${cached.lang.uppercase()} → ${cached.targetLang.uppercase()}",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    style = LabType.subheadline,
+                                                    color = colors.secondaryLabel
                                                 )
                                             }
                                             Surface(
-                                                color = MaterialTheme.colorScheme.surface,
+                                                color = colors.fill,
                                                 shape = RoundedCornerShape(12.dp)
                                             ) {
                                                 Text(
                                                     text = "Offline",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    fontWeight = FontWeight.Bold,
+                                                    style = LabType.subheadline.copy(fontWeight = FontWeight.Bold),
                                                     modifier = Modifier.padding(
-                                                        horizontal = 8.dp,
-                                                        vertical = 4.dp
+                                                        horizontal = LabSpacing.s8,
+                                                        vertical = LabSpacing.s4
                                                     ),
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                    color = colors.label
                                                 )
                                             }
                                         }
@@ -390,28 +453,42 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     if (recentSearchHistory.isNotEmpty()) {
                         item(span = StaggeredGridItemSpan.FullLine) {
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(top = 8.dp)
+                                verticalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                                modifier = Modifier.padding(top = LabSpacing.s8)
                             ) {
                                 Text(
                                     text = "Recent searches",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = LabType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.secondaryLabel
                                 )
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                                    verticalArrangement = Arrangement.spacedBy(LabSpacing.s8)
                                 ) {
                                     recentSearchHistory.forEach { q ->
-                                        SuggestionChip(
-                                            onClick = {
-                                                viewModel.wikiSearchQuery.value = q
-                                                viewModel.searchWikipedia()
-                                            },
-                                            label = { Text(q) }
-                                        )
+                                        Surface(
+                                            color = colors.card,
+                                            shape = RoundedCornerShape(20.dp),
+                                            modifier = Modifier.clickable(
+                                                role = Role.Button,
+                                                onClick = {
+                                                    haptics.tap()
+                                                    viewModel.wikiSearchQuery.value = q
+                                                    viewModel.searchWikipedia()
+                                                }
+                                            )
+                                        ) {
+                                            Text(
+                                                text = q,
+                                                style = LabType.subheadline,
+                                                color = colors.label,
+                                                modifier = Modifier.padding(
+                                                    horizontal = LabSpacing.s12,
+                                                    vertical = LabSpacing.s8
+                                                )
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -429,18 +506,17 @@ private fun FeedCard(
     viewModel: ReaderViewModel,
     onOpenArticle: () -> Unit
 ) {
+    val colors = labColors()
+    val haptics = rememberLabHaptics()
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
+            containerColor = colors.card
         ),
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
+                haptics.tap()
                 viewModel.selectFeedArticle(article)
                 onOpenArticle()
             }
@@ -473,38 +549,38 @@ private fun FeedCard(
                     contentScale = ContentScale.Crop
                 )
             }
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(LabSpacing.s12)) {
                 Text(
                     text = article.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = LabType.headline,
+                    color = colors.label,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(LabSpacing.s4))
                 Text(
                     text = article.excerpt,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = LabType.subheadline,
+                    color = colors.secondaryLabel,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(LabSpacing.s8))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = article.sourceLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = LabType.caption1,
+                        color = colors.secondaryLabel,
                         modifier = Modifier.weight(1f)
                     )
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                        color = colors.fill
                     ) {
                         Text(
                             text = article.language.uppercase(),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
+                            style = LabType.caption1.copy(fontWeight = FontWeight.Bold),
+                            color = colors.label,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

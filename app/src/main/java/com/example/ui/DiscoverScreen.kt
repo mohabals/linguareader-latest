@@ -1,14 +1,11 @@
 package com.example.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,11 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -37,14 +32,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,25 +51,31 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import com.example.ui.lab.LabLargeTitle
+import com.example.ui.lab.LabScaffold
+import com.example.ui.lab.LabSpacing
+import com.example.ui.lab.LabType
+import com.example.ui.lab.labColors
+import com.example.ui.lab.rememberLabHaptics
 import com.example.viewmodel.ReaderViewModel
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverScreen(
     viewModel: ReaderViewModel,
     onOpenArticle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = labColors()
+    val haptics = rememberLabHaptics()
     val focusManager = LocalFocusManager.current
 
     val wikiQuery by viewModel.wikiSearchQuery.collectAsStateWithLifecycle()
@@ -111,24 +108,26 @@ fun DiscoverScreen(
     // keeps the scroll position when switching tabs and coming back.
     val discoverResultsListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
-
-    Box(
+    // The Explore scroll container is a LazyVerticalStaggeredGrid inside
+    // ForYouFeed, whose state is not a LazyListState — so no scroll state is
+    // passed to LabScaffold and the large title stays fixed above the search
+    // bar (Apple-style header for a search screen).
+    LabScaffold(
+        title = "Explore",
         modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) {
-                focusManager.clearFocus()
-            }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                ) {
+                    focusManager.clearFocus()
+                }
         ) {
+            LabLargeTitle("Explore")
+
             // Single top Wikipedia search bar
             OutlinedTextField(
                 value = tWikiSearch,
@@ -137,12 +136,12 @@ fun DiscoverScreen(
                     viewModel.wikiSearchQuery.value = it
                     viewModel.searchWikipedia()
                 },
-                placeholder = { Text("Search Wikipedia") },
+                placeholder = { Text("Search Wikipedia", style = LabType.body, color = colors.tertiaryLabel) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = "Search Wikipedia",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = colors.secondaryLabel
                     )
                 },
                 trailingIcon = {
@@ -155,23 +154,28 @@ fun DiscoverScreen(
                                     viewModel.searchWikipedia()
                                 }
                             ) {
-                                Icon(imageVector = Icons.Default.Close, contentDescription = "Clear")
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Clear",
+                                    tint = colors.secondaryLabel
+                                )
                             }
                         }
                         IconButton(
                             onClick = {
+                                haptics.tap()
                                 focusManager.clearFocus()
                                 viewModel.searchWikipedia()
                             },
                             modifier = Modifier.background(
-                                MaterialTheme.colorScheme.surface,
+                                colors.systemBlue,
                                 CircleShape
                             )
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ArrowForward,
                                 contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = Color.White
                             )
                         }
                     }
@@ -185,22 +189,25 @@ fun DiscoverScreen(
                     }
                 ),
                 shape = RoundedCornerShape(20.dp),
+                textStyle = LabType.body.copy(color = colors.label),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    focusedBorderColor = colors.systemBlue,
+                    unfocusedBorderColor = colors.separator,
+                    focusedContainerColor = colors.card,
+                    unfocusedContainerColor = colors.card,
+                    cursorColor = colors.systemBlue
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = LabSpacing.s16)
                     .testTag("wikipedia_search_bar")
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(LabSpacing.s8))
 
             // Progress / status banner. Error messages (failed search, failed
             // import, no results, no content, same-language) use the error
-            // container so a failure reads as a failure, not as a status update.
+            // color so a failure reads as a failure, not as a status update.
             // The ViewModel's error strings all start with one of these prefixes.
             val isWikiError = wikiMsg?.let { msg ->
                 msg.startsWith("No ") || msg.startsWith("Failed") ||
@@ -219,52 +226,48 @@ fun DiscoverScreen(
             if (wikiLoading && !backgroundTranslation) {
                 // Static skeleton placeholders for the search results while
                 // they load: same shape as a result card (16dp corners,
-                // surface, 1dp border, 54dp thumb + two text bars in
-                // surfaceContainerLow). No spinner, no animation.
+                // card surface, 54dp thumb + two text bars in fill).
+                // No spinner, no animation.
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(LabSpacing.s8),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp)
+                        .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8)
                 ) {
                     repeat(3) {
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant
+                                containerColor = colors.card
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(16.dp),
+                                modifier = Modifier.padding(LabSpacing.s16),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(54.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                        .background(colors.fill)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(LabSpacing.s8))
                                 Column(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(LabSpacing.s8)
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.7f)
                                             .height(16.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(4.dp))
+                                            .background(colors.fill, RoundedCornerShape(4.dp))
                                     )
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.45f)
                                             .height(8.dp)
-                                            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(4.dp))
+                                            .background(colors.fill, RoundedCornerShape(4.dp))
                                     )
                                 }
                             }
@@ -278,17 +281,17 @@ fun DiscoverScreen(
                 // above.
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = colors.card
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp)
+                        .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
+                            .padding(LabSpacing.s16)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -297,28 +300,29 @@ fun DiscoverScreen(
                         ) {
                             Text(
                                 text = bannerText,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
+                                style = LabType.body.copy(fontWeight = FontWeight.Medium),
                                 color = if (isWikiError) {
-                                    MaterialTheme.colorScheme.error
+                                    colors.systemRed
                                 } else {
-                                    MaterialTheme.colorScheme.onSurface
+                                    colors.label
                                 }
                             )
                         }
                         if (backgroundTranslation) {
                             LinearProgressIndicator(
                                 progress = { wikiProgress },
+                                color = colors.systemBlue,
+                                trackColor = colors.fill,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 8.dp)
+                                    .padding(top = LabSpacing.s8)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(LabSpacing.s4))
 
             // A background translation must not hide the feed: the banner above
             // already shows its progress, so the feed stays visible underneath.
@@ -331,25 +335,25 @@ fun DiscoverScreen(
             } else {
                 LazyColumn(
                     state = discoverResultsListState,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(LabSpacing.s8),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    contentPadding = PaddingValues(
+                        start = LabSpacing.s16,
+                        end = LabSpacing.s16,
+                        bottom = LabSpacing.s24
+                    )
                 ) {
                     items(wikiSuggestions, key = { it.pageId }, contentType = { "article" }) { article ->
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant
+                                containerColor = colors.card
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(LabSpacing.s16)) {
                                 Row(
                                     verticalAlignment = Alignment.Top,
                                     modifier = Modifier.fillMaxWidth()
@@ -367,43 +371,39 @@ fun DiscoverScreen(
                                             modifier = Modifier
                                                 .size(54.dp)
                                                 .clip(RoundedCornerShape(12.dp))
-                                                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                                                .background(colors.fill),
                                             contentScale = ContentScale.Crop
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Spacer(modifier = Modifier.width(LabSpacing.s8))
                                     } else {
                                         Box(
                                             modifier = Modifier
                                                 .size(54.dp)
                                                 .clip(RoundedCornerShape(12.dp))
-                                                .background(
-                                                    MaterialTheme.colorScheme.surface
-                                                ),
+                                                .background(colors.fill),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.MenuBook,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = colors.systemBlue,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Spacer(modifier = Modifier.width(LabSpacing.s8))
                                     }
 
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = article.title,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            style = LabType.headline,
+                                            color = colors.label
                                         )
                                         if (!article.description.isNullOrEmpty()) {
                                             Text(
                                                 text = article.description,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                fontWeight = FontWeight.Medium,
+                                                style = LabType.subheadline.copy(fontWeight = FontWeight.Medium),
+                                                color = colors.systemBlue,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -411,24 +411,25 @@ fun DiscoverScreen(
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                                 Text(
                                     text = article.snippet,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = LabType.subheadline,
+                                    color = colors.secondaryLabel,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
 
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8)
                                 ) {
                                     Button(
                                         onClick = {
+                                            haptics.tap()
                                             viewModel.selectAndTranslateWikipediaArticle(
                                                 lang = viewModel.profileTargetIso(),
                                                 targetLang = viewModel.profileNativeIso(),
@@ -439,8 +440,10 @@ fun DiscoverScreen(
                                         enabled = !wikiLoading,
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                            containerColor = colors.systemBlue,
+                                            contentColor = Color.White,
+                                            disabledContainerColor = colors.fill,
+                                            disabledContentColor = colors.secondaryLabel
                                         ),
                                         modifier = Modifier.weight(1.5f).heightIn(min = 48.dp)
                                     ) {
@@ -449,21 +452,26 @@ fun DiscoverScreen(
                                             contentDescription = null,
                                             modifier = Modifier.size(20.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Spacer(modifier = Modifier.width(LabSpacing.s8))
                                         Text(
                                             text = "Read Live",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Bold
+                                            style = LabType.subheadline.copy(fontWeight = FontWeight.Bold)
                                         )
                                     }
 
                                     OutlinedButton(
                                         onClick = {
+                                            haptics.tap()
                                             viewModel.importWikipediaArticle(article.title, viewModel.profileNativeIso())
                                             onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
                                         shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = colors.systemBlue,
+                                            disabledContentColor = colors.secondaryLabel
+                                        ),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.systemBlue),
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                     ) {
                                         Icon(
@@ -471,10 +479,10 @@ fun DiscoverScreen(
                                             contentDescription = null,
                                             modifier = Modifier.size(20.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(LabSpacing.s4))
                                         Text(
                                             text = "Import",
-                                            style = MaterialTheme.typography.bodySmall
+                                            style = LabType.subheadline
                                         )
                                     }
                                 }
@@ -484,6 +492,5 @@ fun DiscoverScreen(
                 }
             }
         }
-
     }
 }
