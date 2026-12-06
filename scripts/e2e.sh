@@ -1081,6 +1081,28 @@ PY
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   }
+  # Bounds of the footer ProgressBar in the current /tmp/ui.xml dump,
+  # as "x1 y1 x2 y2", or empty if there is no ProgressBar. If several
+  # are present, the lowest one on screen (largest y1) is the footer.
+  footer_spinner_bounds() {
+    python3 - <<'PY'
+import re
+x = open('/tmp/ui.xml', encoding='utf8').read()
+best = None
+best_y1 = -1
+for m in re.finditer(r'<node[^>]*>', x):
+    n = m.group(0)
+    if 'android.widget.ProgressBar' in n:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b:
+            y1 = int(b.group(2))
+            if y1 > best_y1:
+                best_y1 = y1
+                best = b.groups()
+if best:
+    print(' '.join(best))
+PY
+  }
   # Count the feed cards in the current /tmp/ui.xml dump (source labels).
   count_feed_cards() {
     grep -o 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml | wc -l | tr -d ' '
@@ -1175,29 +1197,54 @@ PY
     pages_a=1
   fi
   echo "INFINITE end line NOT reachable in this test: $cards_after_a feed cards loaded in total (~$pages_a pages); Wikipedia keeps returning new offsets so a full source rotation never returns empty — end loop removed" >> shots/notes.log
-  # (C) Keep the existing infinite-loading shot and its gate, but the log
-  # line now states plainly whether the spinner was actually visible in
-  # the frame: the shot's own dump (taken with the screencap) is checked
-  # for the ProgressBar, not just the dump before the shot.
+  # (C) Keep the existing infinite-loading shot, but only take it when
+  # the footer spinner is actually on screen. Both earlier runs had a
+  # ProgressBar in the dump yet no spinner in the picture, because the
+  # grid was mid-fling and the footer sat below the fold. So the gate
+  # now also requires the ProgressBar's bounds to be inside the visible
+  # viewport (top edge above the tab bar, y in [200, 2050]). If it is
+  # not on screen, scroll a little and dump again, up to 10 tries,
+  # logging the footer bounds each time. If it never lands on screen,
+  # say so in the log and skip the shot. The log line states plainly
+  # whether the spinner was actually visible in the frame: the shot's
+  # own dump is checked for the ProgressBar.
   # Prove the swipes scroll: log the visible card titles before the
   # first batch of swipes.
   dump_ui
   echo "INFINITE cards before swipes:" >> shots/notes.log
   infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
+  # Trigger a page load with fast swipes, then let the fling settle.
+  for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
+  sleep 2
+  dump_ui
+  echo "INFINITE cards after first swipes:" >> shots/notes.log
+  infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
   loading_ok=0
   for i in $(seq 1 10); do
-    for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
     dump_ui
-    if [ $i -eq 1 ]; then
-      echo "INFINITE cards after first swipes:" >> shots/notes.log
-      infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
+    footer_bounds=$(footer_spinner_bounds)
+    if [ -n "$footer_bounds" ]; then
+      y1=$(echo "$footer_bounds" | cut -d' ' -f2)
+      echo "INFINITE loading try $i: footer ProgressBar bounds [$footer_bounds]" >> shots/notes.log
+    else
+      y1=""
+      echo "INFINITE loading try $i: no ProgressBar in dump" >> shots/notes.log
     fi
-    if grep -qi "android.widget.ProgressBar" /tmp/ui.xml && grep -q 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml; then
+    if [ -n "$y1" ] && [ "$y1" -ge 200 ] && [ "$y1" -le 2050 ] && grep -q 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml; then
       loading_ok=1
       break
     fi
-    tap_retry_if_present || true
-    log_footer_state
+    if [ -n "$y1" ]; then
+      # Spinner exists but is below the fold: scroll a little so the
+      # footer comes into view.
+      swipe_up
+    else
+      # No load in flight: clear a failed page and scroll fast to
+      # trigger a new one.
+      tap_retry_if_present || true
+      for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
+      sleep 2
+    fi
     sleep 2
   done
   if [ $loading_ok -eq 1 ]; then
@@ -1208,7 +1255,7 @@ PY
       echo "INFINITE infinite-loading: spinner NOT visible in frame (no ProgressBar in the shot's own dump — the page finished loading before the shot, though the pre-shot dump had one)" >> shots/notes.log
     fi
   else
-    echo "INFINITE loading state not captured after 10 tries" >> shots/notes.log
+    echo "INFINITE loading state not captured on screen after 10 tries" >> shots/notes.log
   fi
 }
 ds12_onboarding

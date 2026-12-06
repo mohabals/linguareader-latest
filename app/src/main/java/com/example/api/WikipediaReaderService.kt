@@ -29,6 +29,12 @@ object WikipediaReaderService {
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        // Total call timeout: a dead network must fail a page within
+        // ~15s instead of hanging on connect/read for 30-45s per
+        // attempt (loadMoreFeed retries the rotation up to 3 times, so
+        // without this a user with no signal stares at a bottom spinner
+        // for a minute or more instead of getting Retry).
+        .callTimeout(15, TimeUnit.SECONDS)
         .build()
 
     private val translationMemory = ConcurrentHashMap<String, String>()
