@@ -1,10 +1,12 @@
-name: Branch debug APK (manual)
+name: Branch debug APK (marker-triggered)
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [feat/infinite-scroll]
 
 jobs:
   apk:
+    if: contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -19,7 +21,7 @@ jobs:
         with:
           gradle-version: 9.3.1
       - name: Create debug keystore (it is gitignored)
-        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
       - name: Publish branch release
