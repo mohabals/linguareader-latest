@@ -1050,6 +1050,35 @@ PY
     last_title=$(infinite_card_titles | tail -n 1)
     echo "INFINITE footer=$state last_card=\"$last_title\"" >> shots/notes.log
   }
+  # Log the footer region's own text: every text= and content-desc=
+  # value on nodes in the bottom 500px of the screen (top edge y >= 1900).
+  # The footer detector treats any ProgressBar anywhere in the dump as
+  # footer=loading, so if the error row and the Retry button are on
+  # screen, this shows them even when the state string disagrees. The
+  # region is the bottom 500px, not 250px: the tab bar sits at y~2155,
+  # so the footer just above it is around y1900-2050, outside the last
+  # 250px.
+  log_footer_region() {
+    python3 - <<'PY'
+import re
+x = open('/tmp/ui.xml', encoding='utf8').read()
+vals = []
+for m in re.finditer(r'<node[^>]*>', x):
+    n = m.group(0)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if not b:
+        continue
+    if int(b.group(2)) < 1900:
+        continue
+    t = (re.search(r' text="([^"]*)"', n) or [0, ''])[1]
+    d = (re.search(r' content-desc="([^"]*)"', n) or [0, ''])[1]
+    if t:
+        vals.append('text="' + t + '"')
+    if d:
+        vals.append('desc="' + d + '"')
+print(' | '.join(vals) if vals else '(empty)')
+PY
+  }
   # Tap the Retry button by its bounds from the current dump, if present.
   # A failed page waits for this tap by design, so without it the end
   # line can never appear.
@@ -1130,31 +1159,49 @@ PY
   dump_ui
   cards_first=$(count_feed_cards)
   # (A) Retry state, without racing. Turn the network off, swipe so a
-  # page fetch starts and fails, then poll the dump up to 20 times (2s
+  # page fetch starts and fails, then poll the dump up to 40 times (3s
   # apart) until it contains "Couldn't load more" or "Retry", logging
-  # which it found and the last visible card title each time. When it is
-  # present, take infinite-retry.png immediately after that dump, with
-  # no extra sleep, so the frame matches the dump. Then turn the network
-  # back on, tap Retry by its bounds from a fresh dump, wait, and dump
-  # again: log whether new cards arrived (last visible card title
-  # before vs after) and take infinite-recovered.png. If the Retry state
-  # never appears, log it with the footer text seen and skip both shots.
+  # which it found, the last visible card title, and the footer region's
+  # own text each time. When it is present, take infinite-retry.png
+  # immediately after that dump, with no extra sleep, so the frame
+  # matches the dump. Then turn the network back on, tap Retry by its
+  # bounds from a fresh dump, wait, and dump again: log whether new
+  # cards arrived (last visible card title before vs after) and take
+  # infinite-recovered.png. If the Retry state never appears, log it
+  # with the footer text seen and skip both shots. The elapsed seconds
+  # are logged when the state finally changes, so the log says how long
+  # the spinner lasted instead of only "not reached".
   net_off
+  # Prove the network is really off (or say so if it is not): the
+  # airplane-mode setting plus the connectivity dump. If the emulator
+  # still has a live network, that is one line in notes.log.
+  airplane_state=$(adb shell settings get global airplane_mode_on 2>/dev/null | tr -d '\r')
+  echo "INFINITE network off: airplane_mode_on=$airplane_state" >> shots/notes.log
+  conn_dump=$(adb shell dumpsys connectivity 2>/dev/null | head -20)
+  echo "$conn_dump" >> shots/notes.log
+  if echo "$conn_dump" | grep -qi "CONNECTED"; then
+    echo "INFINITE network off: WARNING emulator still has a live network (airplane_mode_on=$airplane_state, dumpsys shows CONNECTED)" >> shots/notes.log
+  else
+    echo "INFINITE network off: no CONNECTED network in dumpsys (airplane_mode_on=$airplane_state)" >> shots/notes.log
+  fi
   swipe_up; sleep 2
   swipe_up; sleep 2
   retry_ok=0
   retry_state="none"
-  for i in $(seq 1 20); do
+  retry_start=$(date +%s)
+  for i in $(seq 1 40); do
     dump_ui
     log_footer_state
+    echo "INFINITE footer region: $(log_footer_region)" >> shots/notes.log
     if grep -qi "Couldn't load more" /tmp/ui.xml; then retry_ok=1; retry_state="error"; break; fi
     if grep -q 'text="Retry"' /tmp/ui.xml; then retry_ok=1; retry_state="retry"; break; fi
-    sleep 2
+    sleep 3
   done
+  retry_elapsed=$(( $(date +%s) - retry_start ))
   if [ $retry_ok -eq 1 ]; then
     shot infinite-retry
     last_title_before=$(infinite_card_titles | tail -n 1)
-    echo "INFINITE infinite-retry: footer=$retry_state, last_card=\"$last_title_before\"" >> shots/notes.log
+    echo "INFINITE infinite-retry: footer=$retry_state, last_card=\"$last_title_before\", spinner lasted ${retry_elapsed}s" >> shots/notes.log
     net_on
     dump_ui
     if tap_retry_if_present; then
@@ -1180,7 +1227,7 @@ PY
     elif grep -qi "You are all caught up" /tmp/ui.xml; then footer_text="You are all caught up";
     elif grep -qi "android.widget.ProgressBar" /tmp/ui.xml; then footer_text="loading spinner (no text)";
     else footer_text="cards, no footer state"; fi
-    echo "INFINITE retry state not reached after 20 polls (last footer: $footer_text); infinite-retry and infinite-recovered skipped" >> shots/notes.log
+    echo "INFINITE retry state not reached after 40 polls (${retry_elapsed}s, last footer: $footer_text); infinite-retry and infinite-recovered skipped" >> shots/notes.log
   fi
   dump_ui
   cards_after_a=$(count_feed_cards)

@@ -11,10 +11,14 @@ import com.example.util.StreakCalculator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -379,11 +383,15 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
      * (interest label, "__trending__", "gv:<topic>", "ws:<topic>").
      * Wikipedia search = gsroffset, Wikisource = sroffset, Global Voices
      * = WordPress page number. Cleared on topic change and refresh. */
-    private val feedOffsets = mutableMapOf<String, Int>()
+    // Offsets are a ConcurrentHashMap: the three source fetches in
+    // fetchFeedMoreBatch run concurrently (async/awaitAll), so a plain
+    // HashMap could corrupt on a concurrent put. advanceFeedOffset is
+    // atomic via merge.
+    private val feedOffsets = ConcurrentHashMap<String, Int>()
 
     private fun feedOffset(key: String): Int = feedOffsets[key] ?: 0
     private fun advanceFeedOffset(key: String, by: Int) {
-        feedOffsets[key] = feedOffset(key) + by
+        feedOffsets.merge(key, by, Int::plus)
     }
 
     /** Article (source) language from the profile: the language the user is learning. */
@@ -582,59 +590,87 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
         val lang = feedLanguage.value
         val topic = feedSelectedTopic.value
-        // Wikipedia: page forward per source with its offset, so each
-        // scroll loads NEW articles instead of re-fetching the first
-        // page. Walk the rotation until a source yields fresh
-        // articles, or a full cycle yields nothing — only then is
-        // the Wikipedia side exhausted.
-        var wikiFresh: List<com.example.model.FeedArticle> = emptyList()
-        var tried = 0
-        while (tried < feedSources.size) {
-            val source = feedSources[feedSourceIndex % feedSources.size]
-            feedSourceIndex++
-            tried++
-            val offset = feedOffset(source)
-            val results = try {
-                if (source == "__trending__") {
-                    com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang, offset = offset)
-                } else {
-                    com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(source, lang), offset = offset)
+        // The three sources run concurrently (async/awaitAll) so one page
+        // is bounded by the slowest source, not the sum. Each source call
+        // has its own 6s timeout, and the whole page is capped by the
+        // caller's 20s withTimeoutOrNull. A cancelled job must propagate:
+        // every catch re-throws CancellationException before the generic
+        // catch — TimeoutCancellationException is an Exception, so without
+        // the re-throw the outer timeout would be swallowed and the page
+        // would keep walking the remaining sources for minutes.
+        val (wikiFresh, gvFresh, wsFresh) = coroutineScope {
+            val wikiDeferred = async {
+                // Wikipedia: page forward per source with its offset, so each
+                // scroll loads NEW articles instead of re-fetching the first
+                // page. Walk the rotation until a source yields fresh
+                // articles, or a full cycle yields nothing — only then is
+                // the Wikipedia side exhausted.
+                var fresh: List<com.example.model.FeedArticle> = emptyList()
+                var tried = 0
+                while (tried < feedSources.size) {
+                    val source = feedSources[feedSourceIndex % feedSources.size]
+                    feedSourceIndex++
+                    tried++
+                    val offset = feedOffset(source)
+                    val results = try {
+                        withTimeoutOrNull(6_000) {
+                            if (source == "__trending__") {
+                                com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang, offset = offset)
+                            } else {
+                                com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(source, lang), offset = offset)
+                            }
+                        } ?: emptyList()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        emptyList()
+                    }
+                    advanceFeedOffset(source, results.size)
+                    val freshBatch = results.map { toFeedArticle(it, lang) }
+                        .filter { it.id !in feedSeenIds && hasExcerpt(it) }
+                    if (freshBatch.isNotEmpty()) {
+                        fresh = freshBatch
+                        break
+                    }
                 }
-            } catch (e: Exception) {
-                emptyList()
+                fresh
             }
-            advanceFeedOffset(source, results.size)
-            val fresh = results.map { toFeedArticle(it, lang) }
-                .filter { it.id !in feedSeenIds && hasExcerpt(it) }
-            if (fresh.isNotEmpty()) {
-                wikiFresh = fresh
-                break
+            val gvDeferred = async {
+                val gvKey = "gv:$topic"
+                val gvPage = feedOffset(gvKey).let { if (it < 2) 2 else it }
+                val gv = try {
+                    withTimeoutOrNull(6_000) {
+                        com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(
+                            lang, if (topic == "All") null else queryFor(topic, lang), page = gvPage
+                        )
+                    } ?: emptyList()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    emptyList()
+                }
+                feedOffsets[gvKey] = gvPage + 1
+                gv.filter { it.id !in feedSeenIds && hasExcerpt(it) }
             }
+            val wsDeferred = async {
+                val wsKey = "ws:$topic"
+                val wsOffset = feedOffset(wsKey)
+                val wsQuery = if (topic == "All") queryFor(interests.value.firstOrNull() ?: "History", lang) else queryFor(topic, lang)
+                val ws = try {
+                    withTimeoutOrNull(6_000) {
+                        com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, wsQuery, offset = wsOffset)
+                    } ?: emptyList()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    emptyList()
+                }
+                advanceFeedOffset(wsKey, ws.size)
+                ws.filter { it.id !in feedSeenIds && hasExcerpt(it) }
+            }
+            val fetched = awaitAll(wikiDeferred, gvDeferred, wsDeferred)
+            Triple(fetched[0], fetched[1], fetched[2])
         }
-        // Global Voices and Wikisource, in addition to the Wikipedia
-        // rotation above — each wrapped so one failing source never
-        // breaks the feed. Both page forward with their offset.
-        val gvKey = "gv:$topic"
-        val gvPage = feedOffset(gvKey).let { if (it < 2) 2 else it }
-        val gv = try {
-            com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(
-                lang, if (topic == "All") null else queryFor(topic, lang), page = gvPage
-            )
-        } catch (e: Exception) {
-            emptyList()
-        }
-        feedOffsets[gvKey] = gvPage + 1
-        val wsKey = "ws:$topic"
-        val wsOffset = feedOffset(wsKey)
-        val wsQuery = if (topic == "All") queryFor(interests.value.firstOrNull() ?: "History", lang) else queryFor(topic, lang)
-        val ws = try {
-            com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, wsQuery, offset = wsOffset)
-        } catch (e: Exception) {
-            emptyList()
-        }
-        advanceFeedOffset(wsKey, ws.size)
-        val gvFresh = gv.filter { it.id !in feedSeenIds && hasExcerpt(it) }
-        val wsFresh = ws.filter { it.id !in feedSeenIds && hasExcerpt(it) }
         // Interleave round-robin across the three sources.
         val sources = listOf(wikiFresh.shuffled(), gvFresh.shuffled(), wsFresh.shuffled())
         val maxSize = sources.maxOfOrNull { it.size } ?: 0
@@ -712,6 +748,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 if (!appended && !failed) {
                     feedHasMore.value = false
                 }
+            } catch (e: CancellationException) {
+                // The job itself was cancelled (e.g. the user left the
+                // screen): never write an error onto a screen that is
+                // gone. Re-throw so the cancellation propagates.
+                throw e
             } catch (e: Exception) {
                 // A failed page must never look like the end: keep the
                 // articles exactly as they are and surface Retry in the
