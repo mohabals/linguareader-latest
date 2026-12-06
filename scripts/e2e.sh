@@ -41,6 +41,15 @@ tap_exact() { xy=$(find_xy_exact "$1"); if [ -n "$xy" ]; then adb shell input ta
 swipe_up() { adb shell input swipe 540 1700 540 600 400; sleep 1.5; }
 step() { tap_text "$1" "$3" && shot "$2"; }
 adb install -r apk/*.apk
+# Cold start measurement (lab): force-stop, then a timed launch, so the
+# number is measured, not estimated. Runs before the tour launches the
+# app, so the launch is genuinely cold. The TotalTime line goes to the
+# log and to shots/cold-start.txt, which the publish step carries to
+# ci-artifacts-lab.
+adb shell am force-stop $PKG
+COLD_START=$(adb shell am start -W -n $PKG/.MainActivity 2>&1 | grep -E "TotalTime" || true)
+echo "COLD START: $COLD_START" | tee -a shots/notes.log
+echo "$COLD_START" > shots/cold-start.txt
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
 shot 01-login; cp shots/01-login.png shots/ds11-login.png

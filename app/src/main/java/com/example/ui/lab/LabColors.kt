@@ -30,11 +30,15 @@ fun lightLabColors() = LabColors(
     background = Color(0xFFF2F2F7),
     card = Color.White,
     label = Color.Black,
-    secondaryLabel = Color(0x993C3C43),
+    // 75% alpha: 4.82:1 on #F2F2F7, 5.15:1 on white cards — passes 4.5:1
+    // for 13sp text. The old 60% (0x99) measured 3.29:1 / 3.44:1.
+    secondaryLabel = Color(0xBF3C3C43),
     tertiaryLabel = Color(0x4D3C3C43),
     separator = Color(0xFFC6C6C8),
     fill = Color(0x1F787880),
-    systemBlue = Color(0xFF007AFF),
+    // Darkened for contrast: white on #0062CC is 5.80:1 (the old #007AFF
+    // was 4.02:1, under 4.5:1 for button labels and selected-chip text).
+    systemBlue = Color(0xFF0062CC),
     systemGreen = Color(0xFF34C759),
     systemRed = Color(0xFFFF3B30),
     systemOrange = Color(0xFFFF9500),
@@ -44,11 +48,14 @@ fun darkLabColors() = LabColors(
     background = Color.Black,
     card = Color(0xFF1C1C1E),
     label = Color.White,
+    // Kept at 60%: 5.94:1 on black, passes 4.5:1.
     secondaryLabel = Color(0x99EBEBF5),
     tertiaryLabel = Color(0x4DEBEBF5),
     separator = Color(0xFF38383A),
     fill = Color(0x5C787880),
-    systemBlue = Color(0xFF0A84FF),
+    // Darkened for contrast: white on #0A5FD0 is 5.90:1 (old #0A84FF
+    // was under 4.5:1 for button labels).
+    systemBlue = Color(0xFF0A5FD0),
     systemGreen = Color(0xFF30D158),
     systemRed = Color(0xFFFF453A),
     systemOrange = Color(0xFFFF9F0A),

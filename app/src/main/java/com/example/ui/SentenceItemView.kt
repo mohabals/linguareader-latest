@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -231,7 +232,7 @@ fun SentenceItemView(
                                 onToggleSaved()
                             },
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(48.dp).minimumInteractiveComponentSize()
                                 .scale(scaleFactor)
                                 .testTag("save_sentence_button_$index")
                         ) {
@@ -255,7 +256,7 @@ fun SentenceItemView(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             isExpanded = !isExpanded
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(48.dp).minimumInteractiveComponentSize()
                     ) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -276,8 +277,8 @@ fun SentenceItemView(
                         sentence.originalText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
                     }
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(LabSpacing.s4),
-                        verticalArrangement = Arrangement.spacedBy(LabSpacing.s4),
+                        horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                        verticalArrangement = Arrangement.spacedBy(LabSpacing.s8),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         words.forEach { word ->
@@ -285,6 +286,7 @@ fun SentenceItemView(
                             val chipTarget = cleanWord.ifEmpty { word }
                             Box(
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(LabRadius.s12))
                                     // Grey pill on the card (lab fill); the
                                     // expanded state is carried by the accent text,
@@ -428,7 +430,7 @@ fun SentenceItemView(
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onAnalyze()
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(48.dp).minimumInteractiveComponentSize()
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.AutoAwesome,
@@ -445,7 +447,7 @@ fun SentenceItemView(
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onSpeak(sentence.originalText)
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(48.dp).minimumInteractiveComponentSize()
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VolumeUp,
@@ -476,7 +478,7 @@ fun SentenceItemView(
                                         context.startActivity(webIntent)
                                     }
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(48.dp).minimumInteractiveComponentSize()
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Translate,
@@ -493,7 +495,7 @@ fun SentenceItemView(
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onMarkStopped()
                                 },
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(48.dp).minimumInteractiveComponentSize()
                             ) {
                                 Icon(
                                     imageVector = if (isStoppedHere) Icons.Default.CheckCircle else Icons.Default.Check,
@@ -515,7 +517,7 @@ fun SentenceItemView(
                                 clipboardManager.setText(AnnotatedString(textToCopy))
                                 onCopy("Copied sentence to clipboard!")
                             },
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(48.dp).minimumInteractiveComponentSize()
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,

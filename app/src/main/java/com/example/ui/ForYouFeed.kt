@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -142,10 +143,13 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                 color = colors.label
             )
             Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = {
-                haptics.tap()
-                viewModel.refreshFeed()
-            }) {
+            IconButton(
+                onClick = {
+                    haptics.tap()
+                    viewModel.refreshFeed()
+                },
+                modifier = Modifier.minimumInteractiveComponentSize()
+            ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = "Refresh feed",
@@ -182,6 +186,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                         color = chipBackground,
                         shape = RoundedCornerShape(LabRadius.s20),
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .semantics { contentDescription = "Topic $topic" }
                             .clickable(
                                 role = Role.Button,
