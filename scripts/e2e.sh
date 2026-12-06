@@ -45,12 +45,43 @@ adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
 shot 01-login; cp shots/01-login.png shots/ds11-login.png
 tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
-NAVY=2155
-nav_discover() { tap 188 $NAVY 3; }
-nav_home() { tap 366 $NAVY 3; }
-nav_feed() { tap 543 $NAVY 3; }
-nav_saved() { tap 721 $NAVY 3; }
-nav_settings() { tap 895 $NAVY 3; }
+# Tab tap by label (content-desc or visible text), restricted to the bottom
+# tab-bar region (centre y >= 2000). The LabTabBar (Milestone 1) replaced
+# the stock NavigationBar, and the old coordinate taps (NAVY=2155) miss it,
+# so the tour never left Explore. An exact label match in the bottom region
+# is the tab itself; content matches for the same word sit higher up and
+# cannot win. Falls back to any exact match if no bottom match is found.
+find_tab_xy() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  python3 - "$1" <<'PY'
+import re,sys
+t=sys.argv[1].lower().strip(); x=open('/tmp/ui.xml',encoding='utf8').read()
+best=None
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    txt=(re.search(r' text="([^"]*)"',n) or [0,''])[1].strip().lower()
+    cd=(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1].strip().lower()
+    if txt==t or cd==t:
+        b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+        if b:
+            a=list(map(int,b.groups())); cx=(a[0]+a[2])//2; cy=(a[1]+a[3])//2
+            if cy>=2000:
+                print(cx,cy); sys.exit(0)
+            if best is None:
+                best=(cx,cy)
+if best:
+    print(best[0],best[1])
+PY
+}
+tap_tab() { xy=$(find_tab_xy "$1"); if [ -n "$xy" ]; then adb shell input tap $xy; sleep ${2:-3}; return 0; fi; echo "NO TAB: $1" >> shots/notes.log; return 1; }
+# Bottom tabs by label (Explore, Home, Reading, Reviews, Settings). Order is
+# Explore, Home, Reading, Reviews, Settings — do not reorder.
+nav_discover() { tap_tab "Explore" 3; }
+nav_home() { tap_tab "Home" 3; }
+nav_feed() { tap_tab "Reading" 3; }
+nav_saved() { tap_tab "Reviews" 3; }
+nav_settings() { tap_tab "Settings" 3; }
 # Relaunch our app if the tour left it. BACK on the Discover root exits the
 # app to the launcher, and later nav taps then hit the launcher/Google app
 # instead of our screens. Call after any BACK and before the Home/Settings
@@ -716,6 +747,9 @@ lab1() {
     for i in 1 2 3; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
   }
   # The five tab shots for one theme. $1 = "" (light) or "-dark".
+  # Each poll waits for a string that is ONLY on that screen (not the tab
+  # bar): the tab labels themselves ("Reviews", "Explore", "Settings") are
+  # always visible, so polling for them passes on the wrong screen.
   lab1_tabs() {
     local suffix="$1"
     ensure_app; nav_home; sleep 2; lab1_top
@@ -724,17 +758,17 @@ lab1() {
     ensure_app; nav_feed; sleep 2; lab1_top
     if ! lab1_poll "Go Home" 15; then echo "LAB1 lab1-reading$suffix NOT ON FEED" >> shots/notes.log; fi
     shot "lab1-reading$suffix"
-    # The feed hides the bottom nav: tap Go Home to return to Discover
-    # before the next tab tap.
-    tap 97 240 2
+    # The feed hides the bottom nav: tap Go Home (by content-desc) to
+    # return to Discover before the next tab tap.
+    tap_exact "Go Home" 2
     ensure_app; nav_saved; sleep 2; lab1_top
-    if ! lab1_poll "Reviews" 15; then echo "LAB1 lab1-reviews$suffix NOT ON REVIEWS" >> shots/notes.log; fi
+    if ! lab1_poll "Categories\|Saved reviews is empty" 15; then echo "LAB1 lab1-reviews$suffix NOT ON REVIEWS" >> shots/notes.log; fi
     shot "lab1-reviews$suffix"
     ensure_app; nav_discover; sleep 2
-    if ! lab1_poll "Explore" 15; then echo "LAB1 lab1-explore$suffix NOT ON EXPLORE" >> shots/notes.log; fi
+    if ! lab1_poll "For you" 15; then echo "LAB1 lab1-explore$suffix NOT ON EXPLORE" >> shots/notes.log; fi
     shot "lab1-explore$suffix"
     ensure_app; nav_settings; sleep 2; lab1_top
-    if ! lab1_poll "Settings" 15; then echo "LAB1 lab1-settings$suffix NOT ON SETTINGS" >> shots/notes.log; fi
+    if ! lab1_poll "Account" 15; then echo "LAB1 lab1-settings$suffix NOT ON SETTINGS" >> shots/notes.log; fi
     shot "lab1-settings$suffix"
   }
   # Open the first feed card by coordinates (same points as ds13).
