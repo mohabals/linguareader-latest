@@ -432,9 +432,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     private suspend fun fetchFeedInitialBatch(lang: String, topic: String): FeedBatchResult {
-        // LABFEED (temporary diagnostic, remove once the blank Explore is
-        // understood): trace the feed request end to end.
-        Log.d("LABFEED", "fetchFeedInitialBatch lang=$lang topic=$topic")
         val wiki: List<com.example.model.FeedArticle>
         val gv: List<com.example.model.FeedArticle>
         val ws: List<com.example.model.FeedArticle>
@@ -445,7 +442,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 wikiResults += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
             } catch (e: Exception) {
                 // One failing source must not break the feed.
-                Log.d("LABFEED", "fetchFeedInitialBatch Wikipedia trending failed: ${e::class.simpleName}: ${e.message}")
                 failedSources.add("Wikipedia")
             }
             val interestsList = interests.value
@@ -454,7 +450,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     wikiResults += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
                 } catch (e: Exception) {
                     // One failing source must not break the feed.
-                    Log.d("LABFEED", "fetchFeedInitialBatch Wikipedia trending (no interests) failed: ${e::class.simpleName}: ${e.message}")
                     if ("Wikipedia" !in failedSources) failedSources.add("Wikipedia")
                 }
             } else {
@@ -462,7 +457,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     wikiResults += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[0])
                 } catch (e: Exception) {
                     // One failing source must not break the feed.
-                    Log.d("LABFEED", "fetchFeedInitialBatch Wikipedia search interests[0] failed: ${e::class.simpleName}: ${e.message}")
                     if ("Wikipedia" !in failedSources) failedSources.add("Wikipedia")
                 }
                 if (interestsList.size > 1) {
@@ -470,7 +464,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         wikiResults += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[1])
                     } catch (e: Exception) {
                         // One failing source must not break the feed.
-                        Log.d("LABFEED", "fetchFeedInitialBatch Wikipedia search interests[1] failed: ${e::class.simpleName}: ${e.message}")
                         if ("Wikipedia" !in failedSources) failedSources.add("Wikipedia")
                     }
                 }
@@ -479,14 +472,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             gv = try {
                 com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, null)
             } catch (e: Exception) {
-                Log.d("LABFEED", "fetchFeedInitialBatch Global Voices (All) failed: ${e::class.simpleName}: ${e.message}")
                 failedSources.add("Global Voices")
                 emptyList()
             }
             ws = try {
                 com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, interests.value.firstOrNull() ?: "Historia")
             } catch (e: Exception) {
-                Log.d("LABFEED", "fetchFeedInitialBatch Wikisource (All) failed: ${e::class.simpleName}: ${e.message}")
                 failedSources.add("Wikisource")
                 emptyList()
             }
@@ -494,29 +485,22 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             wiki = try {
                 com.example.api.WikipediaReaderService.searchWikipedia(lang, topic).take(12).map { toFeedArticle(it, lang) }
             } catch (e: Exception) {
-                Log.d("LABFEED", "fetchFeedInitialBatch Wikipedia search topic=$topic failed: ${e::class.simpleName}: ${e.message}")
                 failedSources.add("Wikipedia")
                 emptyList()
             }
             gv = try {
                 com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, topic)
             } catch (e: Exception) {
-                Log.d("LABFEED", "fetchFeedInitialBatch Global Voices topic=$topic failed: ${e::class.simpleName}: ${e.message}")
                 failedSources.add("Global Voices")
                 emptyList()
             }
             ws = try {
                 com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, topic)
             } catch (e: Exception) {
-                Log.d("LABFEED", "fetchFeedInitialBatch Wikisource topic=$topic failed: ${e::class.simpleName}: ${e.message}")
                 failedSources.add("Wikisource")
                 emptyList()
             }
         }
-        // LABFEED: raw per-source counts before dedupe, and which sources
-        // failed, so one run shows whether the request fails, returns empty,
-        // or returns items that get filtered out.
-        Log.d("LABFEED", "fetchFeedInitialBatch lang=$lang topic=$topic wiki=${wiki.size} gv=${gv.size} ws=${ws.size} failedSources=$failedSources")
         // Interleave round-robin across the three sources: one from each
         // list in turn until all lists are exhausted or 12 items collected.
         // Each source list is first deduped by base title (parent kept over
@@ -550,7 +534,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         // Only mark the articles actually shown as seen, so the rest stay
         // available for a later load-more pass over the same source.
         batch.forEach { feedSeenIds.add(it.id); feedSeenBaseTitles.add(baseTitleOf(it)) }
-        Log.d("LABFEED", "fetchFeedInitialBatch lang=$lang topic=$topic finalBatch=${batch.size} failedSources=$failedSources")
         return FeedBatchResult(batch, failedSources)
     }
 
@@ -584,8 +567,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedIsLoading.value = true
         feedError.value = null
         feedLoadJob = viewModelScope.launch {
-            // LABFEED (temporary diagnostic): trace the load end to end.
-            Log.d("LABFEED", "loadFeed START lang=$lang topic=$topic")
             try {
                 val result = fetchFeedInitialBatch(lang, topic)
                 // Never let an empty initial result replace a non-empty
@@ -594,7 +575,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 if (result.articles.isNotEmpty() || feedArticles.value.isEmpty()) {
                     feedArticles.value = result.articles
                 }
-                Log.d("LABFEED", "loadFeed lang=$lang topic=$topic batch=${result.articles.size} failedSources=${result.failedSources} feedArticles.size=${feedArticles.value.size}")
                 // An empty batch with failed sources is a failed request, not
                 // an empty feed: name the sources so the error state explains
                 // it instead of rendering blank space.
@@ -605,7 +585,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
             } catch (e: Exception) {
-                Log.d("LABFEED", "loadFeed lang=$lang topic=$topic FAILED: ${e::class.simpleName}: ${e.message}")
                 feedError.value = "Failed to load feed. Pull to refresh or try again."
             } finally {
                 feedIsLoading.value = false

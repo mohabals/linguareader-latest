@@ -93,30 +93,35 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     val readerActiveStory by viewModel.activeStory.collectAsStateWithLifecycle()
     val readerSentences by viewModel.sentences.collectAsStateWithLifecycle()
 
-    if (!isLoggedIn) {
-        com.example.ui.PremiumLoginScreen(
-            viewModel = viewModel,
-            onLoginSuccess = {},
-            modifier = Modifier.fillMaxSize()
-        )
-        return
-    }
+    // Lab build: no login screen — the lab lands straight on Explore with a
+    // Demo mode indicator. The login / verification / onboarding gates are
+    // skipped only in the lab (IS_LAB_BUILD); main keeps its flow untouched.
+    if (!BuildConfig.IS_LAB_BUILD) {
+        if (!isLoggedIn) {
+            com.example.ui.PremiumLoginScreen(
+                viewModel = viewModel,
+                onLoginSuccess = {},
+                modifier = Modifier.fillMaxSize()
+            )
+            return
+        }
 
-    if (!isEmailVerified) {
-        VerificationPendingScreen(
-            viewModel = viewModel,
-            modifier = Modifier.fillMaxSize()
-        )
-        return
-    }
+        if (!isEmailVerified) {
+            VerificationPendingScreen(
+                viewModel = viewModel,
+                modifier = Modifier.fillMaxSize()
+            )
+            return
+        }
 
-    if (!isOnboardingCompleted) {
-        com.example.ui.PremiumOnboardingScreen(
-            viewModel = viewModel,
-            onFinished = {},
-            modifier = Modifier.fillMaxSize()
-        )
-        return
+        if (!isOnboardingCompleted) {
+            com.example.ui.PremiumOnboardingScreen(
+                viewModel = viewModel,
+                onFinished = {},
+                modifier = Modifier.fillMaxSize()
+            )
+            return
+        }
     }
 
     // Keep the selected tab across rotation/process death (enums are Serializable).

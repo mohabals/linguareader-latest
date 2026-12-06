@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,7 +50,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.BuildConfig
 import com.example.model.FeedArticle
 import com.example.ui.lab.LabSpacing
 import com.example.ui.lab.LabSpring
@@ -141,6 +142,26 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                 style = LabType.title2,
                 color = colors.label
             )
+            // Lab only: a small "Demo mode" chip in the header row. It sits
+            // inline (no banner, nothing pushed down) so the feed keeps its
+            // layout; main never shows it.
+            if (BuildConfig.IS_LAB_BUILD) {
+                Spacer(modifier = Modifier.width(LabSpacing.s8))
+                Surface(
+                    color = colors.fill,
+                    shape = RoundedCornerShape(LabRadius.s8)
+                ) {
+                    Text(
+                        text = "Demo mode",
+                        style = LabType.caption1,
+                        color = colors.secondaryLabel,
+                        modifier = Modifier.padding(
+                            horizontal = LabSpacing.s8,
+                            vertical = LabSpacing.s4
+                        )
+                    )
+                }
+            }
             Spacer(modifier = Modifier.weight(1f))
             IconButton(
                 onClick = {
@@ -228,20 +249,13 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
 
         Spacer(modifier = Modifier.height(LabSpacing.s8))
 
-        // LABFEED (temporary diagnostic): PullToRefreshBox replaced by a
-        // plain Box. The pixels show nothing drawn inside the refresh box —
-        // no skeleton, no empty/error state, no grid — so the container is
-        // suspected of measuring 0 height. If cards appear with a plain
-        // Box, PullToRefreshBox is the culprit and we keep the plain
-        // container (the Refresh icon in the header row is the refresh
-        // control). onSizeChanged prints the measured size either way.
-        Box(
+        PullToRefreshBox(
+            isRefreshing = feedIsRefreshing,
+            onRefresh = { viewModel.refreshFeed() },
+            state = rememberPullToRefreshState(),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .onSizeChanged { size ->
-                    Log.d("LABFEED", "ForYouFeed container size=$size")
-                }
         ) {
             if (feedIsLoading && feedArticles.isEmpty()) {
                 LazyVerticalStaggeredGrid(
@@ -397,11 +411,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                         bottom = LabSpacing.s24
                     ),
                     state = gridState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .onSizeChanged { size ->
-                            Log.d("LABFEED", "ForYouFeed grid size=$size")
-                        }
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     items(feedArticles, key = { it.id }, contentType = { "feedCard" }) { article ->
                         FeedCard(

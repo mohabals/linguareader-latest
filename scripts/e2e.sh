@@ -57,7 +57,6 @@ echo "COLD START: $COLD_START" | tee -a shots/notes.log
 echo "$COLD_START" > shots/cold-start.txt
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
-shot 01-login; cp shots/01-login.png shots/ds11-login.png
 tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
 # Tab tap by label (content-desc or visible text), restricted to the bottom
 # tab-bar region (centre y >= 2000). The LabTabBar (Milestone 1) replaced
@@ -106,32 +105,25 @@ ensure_app() {
   if ! grep -q "com.aistudio.storyreader.fklpwq" /tmp/ui.xml; then
     echo "App not in foreground, relaunching" >> shots/notes.log
     adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
-    tap_text "Wait" 2 || true
-    tap_text "Continue as Guest" 12 || tap 540 2160 12
+    # Lab entry flow: the app lands straight on Explore (no login screen),
+    # so there is no "Continue as Guest" step — just wait for Explore.
     for i in 1 2 3; do
       adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
       adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
-      tap_text "Wait" 2 || true
-      tap_text "Continue as Guest" 5 || tap 540 2160 5
       sleep 5
     done
   fi
 }
-# Robust guest login (DS PR 5 fix): the Pixel Launcher can show an ANR dialog
-# ("Pixel Launcher isn't responding") that swallows the first tap, leaving the
-# tour stuck on Login while the later shots run. Dismiss it via "Wait" if
-# present, tap "Continue as Guest", and wait until Discover ("Search
-# Wikipedia") is on screen, retrying the guest tap if needed.
-tap_text "Wait" 2 || true
-tap_text "Continue as Guest" 12 || tap 540 2160 12
+# Lab entry flow: the app launches straight onto Explore (the login /
+# onboarding gates are skipped in the lab build), so there is no
+# "Continue as Guest" step. Wait for Explore ("Search Wikipedia") to be
+# on screen, then the tour proceeds as before.
 for i in 1 2 3; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
-  echo "Discover not on screen after guest login (try $i), retrying" >> shots/notes.log
-  tap_text "Wait" 2 || true
-  tap_text "Continue as Guest" 5 || tap 540 2160 5
+  echo "Explore not on screen after launch (try $i), waiting" >> shots/notes.log
   sleep 5
 done
 shot 02-discover; cp shots/02-discover.png shots/ds-discover.png
