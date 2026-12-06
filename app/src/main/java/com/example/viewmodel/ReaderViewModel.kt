@@ -345,6 +345,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val feedLanguage = MutableStateFlow("es")
 
     private val feedSeenIds = mutableSetOf<String>()
+    // Base titles already shown, so a page and its subpage (same base
+    // title) are never served as two cards. Cleared with feedSeenIds.
+    private val feedSeenBaseTitles = mutableSetOf<String>()
     private var feedSourceIndex = 0
     private var feedSources: List<String> = emptyList()
     private var feedLoadedTopic: String? = null
@@ -366,6 +369,29 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val desc = a.description ?: return false
         return desc.contains("desambiguación", ignoreCase = true) ||
             desc.contains("disambiguation", ignoreCase = true)
+    }
+
+    /** Base title: everything before the first "/". A subpage such as
+     *  "Historia general de la medicina en Chile/Dedicatoria" shares the
+     *  base title of its parent "Historia general de la medicina en Chile". */
+    private fun baseTitleOf(a: com.example.model.FeedArticle): String =
+        a.title.substringBefore("/").trim()
+
+    /** Dedupe a candidate list by base title, keeping the parent article
+     *  when both a parent and one of its subpages are present (the parent
+     *  replaces a subpage seen earlier in the list). Order is preserved. */
+    private fun dedupeByBaseTitle(articles: List<com.example.model.FeedArticle>): List<com.example.model.FeedArticle> {
+        val byBase = linkedMapOf<String, com.example.model.FeedArticle>()
+        for (article in articles) {
+            val base = baseTitleOf(article)
+            val existing = byBase[base]
+            if (existing == null) {
+                byBase[base] = article
+            } else if (existing.title.contains("/") && !article.title.contains("/")) {
+                byBase[base] = article
+            }
+        }
+        return byBase.values.toList()
     }
 
     private fun rebuildFeedSources(topic: String, shuffle: Boolean = false) {
@@ -453,10 +479,18 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
         // Interleave round-robin across the three sources: one from each
         // list in turn until all lists are exhausted or 12 items collected.
-        val sources = listOf(wiki.shuffled(), gv.shuffled(), ws.shuffled())
+        // Each source list is first deduped by base title (parent kept over
+        // its subpages), and the loop also skips any base title already
+        // shown, so a page and its subpage never become two cards.
+        val sources = listOf(
+            dedupeByBaseTitle(wiki).shuffled(),
+            dedupeByBaseTitle(gv).shuffled(),
+            dedupeByBaseTitle(ws).shuffled()
+        )
         val maxSize = sources.maxOfOrNull { it.size } ?: 0
         val batch = mutableListOf<com.example.model.FeedArticle>()
         val batchIds = mutableSetOf<String>()
+        val batchBaseTitles = mutableSetOf<String>()
         var index = 0
         while (index < maxSize && batch.size < 12) {
             for (list in sources) {
@@ -464,15 +498,18 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 if (index >= list.size) continue
                 val article = list[index]
                 if (article.id in feedSeenIds || article.id in batchIds) continue
+                val base = baseTitleOf(article)
+                if (base in feedSeenBaseTitles || base in batchBaseTitles) continue
                 if (isDisambiguationPage(article)) continue
                 batch.add(article)
                 batchIds.add(article.id)
+                batchBaseTitles.add(base)
             }
             index++
         }
         // Only mark the articles actually shown as seen, so the rest stay
         // available for a later load-more pass over the same source.
-        batch.forEach { feedSeenIds.add(it.id) }
+        batch.forEach { feedSeenIds.add(it.id); feedSeenBaseTitles.add(baseTitleOf(it)) }
         return batch
     }
 
@@ -503,6 +540,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedSelectedTopic.value = topic
         feedArticles.value = emptyList()
         feedSeenIds.clear()
+        feedSeenBaseTitles.clear()
         feedLoadedTopic = null
         feedLoadedLang = null
         rebuildFeedSources(topic)
@@ -542,7 +580,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         emptyList()
                     }
                     val fresh = results.map { toFeedArticle(it, lang) }
-                        .filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
+                        .filter { it.id !in feedSeenIds && baseTitleOf(it) !in feedSeenBaseTitles && !isDisambiguationPage(it) }
                     if (fresh.isNotEmpty()) {
                         wikiFresh = fresh
                         break
@@ -561,29 +599,38 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 } catch (e: Exception) {
                     emptyList()
                 }
-                val gvFresh = gv.filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
-                val wsFresh = ws.filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
-                // Interleave round-robin across the three sources.
-                val sources = listOf(wikiFresh.shuffled(), gvFresh.shuffled(), wsFresh.shuffled())
+                val gvFresh = gv.filter { it.id !in feedSeenIds && baseTitleOf(it) !in feedSeenBaseTitles && !isDisambiguationPage(it) }
+                val wsFresh = ws.filter { it.id !in feedSeenIds && baseTitleOf(it) !in feedSeenBaseTitles && !isDisambiguationPage(it) }
+                // Interleave round-robin across the three sources. Each list
+                // is deduped by base title first (parent kept over subpages).
+                val sources = listOf(
+                    dedupeByBaseTitle(wikiFresh).shuffled(),
+                    dedupeByBaseTitle(gvFresh).shuffled(),
+                    dedupeByBaseTitle(wsFresh).shuffled()
+                )
                 val maxSize = sources.maxOfOrNull { it.size } ?: 0
                 val batch = mutableListOf<com.example.model.FeedArticle>()
                 val batchIds = mutableSetOf<String>()
+                val batchBaseTitles = mutableSetOf<String>()
                 var index = 0
                 while (index < maxSize) {
                     for (list in sources) {
                         if (index >= list.size) continue
                         val article = list[index]
                         if (article.id in feedSeenIds || article.id in batchIds) continue
+                        val base = baseTitleOf(article)
+                        if (base in feedSeenBaseTitles || base in batchBaseTitles) continue
                         if (isDisambiguationPage(article)) continue
                         batch.add(article)
                         batchIds.add(article.id)
+                        batchBaseTitles.add(base)
                     }
                     index++
                 }
                 if (batch.isEmpty()) {
                     feedHasMore.value = false
                 } else {
-                    batch.forEach { feedSeenIds.add(it.id) }
+                    batch.forEach { feedSeenIds.add(it.id); feedSeenBaseTitles.add(baseTitleOf(it)) }
                     feedArticles.value = feedArticles.value + batch
                 }
             } catch (e: Exception) {
@@ -601,6 +648,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedIsRefreshing.value = true
         feedArticles.value = emptyList()
         feedSeenIds.clear()
+        feedSeenBaseTitles.clear()
         feedLoadedTopic = null
         feedLoadedLang = null
         rebuildFeedSources(topic, shuffle = true)

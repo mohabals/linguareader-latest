@@ -210,8 +210,13 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     columns = StaggeredGridCells.Fixed(2),
                     verticalItemSpacing = LabSpacing.s8,
                     horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                    // Top padding: the grid sits below the fixed topic-chips
+                    // row, so the first row must start clear of the chips —
+                    // without it the first card's title/cover slides under
+                    // the chips and reads as clipped.
                     contentPadding = PaddingValues(
                         start = LabSpacing.s16,
+                        top = LabSpacing.s16,
                         end = LabSpacing.s16,
                         bottom = LabSpacing.s24
                     ),
@@ -343,8 +348,13 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     columns = StaggeredGridCells.Fixed(2),
                     verticalItemSpacing = LabSpacing.s8,
                     horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8),
+                    // Top padding: the grid sits below the fixed topic-chips
+                    // row, so the first row must start clear of the chips —
+                    // without it the first card's title/cover slides under
+                    // the chips and reads as clipped.
                     contentPadding = PaddingValues(
                         start = LabSpacing.s16,
+                        top = LabSpacing.s16,
                         end = LabSpacing.s16,
                         bottom = LabSpacing.s24
                     ),
