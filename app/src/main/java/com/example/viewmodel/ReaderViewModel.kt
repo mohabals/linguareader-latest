@@ -706,11 +706,17 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun loadMoreFeed() {
-        if (feedIsLoading.value || feedIsRefreshing.value || !feedHasMore.value || feedIsLoadingMore.value) return
+        Log.d("FeedPage", "loadMore enter hasMore=${feedHasMore.value} loading=${feedIsLoading.value} loadingMore=${feedIsLoadingMore.value} pageError=${feedPageError.value}")
+        if (feedIsLoading.value || feedIsRefreshing.value || !feedHasMore.value || feedIsLoadingMore.value) {
+            Log.d("FeedPage", "loadMore blocked (loading/refreshing/loadingMore/hasMore)")
+            return
+        }
         // Cheap connectivity check first: a phone with no signal gets
         // the page error and Retry immediately, with no request at all.
         if (!isNetworkAvailable()) {
+            Log.d("FeedPage", "no network -> page error")
             feedPageError.value = "Couldn't load more articles. Check your connection and try again."
+            Log.d("FeedPage", "error set: ${feedPageError.value}")
             return
         }
         feedIsLoadingMore.value = true
@@ -734,18 +740,24 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     // a timeout is treated exactly like a failed page.
                     val batch = withTimeoutOrNull(20_000) { fetchFeedMoreBatch() }
                     if (batch == null) {
+                        Log.d("FeedPage", "page timeout 20s -> page error")
                         feedPageError.value = "Couldn't load more articles. Check your connection and try again."
+                        Log.d("FeedPage", "error set: ${feedPageError.value}")
                         failed = true
                         break
                     }
                     if (batch.isNotEmpty()) {
                         batch.forEach { feedSeenIds.add(it.id) }
                         feedArticles.value = feedArticles.value + batch
+                        Log.d("FeedPage", "appended ${batch.size}, total ${feedArticles.value.size}")
                         appended = true
+                    } else {
+                        Log.d("FeedPage", "page empty (no fresh articles)")
                     }
                     attempt++
                 }
                 if (!appended && !failed) {
+                    Log.d("FeedPage", "exhausted")
                     feedHasMore.value = false
                 }
             } catch (e: CancellationException) {
@@ -758,6 +770,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 // articles exactly as they are and surface Retry in the
                 // footer. feedHasMore stays true so the retry can run.
                 feedPageError.value = "Couldn't load more articles. Check your connection and try again."
+                Log.d("FeedPage", "error set: ${feedPageError.value}")
             } finally {
                 feedIsLoadingMore.value = false
             }
@@ -766,6 +779,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Footer Retry: clear the page error and run the next page again. */
     fun retryFeedPage() {
+        Log.d("FeedPage", "retry tapped")
         feedPageError.value = null
         loadMoreFeed()
     }

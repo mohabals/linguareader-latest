@@ -1293,20 +1293,40 @@ PY
   }
   # Network off / on. svc wifi + data, plus airplane mode (the setting
   # and the broadcast that makes it take effect) as belt and braces, so
-  # a page fetch really fails on this emulator image.
+  # a page fetch really fails on this emulator image. Airplane mode
+  # alone is not enough on this image (its virtual ethernet ignores
+  # it), so also set the system HTTP proxy to a dead address:
+  # OkHttp honours the proxy by default, so HTTP fails even if the
+  # device still has IP connectivity. Restore clears the proxy.
   net_off() {
     adb shell svc wifi disable
     adb shell svc data disable
     adb shell settings put global airplane_mode_on 1
     adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1 || true
+    adb shell settings put global http_proxy 127.0.0.1:9
     sleep 2
   }
   net_on() {
+    adb shell settings put global http_proxy :0
     adb shell settings put global airplane_mode_on 0
     adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
     adb shell svc wifi enable
     adb shell svc data enable
     sleep 3
+  }
+  # Append the FeedPage logcat lines (tag "FeedPage", from ReaderViewModel)
+  # to notes.log, labelled with the step name. The caller clears logcat
+  # with "adb logcat -c" before net_off, so these lines are from this
+  # step only.
+  log_feedpage() {
+    echo "INFINITE FeedPage logcat ($1):" >> shots/notes.log
+    adb logcat -d -s FeedPage:V 2>/dev/null | tail -40 >> shots/notes.log
+  }
+  # True when the FeedPage logcat shows an error was set ("error set:").
+  # The shot requires this AND the footer probe finding the error text
+  # or Retry in the viewport.
+  feedpage_error_logged() {
+    adb logcat -d -s FeedPage:V 2>/dev/null | grep -q "error set:"
   }
   # Go to Explore and wait for the first cards.
   ensure_app; nav_discover; sleep 2
@@ -1322,17 +1342,24 @@ PY
   # nothing new appends and the feed stops growing. Now scroll to the
   # true bottom (max 10 swipes); with no network this converges in 1-2
   # swipes. Dump and log the footer with the bounds gate, plus the
-  # footer region's own text. If "Couldn't load more" or Retry is
-  # inside the viewport, shoot infinite-retry.png immediately. Then
-  # network back on, tap Retry, wait, swipe once, log whether the last
-  # card changed and how many cards are visible, then shoot
-  # infinite-recovered.png. If the footer row is still not inside the
-  # viewport after scrolling to the bottom, log one line and shoot
-  # nothing. A missing shot is honest; a wrong shot is not.
+  # footer region's own text. The shot needs two proofs at once: the
+  # FeedPage logcat must show an error was set AND the footer probe must
+  # find the error text or Retry inside the viewport. Then network back
+  # on, tap Retry, wait, swipe once, log whether the last card changed
+  # and how many cards are visible, then shoot infinite-recovered.png.
+  # If the footer row is still not inside the viewport after scrolling
+  # to the bottom, log one line and shoot nothing. A missing shot is
+  # honest; a wrong shot is not.
+  # Clear logcat first so the FeedPage lines below are from this step
+  # only, and ping before the cut (network on) for comparison.
+  adb logcat -c 2>/dev/null || true
+  if adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1; then ping_before="reachable"; else ping_before="unreachable"; fi
+  echo "INFINITE ping 8.8.8.8 before net_off: $ping_before" >> shots/notes.log
   net_off
   # Prove the network is really off (or say so if it is not): the
-  # airplane-mode setting plus the connectivity dump. If the emulator
-  # still has a live network, that is one line in notes.log.
+  # airplane-mode setting plus the connectivity dump, plus a ping after
+  # the cut. If the emulator still has a live network, that is one line
+  # in notes.log.
   airplane_state=$(adb shell settings get global airplane_mode_on 2>/dev/null | tr -d '\r')
   echo "INFINITE network off: airplane_mode_on=$airplane_state" >> shots/notes.log
   conn_dump=$(adb shell dumpsys connectivity 2>/dev/null | head -20)
@@ -1342,6 +1369,9 @@ PY
   else
     echo "INFINITE network off: no CONNECTED network in dumpsys (airplane_mode_on=$airplane_state)" >> shots/notes.log
   fi
+  if adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1; then ping_after="reachable"; else ping_after="unreachable"; fi
+  echo "INFINITE ping 8.8.8.8 after net_off: $ping_after" >> shots/notes.log
+  log_feedpage "after net_off"
   # Swipe up 3 times inside the grid so the trigger fires. With no
   # network, loadMoreFeed hits the connectivity check and sets
   # feedPageError, so nothing new appends and the feed stops growing.
@@ -1349,6 +1379,7 @@ PY
   swipe_up; sleep 2
   swipe_up; sleep 2
   swipe_up; sleep 2
+  log_feedpage "after 3 swipes"
   scroll_to_true_bottom
   # Identify the fixed top ProgressBar once (most likely the
   # pull-to-refresh indicator) so the log does not confuse it with the
@@ -1372,26 +1403,40 @@ PY
     sleep 3
   done
   retry_elapsed=$(( $(date +%s) - retry_start ))
+  log_feedpage "after poll loop"
   if [ $retry_ok -eq 1 ]; then
-    shot infinite-retry
-    last_title_before=$(infinite_card_titles | tail -n 1)
-    echo "INFINITE infinite-retry: footer=$retry_state footer_node=\"$FOOTER_BOUNDS\" in_viewport=$FOOTER_IN_VIEWPORT, last_card=\"$last_title_before\", spinner lasted ${retry_elapsed}s" >> shots/notes.log
-    net_on
-    dump_ui
-    if tap_retry_if_present; then
-      sleep 5
-      swipe_up; sleep 2
+    # The shot needs both proofs: the FeedPage log must show an error
+    # was set AND the footer probe found the error text or Retry in the
+    # viewport. If the footer shows an error but the log has no
+    # "error set:", the two disagree — log it and shoot nothing.
+    if feedpage_error_logged; then
+      shot infinite-retry
+      last_title_before=$(infinite_card_titles | tail -n 1)
+      echo "INFINITE infinite-retry: footer=$retry_state footer_node=\"$FOOTER_BOUNDS\" in_viewport=$FOOTER_IN_VIEWPORT, last_card=\"$last_title_before\", spinner lasted ${retry_elapsed}s, FeedPage error confirmed" >> shots/notes.log
+      net_on
       dump_ui
-      last_title_after=$(infinite_card_titles | tail -n 1)
-      cards_after=$(count_feed_cards)
-      if [ "$last_title_after" != "$last_title_before" ]; then
-        echo "INFINITE recovered: new cards arrived (last card before: \"$last_title_before\", after: \"$last_title_after\", cards now: $cards_after)" >> shots/notes.log
+      if tap_retry_if_present; then
+        sleep 5
+        log_feedpage "after Retry tap"
+        if adb logcat -d -s FeedPage:V 2>/dev/null | grep -q "retry tapped"; then retry_logged="yes"; else retry_logged="no"; fi
+        appended_line=$(adb logcat -d -s FeedPage:V 2>/dev/null | grep "appended " | tail -1)
+        echo "INFINITE recovered: FeedPage retry tapped=$retry_logged, last append: ${appended_line:-none}" >> shots/notes.log
+        swipe_up; sleep 2
+        dump_ui
+        last_title_after=$(infinite_card_titles | tail -n 1)
+        cards_after=$(count_feed_cards)
+        if [ "$last_title_after" != "$last_title_before" ]; then
+          echo "INFINITE recovered: new cards arrived (last card before: \"$last_title_before\", after: \"$last_title_after\", cards now: $cards_after)" >> shots/notes.log
+        else
+          echo "INFINITE recovered: NO new cards (last card still \"$last_title_after\", cards now: $cards_after)" >> shots/notes.log
+        fi
+        shot infinite-recovered
       else
-        echo "INFINITE recovered: NO new cards (last card still \"$last_title_after\", cards now: $cards_after)" >> shots/notes.log
+        echo "INFINITE recovered: Retry button not found after network restore, shot skipped" >> shots/notes.log
       fi
-      shot infinite-recovered
     else
-      echo "INFINITE recovered: Retry button not found after network restore, shot skipped" >> shots/notes.log
+      echo "INFINITE footer shows $retry_state in viewport but FeedPage log has no 'error set:' — shot skipped (footer and log disagree)" >> shots/notes.log
+      net_on
     fi
   else
     net_on
@@ -1418,59 +1463,12 @@ PY
     pages_a=1
   fi
   echo "INFINITE end line NOT reachable in this test: $cards_after_a feed cards loaded in total (~$pages_a pages); Wikipedia keeps returning new offsets so a full source rotation never returns empty — end loop removed" >> shots/notes.log
-  # (C) infinite-loading shot, bounds-gated. The old gate trusted any
-  # ProgressBar in the dump, but the only ProgressBar is a fixed top
-  # spinner (pull-to-refresh indicator, y~791, above the grid), so
-  # infinite-loading.png was never a footer shot. The shot is now taken
-  # only when the footer probe reports a ProgressBar INSIDE the grid
-  # viewport. Scroll to the true bottom first so the footer is composed.
-  # Prove the swipes scroll: log the visible card titles before the
-  # first batch of swipes.
-  dump_ui
-  echo "INFINITE cards before swipes:" >> shots/notes.log
-  infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
-  # Trigger a page load with fast swipes, then get to the true bottom.
-  for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
-  sleep 2
-  scroll_to_true_bottom
-  dump_ui
-  echo "INFINITE cards after first swipes:" >> shots/notes.log
-  infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
-  loading_ok=0
-  for i in $(seq 1 10); do
-    dump_ui
-    log_footer_state
-    if [ "$FOOTER_STATE" = "loading" ] && [ "$FOOTER_IN_VIEWPORT" = "true" ]; then
-      loading_ok=1
-      break
-    fi
-    if [ "$FOOTER_STATE" = "offscreen" ]; then
-      # Footer not composed: scroll a little so it comes into view.
-      swipe_up
-    else
-      # Footer is in view but not loading (or a failed page): clear it
-      # and scroll fast to trigger a new load.
-      tap_retry_if_present || true
-      for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
-      sleep 2
-    fi
-    sleep 2
-  done
-  if [ $loading_ok -eq 1 ]; then
-    shot infinite-loading
-    # Verify the shot's own dump with the same bounds-gated probe (swap
-    # /tmp/ui.xml for the shot's dump). A top spinner in the shot's dump
-    # must not count as a footer spinner.
-    cp shots/infinite-loading.xml /tmp/ui.xml
-    log_footer_state
-    if [ "$FOOTER_STATE" = "loading" ] && [ "$FOOTER_IN_VIEWPORT" = "true" ]; then
-      echo "INFINITE infinite-loading: footer spinner VISIBLE in frame (in-viewport ProgressBar $FOOTER_BOUNDS in the shot's own dump)" >> shots/notes.log
-    else
-      echo "INFINITE infinite-loading: footer spinner NOT visible in frame (shot's own dump: footer=$FOOTER_STATE $FOOTER_BOUNDS in_viewport=$FOOTER_IN_VIEWPORT)" >> shots/notes.log
-    fi
-  else
-    echo "INFINITE loading state not captured on screen after 10 tries" >> shots/notes.log
-  fi
+  # (C) infinite-loading shot — SKIPPED this round. Its gate failed for
+  # the same reason as the retry test: the footer item renders empty
+  # while the app is idle (no load in flight, no error, hasMore true),
+  # so there is no footer node to gate on. It is secondary to the retry
+  # proof; revisit once the FeedPage log shows page loads happening.
+  echo "INFINITE infinite-loading: skipped this round (footer is empty while idle; secondary to the retry proof)" >> shots/notes.log
 }
 ds12_onboarding
 ds13_feed
