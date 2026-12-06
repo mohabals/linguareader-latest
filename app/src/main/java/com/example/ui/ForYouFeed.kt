@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,8 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -225,13 +225,20 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
 
         Spacer(modifier = Modifier.height(LabSpacing.s8))
 
-        PullToRefreshBox(
-            isRefreshing = feedIsRefreshing,
-            onRefresh = { viewModel.refreshFeed() },
-            state = rememberPullToRefreshState(),
+        // LABFEED (temporary diagnostic): PullToRefreshBox replaced by a
+        // plain Box. The pixels show nothing drawn inside the refresh box —
+        // no skeleton, no empty/error state, no grid — so the container is
+        // suspected of measuring 0 height. If cards appear with a plain
+        // Box, PullToRefreshBox is the culprit and we keep the plain
+        // container (the Refresh icon in the header row is the refresh
+        // control). onSizeChanged prints the measured size either way.
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .onSizeChanged { size ->
+                    Log.d("LABFEED", "ForYouFeed container size=$size")
+                }
         ) {
             if (feedIsLoading && feedArticles.isEmpty()) {
                 LazyVerticalStaggeredGrid(
@@ -387,7 +394,11 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                         bottom = LabSpacing.s24
                     ),
                     state = gridState,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged { size ->
+                            Log.d("LABFEED", "ForYouFeed grid size=$size")
+                        }
                 ) {
                     items(feedArticles, key = { it.id }, contentType = { "feedCard" }) { article ->
                         FeedCard(

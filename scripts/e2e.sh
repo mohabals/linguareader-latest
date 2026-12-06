@@ -821,6 +821,19 @@ lab1() {
     # a blank grid.
     if ! lab1_poll_feed_cards 60; then echo "LAB1 lab1-explore$suffix FEED NEVER LOADED" >> shots/notes.log; fi
     shot "lab1-explore$suffix"
+    # LABFEED probe (light only): tap the Technology chip and see whether
+    # a topic feed fills while "All" stays blank. If Technology shows cards
+    # and All does not, the bug is in the interests/trending branch of
+    # fetchFeedInitialBatch, not in every source.
+    if [ -z "$suffix" ]; then
+      tap_exact "Technology" 3
+      sleep 8
+      shot lab1-explore-topic
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      topic_cards=$(grep -o -E 'text="(Wikipedia|Global Voices|Wikisource)"' /tmp/ui.xml | wc -l)
+      echo "LAB1 lab1-explore-topic TECHNOLOGY cards=$topic_cards" >> shots/notes.log
+    fi
     ensure_app; nav_settings; sleep 2; lab1_top
     if ! lab1_poll "Account" 15; then echo "LAB1 lab1-settings$suffix NOT ON SETTINGS" >> shots/notes.log; fi
     shot "lab1-settings$suffix"
@@ -868,6 +881,9 @@ ds14_feed
 lab1
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
+# LABFEED: full logcat with timestamps, so the LABFEED diagnostics from the
+# app are published to ci-artifacts-lab for the run to be read directly.
+adb logcat -d -v time > shots/logcat.txt
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
 
 # DS PR 11: no-op re-trigger — PR-run publish step hit a ci-artifacts push race; no functional change.
