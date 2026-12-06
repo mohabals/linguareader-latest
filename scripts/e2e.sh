@@ -978,10 +978,45 @@ PY
   log_feed_titles ds15-feed-nointerests
   shot ds15-feed-nointerests
 }
+infinite_scroll() {
+  # Local helpers (do not hoist).
+  poll_feed_cards() {
+    local tries=$(( ${1:-30} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "For you" /tmp/ui.xml; then
+        if grep -qi "Wikipedia" /tmp/ui.xml || grep -qi "Global Voices" /tmp/ui.xml || grep -qi "Wikisource" /tmp/ui.xml; then return 0; fi
+      fi
+      sleep 2
+    done
+    return 1
+  }
+  # Go to Explore and wait for the first cards.
+  ensure_app; nav_discover; sleep 2
+  if ! poll_feed_cards 30; then echo "INFINITE go_feed: feed cards not visible" >> shots/notes.log; return 1; fi
+  # (1) Loading state: scroll fast to the bottom so a page is in flight,
+  # then capture immediately while the footer spinner should be showing.
+  for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
+  shot infinite-loading
+  if grep -qi "android.widget.ProgressBar" shots/infinite-loading.xml; then echo "INFINITE infinite-loading: spinner visible" >> shots/notes.log; else echo "INFINITE infinite-loading: no spinner in dump" >> shots/notes.log; fi
+  # (2) End of feed: keep scrolling until the end line appears, then capture.
+  end_ok=0
+  for i in $(seq 1 40); do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "You are all caught up" /tmp/ui.xml; then end_ok=1; break; fi
+    swipe_up; sleep 2
+  done
+  if [ $end_ok -eq 0 ]; then echo "INFINITE END LINE NOT REACHED after 40 scrolls" >> shots/notes.log; fi
+  shot infinite-end
+}
 ds12_onboarding
 ds13_feed
 ds14_feed
 ds15_feed
+infinite_scroll
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
