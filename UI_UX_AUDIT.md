@@ -78,13 +78,18 @@ The interface as it exists on `main` at `c60f244`: what each screen does, which 
 
 ## 6. Post-fix measurements
 
-Recorded from the CI run on `c60f244` (light and dark sign-in, sign-up). Filled in when that run's screenshots were read; see the delivery message accompanying this document for the same numbers.
+Recorded from the CI run whose head is `89af50b` (the app code is identical to `c60f244`; the commits after it only add research documents). Pixel values were sampled from the published PNGs (1080x2400) with PIL: the dominant background colour of the screen and the dominant glyph colour of each text band, then the WCAG 2.1 contrast formula. No value here is judged by eye.
 
 | Element | Light: fg / bg | Light contrast | Dark: fg / bg | Dark contrast |
 | --- | --- | --- | --- | --- |
-| Title "Bilingual Reader" | pending | pending | pending | pending |
-| Subtitle | pending | pending | pending | pending |
-| Body / button labels | pending | pending | pending | pending |
+| Title "Bilingual Reader" | #1D1B20 on #FEF7FF | 16.23:1 | #E6E0E9 on #141218 | 14.35:1 |
+| Subtitle "Read in two languages, side by side." | #49454F on #FEF7FF | 8.88:1 | #CAC4D0 on #141218 | 10.91:1 |
+| "Log in" primary button label | #FFFFFF on #6750A4 | 6.44:1 | #381E72 on #D0BCFF | 7.71:1 |
+| "Continue with Google" label on its fixed white container | #000000 on #FFFFFF | 21.00:1 | #000000 on #FFFFFF | 21.00:1 |
+
+Every pair clears WCAG AA for normal text (4.5:1). All of them clear AAA (7:1) except the light "Log in" label at 6.44:1, which still clears AA comfortably. The `c45076d` failure (title 1.08:1, subtitle 2.3:1) is fixed.
+
+Only the elements above were sampled. The email/password field labels, the "or" divider and the secondary links were not measured, and neither were the sign-up screen's own bands.
 
 ---
 
