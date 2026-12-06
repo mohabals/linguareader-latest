@@ -53,6 +53,7 @@ import com.example.ui.lab.LabSpring
 import com.example.ui.lab.LabType
 import com.example.ui.lab.labColors
 import com.example.ui.lab.rememberLabHaptics
+import com.example.ui.lab.LabRadius
 import com.example.viewmodel.ReaderViewModel
 
 @Composable
@@ -224,7 +225,7 @@ fun SavedScreen(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(RoundedCornerShape(7.dp))
+                                    .clip(RoundedCornerShape(LabRadius.s8))
                                     .background(colors.systemBlue),
                                 contentAlignment = Alignment.Center
                             ) {

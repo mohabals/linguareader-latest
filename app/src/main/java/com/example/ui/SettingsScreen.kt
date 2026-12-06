@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.ui.lab.*
+import com.example.ui.lab.LabRadius
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -212,7 +213,7 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
-                                .clip(RoundedCornerShape(7.dp))
+                                .clip(RoundedCornerShape(LabRadius.s8))
                                 .background(colors.systemBlue),
                             contentAlignment = Alignment.Center
                         ) {
@@ -254,7 +255,7 @@ fun SettingsScreen(
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(LabRadius.s12),
                                 colors = textFieldColors
                             )
                             OutlinedTextField(
@@ -264,7 +265,7 @@ fun SettingsScreen(
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(LabRadius.s12),
                                 colors = textFieldColors
                             )
 
@@ -283,7 +284,7 @@ fun SettingsScreen(
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(LabRadius.s12),
                                 colors = textFieldColors
                             )
 
@@ -333,7 +334,7 @@ fun SettingsScreen(
                                 },
                                 enabled = !isPasswordLoading,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(LabRadius.s12),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = colors.systemBlue,
                                     contentColor = Color.White
@@ -377,7 +378,7 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(RoundedCornerShape(7.dp))
+                                    .clip(RoundedCornerShape(LabRadius.s8))
                                     .background(if (isLabBuild) colors.secondaryLabel else colors.systemBlue),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -458,7 +459,7 @@ fun SettingsScreen(
                                 placeholder = { Text("DELETE") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(LabRadius.s12),
                                 colors = textFieldColors
                             )
                             Spacer(modifier = Modifier.height(LabSpacing.s16))
@@ -554,7 +555,7 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(LabRadius.s12))
                                     .background(if (isSelected) colors.systemBlue else colors.fill)
                                     .clickable {
                                         haptics.select()
@@ -606,7 +607,7 @@ fun SettingsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(LabRadius.s16))
                             .background(colors.fill)
                             .padding(LabSpacing.s16),
                         contentAlignment = Alignment.Center
@@ -978,7 +979,7 @@ fun SettingsScreen(
                         learningSheet = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(LabRadius.s12),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.systemBlue,
                         contentColor = Color.White

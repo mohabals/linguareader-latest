@@ -1,4 +1,6 @@
 package com.example.ui
+import com.example.ui.lab.LabRadius
+import com.example.ui.lab.LabSpacing
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -148,7 +150,7 @@ fun WikipediaReaderComponent(
                         CircularProgressIndicator(
                             modifier = Modifier
                                 .size(22.dp)
-                                .padding(end = 8.dp),
+                                .padding(end = LabSpacing.s8),
                             color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 2.dp
                         )
@@ -179,7 +181,7 @@ fun WikipediaReaderComponent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8)
                     ) {
                         Text(
                             text = if (wikiTotalSentences == 0) {
@@ -190,7 +192,7 @@ fun WikipediaReaderComponent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(LabSpacing.s4))
                         if (wikiTotalSentences == 0) {
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         } else {
@@ -209,24 +211,24 @@ fun WikipediaReaderComponent(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(LabSpacing.s12),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                         ),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(LabRadius.s16)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp)
+                                .padding(LabSpacing.s16)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.TextFields,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(LabSpacing.s8))
                             Text(
                                 text = "Font Size: ${(textSizeMultiplier * 100).toInt()}%",
                                 style = MaterialTheme.typography.bodySmall,
@@ -246,7 +248,7 @@ fun WikipediaReaderComponent(
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             CircularProgressIndicator()
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(LabSpacing.s16))
                             Text(
                                 text = wikiMsg ?: "Loading article...",
                                 style = MaterialTheme.typography.bodyMedium
@@ -260,7 +262,7 @@ fun WikipediaReaderComponent(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(24.dp)
+                            modifier = Modifier.padding(LabSpacing.s24)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Article,
@@ -268,7 +270,7 @@ fun WikipediaReaderComponent(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                 modifier = Modifier.size(64.dp)
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(LabSpacing.s16))
                             Text(
                                 text = "No readable sentences found in this article.",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -283,8 +285,8 @@ fun WikipediaReaderComponent(
                         modifier = Modifier
                             .fillMaxSize()
                             .testTag("wikipedia_sentence_feed"),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(start = LabSpacing.s16, end = LabSpacing.s16, top = LabSpacing.s12, bottom = LabSpacing.s24),
+                        verticalArrangement = Arrangement.spacedBy(LabSpacing.s12),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         itemsIndexed(
@@ -339,7 +341,7 @@ fun WikipediaReaderComponent(
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                    .padding(start = LabSpacing.s16, end = LabSpacing.s16, bottom = LabSpacing.s16)
                     .zIndex(10f)
             ) {
                 selectedWordInfo?.let { parseDetails ->

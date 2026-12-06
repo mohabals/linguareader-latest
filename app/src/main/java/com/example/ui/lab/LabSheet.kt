@@ -43,7 +43,7 @@ fun LabSheet(
                 modifier = Modifier
                     .padding(top = LabSpacing.s8)
                     .size(width = 36.dp, height = 5.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .clip(RoundedCornerShape(LabRadius.s8))
                     .background(colors.tertiaryLabel)
             )
         },

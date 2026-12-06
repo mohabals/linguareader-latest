@@ -76,6 +76,7 @@ import com.example.ui.lab.LabSpacing
 import com.example.ui.lab.LabSpring
 import com.example.ui.lab.LabType
 import com.example.ui.lab.labColors
+import com.example.ui.lab.LabRadius
 import com.example.util.LanguageUtils
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -139,10 +140,13 @@ fun SentenceItemView(
     // expanded is distinguished by the systemBlue border below.
     val containerColor = colors.card
 
+    // De-emphasis: hierarchy comes from the page background versus card
+    // contrast, not from outlines. The unselected card has no border; only
+    // the expanded (selected) card shows the blue selection border.
     val borderStroke = if (isExpanded) {
         BorderStroke(1.dp, colors.systemBlue)
     } else {
-        BorderStroke(1.dp, colors.separator)
+        null
     }
 
     Card(
@@ -151,7 +155,7 @@ fun SentenceItemView(
             isExpanded = !isExpanded
         },
         // Stock M3 Card: default elevation. Layout, chips, splitting and
-        // behaviour unchanged; border stays 1dp.
+        // behaviour unchanged; no decorative border on the unselected card.
         modifier = modifier
             .fillMaxWidth()
             .testTag("sentence_card_$index")
@@ -159,7 +163,7 @@ fun SentenceItemView(
                 animationSpec = LabSpring.content<IntSize>()
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LabRadius.s16),
         border = borderStroke
     ) {
         Column(
@@ -171,13 +175,13 @@ fun SentenceItemView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = LabSpacing.s8),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8)
                 ) {
                     Text(
                         text = "CARD #${index + 1}",
@@ -191,11 +195,11 @@ fun SentenceItemView(
                     if (isStoppedHere) {
                         Surface(
                             color = colors.fill,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(LabRadius.s12)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = LabSpacing.s8, vertical = LabSpacing.s4)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Check,
@@ -203,7 +207,7 @@ fun SentenceItemView(
                                     tint = colors.systemBlue,
                                     modifier = Modifier.size(12.dp)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(LabSpacing.s4))
                                 Text(
                                     text = "Last stopped here",
                                     style = LabType.caption1.copy(
@@ -272,8 +276,8 @@ fun SentenceItemView(
                         sentence.originalText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
                     }
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(LabSpacing.s4),
+                        verticalArrangement = Arrangement.spacedBy(LabSpacing.s4),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         words.forEach { word ->
@@ -281,7 +285,7 @@ fun SentenceItemView(
                             val chipTarget = cleanWord.ifEmpty { word }
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(LabRadius.s12))
                                     // Grey pill on the card (lab fill); the
                                     // expanded state is carried by the accent text,
                                     // not by a tinted background (opaque only).
@@ -293,7 +297,7 @@ fun SentenceItemView(
                                         },
                                         role = Role.Button
                                     )
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    .padding(horizontal = LabSpacing.s8, vertical = LabSpacing.s4)
                             ) {
                                 Text(
                                     text = word,
@@ -326,7 +330,7 @@ fun SentenceItemView(
 
             // Optional inline translation if explicitly enabled by caller
             if (alwaysShowTranslation && !isExpanded) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(LabSpacing.s8))
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
@@ -355,14 +359,14 @@ fun SentenceItemView(
                 Column(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                     HorizontalDivider(
                         color = colors.separator,
                         thickness = 1.dp
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                     Text(
                         text = translationHeader,
@@ -375,7 +379,7 @@ fun SentenceItemView(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                     if (sentence.translatedText.isNotBlank()) {
                         CompositionLocalProvider(
@@ -410,7 +414,7 @@ fun SentenceItemView(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                     // Card action controls (Gemini AI, TTS, Google Translate, Stopped Here, Copy)
                     Row(

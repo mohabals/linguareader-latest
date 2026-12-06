@@ -66,6 +66,7 @@ import com.example.ui.lab.LabSpacing
 import com.example.ui.lab.LabType
 import com.example.ui.lab.labColors
 import com.example.ui.lab.rememberLabHaptics
+import com.example.ui.lab.LabRadius
 import com.example.viewmodel.ReaderViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -189,7 +190,7 @@ fun DiscoverScreen(
                         viewModel.searchWikipedia()
                     }
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(LabRadius.s20),
                 textStyle = LabType.body.copy(color = colors.label),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = colors.systemBlue,
@@ -237,7 +238,7 @@ fun DiscoverScreen(
                 ) {
                     repeat(3) {
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(LabRadius.s16),
                             colors = CardDefaults.cardColors(
                                 containerColor = colors.card
                             ),
@@ -250,7 +251,7 @@ fun DiscoverScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(54.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(LabRadius.s12))
                                         .background(colors.fill)
                                 )
                                 Spacer(modifier = Modifier.width(LabSpacing.s8))
@@ -261,14 +262,14 @@ fun DiscoverScreen(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.7f)
-                                            .height(16.dp)
-                                            .background(colors.fill, RoundedCornerShape(4.dp))
+                                            .height(LabSpacing.s16)
+                                            .background(colors.fill, RoundedCornerShape(LabRadius.s8))
                                     )
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.45f)
-                                            .height(8.dp)
-                                            .background(colors.fill, RoundedCornerShape(4.dp))
+                                            .height(LabSpacing.s8)
+                                            .background(colors.fill, RoundedCornerShape(LabRadius.s8))
                                     )
                                 }
                             }
@@ -284,7 +285,7 @@ fun DiscoverScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = colors.card
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(LabRadius.s12),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = LabSpacing.s16, vertical = LabSpacing.s8)
@@ -348,7 +349,7 @@ fun DiscoverScreen(
                 ) {
                     items(wikiSuggestions, key = { it.pageId }, contentType = { "article" }) { article ->
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(LabRadius.s16),
                             colors = CardDefaults.cardColors(
                                 containerColor = colors.card
                             ),
@@ -371,7 +372,7 @@ fun DiscoverScreen(
                                             contentDescription = article.title,
                                             modifier = Modifier
                                                 .size(54.dp)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(LabRadius.s12))
                                                 .background(colors.fill),
                                             contentScale = ContentScale.Crop
                                         )
@@ -380,7 +381,7 @@ fun DiscoverScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(54.dp)
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(RoundedCornerShape(LabRadius.s12))
                                                 .background(colors.fill),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -439,7 +440,7 @@ fun DiscoverScreen(
                                             onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(LabRadius.s12),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = colors.systemBlue,
                                             contentColor = Color.White,
@@ -467,7 +468,7 @@ fun DiscoverScreen(
                                             onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(LabRadius.s12),
                                         colors = ButtonDefaults.outlinedButtonColors(
                                             contentColor = colors.systemBlue,
                                             disabledContentColor = colors.secondaryLabel

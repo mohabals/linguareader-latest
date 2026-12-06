@@ -49,6 +49,7 @@ import com.example.ui.lab.LabSheet
 import com.example.ui.lab.LabSpacing
 import com.example.ui.lab.LabType
 import com.example.ui.lab.labColors
+import com.example.ui.lab.LabRadius
 import com.example.model.Story
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
@@ -259,7 +260,7 @@ fun WordParserHudOverlay(
                 bottom = LabSpacing.s8
             )
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(LabSpacing.s8))
             // Word title & quick TTS row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -275,7 +276,7 @@ fun WordParserHudOverlay(
                             ),
                             color = colors.label
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(LabSpacing.s8))
                         Text(
                             text = parseDetails.phonetic,
                             style = LabType.callout.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
@@ -291,7 +292,7 @@ fun WordParserHudOverlay(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(LabSpacing.s4)) {
                     IconButton(
                         onClick = onSpeak,
                         modifier = Modifier
@@ -336,11 +337,11 @@ fun WordParserHudOverlay(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(LabSpacing.s8))
 
             HorizontalDivider(color = colors.separator)
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(LabSpacing.s8))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -352,7 +353,7 @@ fun WordParserHudOverlay(
                     tint = colors.systemBlue,
                     modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(LabSpacing.s8))
                 Text(
                     text = parseDetails.translation,
                     style = LabType.title3,
@@ -360,14 +361,14 @@ fun WordParserHudOverlay(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(LabSpacing.s8))
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(LabRadius.s12))
                     .background(colors.fill)
-                    .padding(16.dp)
+                    .padding(LabSpacing.s16)
             ) {
                 Text(
                     text = parseDetails.contextNotes,

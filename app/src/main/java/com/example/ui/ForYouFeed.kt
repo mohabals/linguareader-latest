@@ -68,6 +68,7 @@ import com.example.ui.lab.LabSpring
 import com.example.ui.lab.LabType
 import com.example.ui.lab.labColors
 import com.example.ui.lab.rememberLabHaptics
+import com.example.ui.lab.LabRadius
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.flow.collect
 
@@ -174,7 +175,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                 )
                 Surface(
                     color = chipBackground,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(LabRadius.s20),
                     modifier = Modifier
                         .semantics { contentDescription = "Topic $topic" }
                         .clickable(
@@ -224,7 +225,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                 ) {
                     items(4, contentType = { "feedSkeleton" }) {
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(LabRadius.s16),
                             colors = CardDefaults.cardColors(
                                 containerColor = colors.card
                             ),
@@ -244,19 +245,19 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.7f)
-                                            .height(16.dp)
+                                            .height(LabSpacing.s16)
                                             .background(
                                                 colors.fill,
-                                                RoundedCornerShape(4.dp)
+                                                RoundedCornerShape(LabRadius.s8)
                                             )
                                     )
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.45f)
-                                            .height(8.dp)
+                                            .height(LabSpacing.s8)
                                             .background(
                                                 colors.fill,
-                                                RoundedCornerShape(4.dp)
+                                                RoundedCornerShape(LabRadius.s8)
                                             )
                                     )
                                 }
@@ -295,7 +296,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                             containerColor = colors.systemBlue,
                             contentColor = Color.White
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(LabRadius.s12)
                     ) {
                         Text("Retry", style = LabType.headline)
                     }
@@ -338,7 +339,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                             containerColor = colors.systemBlue,
                             contentColor = Color.White
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(LabRadius.s12)
                     ) {
                         Text("Retry", style = LabType.headline)
                     }
@@ -398,7 +399,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                                 )
                                 offlineArticles.forEach { cached ->
                                     Card(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(LabRadius.s12),
                                         colors = CardDefaults.cardColors(
                                             containerColor = colors.card
                                         ),
@@ -441,7 +442,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                                             }
                                             Surface(
                                                 color = colors.fill,
-                                                shape = RoundedCornerShape(12.dp)
+                                                shape = RoundedCornerShape(LabRadius.s12)
                                             ) {
                                                 Text(
                                                     text = "Offline",
@@ -479,7 +480,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                                     recentSearchHistory.forEach { q ->
                                         Surface(
                                             color = colors.card,
-                                            shape = RoundedCornerShape(20.dp),
+                                            shape = RoundedCornerShape(LabRadius.s20),
                                             modifier = Modifier.clickable(
                                                 role = Role.Button,
                                                 onClick = {
@@ -519,7 +520,7 @@ private fun FeedCard(
     val colors = labColors()
     val haptics = rememberLabHaptics()
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LabRadius.s16),
         colors = CardDefaults.cardColors(
             containerColor = colors.card
         ),
@@ -552,8 +553,8 @@ private fun FeedCard(
                         .height(120.dp)
                         .clip(
                             RoundedCornerShape(
-                                topStart = 16.dp,
-                                topEnd = 16.dp
+                                topStart = LabRadius.s16,
+                                topEnd = LabRadius.s16
                             )
                         ),
                     contentScale = ContentScale.Crop
@@ -584,7 +585,7 @@ private fun FeedCard(
                         modifier = Modifier.weight(1f)
                     )
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(LabRadius.s8),
                         color = colors.fill
                     ) {
                         Text(

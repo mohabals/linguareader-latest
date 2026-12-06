@@ -94,6 +94,7 @@ import com.example.ui.lab.LabSpring
 import com.example.ui.lab.LabType
 import com.example.ui.lab.labColors
 import com.example.ui.lab.rememberLabHaptics
+import com.example.ui.lab.LabRadius
 import com.example.viewmodel.ReaderViewModel
 
 /**
@@ -174,7 +175,7 @@ fun LibraryScreen(
                                     containerColor = colors.systemBlue,
                                     contentColor = Color.White
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(LabRadius.s12)
                             ) {
                                 Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(LabSpacing.s8))
@@ -245,7 +246,7 @@ fun LibraryScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(LabRadius.s12),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colors.systemBlue,
                                 contentColor = Color.White
@@ -263,7 +264,7 @@ fun LibraryScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(LabRadius.s12),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colors.card,
                                 contentColor = colors.label
@@ -300,7 +301,7 @@ fun LibraryScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(28.dp)
-                                        .clip(RoundedCornerShape(7.dp))
+                                        .clip(RoundedCornerShape(LabRadius.s8))
                                         .background(colors.systemBlue),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -389,7 +390,7 @@ fun LibraryScreen(
                                                     containerColor = colors.systemBlue,
                                                     contentColor = Color.White
                                                 ),
-                                                shape = RoundedCornerShape(12.dp)
+                                                shape = RoundedCornerShape(LabRadius.s12)
                                             ) {
                                                 Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                                                 Spacer(modifier = Modifier.width(LabSpacing.s8))
@@ -420,7 +421,7 @@ fun LibraryScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .size(28.dp)
-                                                        .clip(RoundedCornerShape(7.dp))
+                                                        .clip(RoundedCornerShape(LabRadius.s8))
                                                         .background(if (isSelected) colors.systemBlue else colors.fill),
                                                     contentAlignment = Alignment.Center
                                                 ) {
@@ -502,7 +503,7 @@ fun LibraryScreen(
                             onClick = { haptics.tap(); viewModel.loadAutomaticWikipediaArticles(wikiLang) },
                             modifier = Modifier
                                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(RoundedCornerShape(24.dp))
+                                .clip(RoundedCornerShape(LabRadius.s28))
                                 .background(colors.fill)
                         ) {
                             Icon(
@@ -529,7 +530,7 @@ fun LibraryScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(64.dp)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(RoundedCornerShape(LabRadius.s12))
                                             .background(colors.fill)
                                     )
                                     Spacer(modifier = Modifier.width(LabSpacing.s12))
@@ -537,15 +538,15 @@ fun LibraryScreen(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth(0.8f)
-                                                .height(16.dp)
-                                                .background(colors.fill, RoundedCornerShape(4.dp))
+                                                .height(LabSpacing.s16)
+                                                .background(colors.fill, RoundedCornerShape(LabRadius.s8))
                                         )
                                         Spacer(modifier = Modifier.height(LabSpacing.s8))
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth(0.6f)
-                                                .height(8.dp)
-                                                .background(colors.fill, RoundedCornerShape(4.dp))
+                                                .height(LabSpacing.s8)
+                                                .background(colors.fill, RoundedCornerShape(LabRadius.s8))
                                         )
                                     }
                                 }
@@ -585,7 +586,7 @@ fun LibraryScreen(
                                         containerColor = colors.systemBlue,
                                         contentColor = Color.White
                                     ),
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(LabRadius.s12)
                                 ) {
                                     Text("Refresh", style = LabType.headline)
                                 }
@@ -612,7 +613,7 @@ fun LibraryScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(64.dp)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(RoundedCornerShape(LabRadius.s12))
                                             .background(colors.fill),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -838,7 +839,7 @@ fun LibraryScreen(
                 placeholder = { Text("E.g. German Readings, Italian Clips") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(LabRadius.s12),
                 colors = labTextFieldColors()
             )
 
@@ -866,7 +867,7 @@ fun LibraryScreen(
                         containerColor = colors.systemBlue,
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(LabRadius.s12)
                 ) {
                     Text("Create")
                 }
@@ -985,7 +986,7 @@ fun LibraryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(100.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(LabRadius.s12),
                 colors = labTextFieldColors()
             )
 
@@ -1029,7 +1030,7 @@ fun LibraryScreen(
                         containerColor = colors.systemBlue,
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(LabRadius.s12)
                 ) {
                     Text("Open Translate App")
                 }
@@ -1076,7 +1077,7 @@ fun LibraryScreen(
                     placeholder = { Text("E.g. Chapter 1, Short Story") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(LabRadius.s12),
                     colors = labTextFieldColors()
                 )
 
@@ -1096,7 +1097,7 @@ fun LibraryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(160.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(LabRadius.s12),
                     colors = labTextFieldColors()
                 )
 
@@ -1106,7 +1107,7 @@ fun LibraryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(LabRadius.s12))
                         .background(colors.fill)
                         .clickable {
                             haptics.tap()
@@ -1162,7 +1163,7 @@ fun LibraryScreen(
                             containerColor = colors.systemBlue,
                             contentColor = Color.White
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(LabRadius.s12)
                     ) {
                         Text("Create & Read")
                     }
@@ -1185,7 +1186,7 @@ fun DashboardStatTile(
     Surface(
         modifier = modifier.clickable { haptics.tap(); onClick() },
         color = colors.card,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(LabRadius.s16)
     ) {
         Column(
             modifier = Modifier

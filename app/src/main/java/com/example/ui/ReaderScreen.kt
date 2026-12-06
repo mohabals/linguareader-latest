@@ -45,6 +45,7 @@ import com.example.ui.lab.LabSheet
 import com.example.ui.lab.LabSpacing
 import com.example.ui.lab.LabType
 import com.example.ui.lab.labColors
+import com.example.ui.lab.LabRadius
 import com.example.viewmodel.ReaderViewModel
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -149,7 +150,7 @@ fun ReaderScreen(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(24.dp)
+                            modifier = Modifier.padding(LabSpacing.s24)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LibraryBooks,
@@ -157,13 +158,13 @@ fun ReaderScreen(
                                 tint = colors.tertiaryLabel,
                                 modifier = Modifier.size(64.dp)
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(LabSpacing.s16))
                             Text(
                                 text = "No story selected",
                                 style = LabType.title2,
                                 color = colors.label
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(LabSpacing.s8))
                             Text(
                                 text = "Go to the Library screen to select a story or create a group category to manage your learning materials.",
                                 style = LabType.body,
@@ -171,14 +172,14 @@ fun ReaderScreen(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.widthIn(max = 320.dp)
                             )
-                            Spacer(modifier = Modifier.height(24.dp))
+                            Spacer(modifier = Modifier.height(LabSpacing.s24))
                             Button(
                                 onClick = onNavigateToLibrary,
                                 colors = ButtonDefaults.buttonColors(containerColor = colors.systemBlue, contentColor = androidx.compose.ui.graphics.Color.White),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(LabSpacing.s8))
                                 Text("Open Library Tab")
                             }
                         }
@@ -192,7 +193,7 @@ fun ReaderScreen(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(24.dp)
+                        modifier = Modifier.padding(LabSpacing.s24)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Book,
@@ -200,13 +201,13 @@ fun ReaderScreen(
                             tint = colors.tertiaryLabel,
                             modifier = Modifier.size(64.dp)
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(LabSpacing.s16))
                         Text(
                             text = activeStory?.title ?: "Empty Story",
                             style = LabType.title2,
                             color = colors.label
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(LabSpacing.s8))
                         Text(
                             text = "This story has no sentences imported yet. Type/paste aligned paragraphs, or load a text file directly mapping original to translations.",
                             style = LabType.body,
@@ -214,16 +215,16 @@ fun ReaderScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.widthIn(max = 320.dp)
                         )
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(LabSpacing.s24))
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(LabSpacing.s8)) {
                             Button(
                                 onClick = { showImportDialog = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = colors.systemBlue, contentColor = androidx.compose.ui.graphics.Color.White),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(LabSpacing.s8))
                                 Text("Import Alignments")
                             }
                         }
@@ -284,7 +285,7 @@ fun ReaderScreen(
                 contentColor = androidx.compose.ui.graphics.Color.White,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 32.dp, end = 24.dp)
+                    .padding(bottom = LabSpacing.s32, end = LabSpacing.s24)
                     .size(64.dp)
             ) {
                 Icon(
@@ -303,7 +304,7 @@ fun ReaderScreen(
                 contentColor = colors.secondaryLabel,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(bottom = 32.dp, start = 24.dp)
+                    .padding(bottom = LabSpacing.s32, start = LabSpacing.s24)
                     .size(52.dp)
             ) {
                 Icon(
@@ -348,7 +349,7 @@ fun ReaderScreen(
                         style = LabType.title2,
                         color = colors.label
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                     Text(
                         text = "Instructions: Input sentences. Each line represents one translation pair divided by the '|' pipe character.",
@@ -356,15 +357,15 @@ fun ReaderScreen(
                         color = colors.secondaryLabel
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                     // Formatting Helper Box
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(LabRadius.s12))
                             .background(colors.fill)
-                            .padding(16.dp)
+                            .padding(LabSpacing.s16)
                     ) {
                         Text(
                             text = "Original sentence | Translation\n\u042f \u0436\u0438\u0432\u0443 \u0432 \u041c\u043e\u0441\u043a\u0432\u0435. | I live in Moscow.",
@@ -373,7 +374,7 @@ fun ReaderScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s16))
 
                     OutlinedTextField(
                         value = textInput,
@@ -382,7 +383,7 @@ fun ReaderScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(160.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(LabRadius.s12),
                         textStyle = LabType.body,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = colors.systemBlue,
@@ -393,19 +394,19 @@ fun ReaderScreen(
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                     // Text File Attachment Selector Panel
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(LabRadius.s12))
                             .background(colors.fill)
                             .clickable {
                                 filePickerLauncher.launch("text/plain")
                             }
-                            .padding(16.dp),
+                            .padding(LabSpacing.s16),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
@@ -415,7 +416,7 @@ fun ReaderScreen(
                             tint = colors.systemBlue,
                             modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(LabSpacing.s8))
                         Text(
                             text = "Load from a (.txt) file",
                             style = LabType.callout.copy(fontWeight = FontWeight.Bold),
@@ -423,7 +424,7 @@ fun ReaderScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s8))
 
                     // Append vs Replace
                     Row(
@@ -435,7 +436,7 @@ fun ReaderScreen(
                             onCheckedChange = { appendInsteadOfReplace = it },
                             colors = CheckboxDefaults.colors(checkedColor = colors.systemBlue)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(LabSpacing.s8))
                         Column {
                             Text(
                                 text = "Append to current story",
@@ -450,7 +451,7 @@ fun ReaderScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(LabSpacing.s24))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -463,7 +464,7 @@ fun ReaderScreen(
                         ) {
                             Text("Cancel", color = colors.systemBlue)
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(LabSpacing.s8))
                         Button(
                             onClick = {
                                 viewModel.importText(textInput, append = appendInsteadOfReplace)
@@ -484,13 +485,13 @@ fun ReaderScreen(
         LabSheet(onDismissRequest = { showClearDialog = false }) {
             Column {
                 Text("Clear Current Story?", style = LabType.title2, color = colors.label)
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(LabSpacing.s8))
                 Text(
                     "Are you sure you want to permanently clear all sentences for '${activeStory?.title}'? Saved starred reviews inside this story will be deleted.",
                     style = LabType.body,
                     color = colors.secondaryLabel
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(LabSpacing.s16))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
                         onClick = { showClearDialog = false },
@@ -498,7 +499,7 @@ fun ReaderScreen(
                     ) {
                         Text("Cancel", color = colors.systemBlue)
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(LabSpacing.s8))
                     Button(
                         onClick = {
                             viewModel.clearActiveStorySentences()

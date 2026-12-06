@@ -55,7 +55,7 @@ fun LabSection(
         }
         Surface(
             color = colors.card,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(LabRadius.s16),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = LabSpacing.s16)
@@ -124,7 +124,7 @@ fun LabRow(
                 androidx.compose.foundation.layout.Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .clip(RoundedCornerShape(7.dp))
+                        .clip(RoundedCornerShape(LabRadius.s8))
                         .background(if (!enabled) colors.secondaryLabel else (iconBackground ?: colors.systemBlue)),
                     contentAlignment = Alignment.Center
                 ) {
