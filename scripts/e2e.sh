@@ -41,6 +41,9 @@ tap_exact() { xy=$(find_xy_exact "$1"); if [ -n "$xy" ]; then adb shell input ta
 swipe_up() { adb shell input swipe 540 1700 540 600 400; sleep 1.5; }
 step() { tap_text "$1" "$3" && shot "$2"; }
 adb install -r apk/*.apk
+# Clear app data so the run starts with no stored theme preference; the
+# auth shots then follow the system theme (light, then night yes for dark).
+adb shell pm clear $PKG
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
 tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
