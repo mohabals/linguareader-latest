@@ -21,7 +21,7 @@ fun AppCard(
 ) {
     val shape = RoundedCornerShape(radius)
     val containerColor = MaterialTheme.colorScheme.surfaceContainer
-    val cardContent: @Composable ColumnScope.() -> Unit = {
+    val cardContent: @Composable () -> Unit = {
         Column(modifier = Modifier.padding(MaterialTheme.designTokens.spacing.lg)) {
             content()
         }
