@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,6 +71,7 @@ import com.example.ui.lab.LabType
 import com.example.ui.lab.labColors
 import com.example.ui.lab.rememberLabHaptics
 import com.example.ui.lab.LabRadius
+import com.example.ui.lab.labTouchTarget
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.flow.collect
 
@@ -148,7 +148,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                     haptics.tap()
                     viewModel.refreshFeed()
                 },
-                modifier = Modifier.minimumInteractiveComponentSize()
+                modifier = Modifier.labTouchTarget()
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
@@ -186,7 +186,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                         color = chipBackground,
                         shape = RoundedCornerShape(LabRadius.s20),
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
+                            .labTouchTarget()
                             .semantics { contentDescription = "Topic $topic" }
                             .clickable(
                                 role = Role.Button,
