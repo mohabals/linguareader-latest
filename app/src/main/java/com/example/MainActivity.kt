@@ -33,6 +33,8 @@ import com.example.ui.LibraryScreen
 import com.example.ui.ReaderScreen
 import com.example.ui.SavedScreen
 import com.example.ui.SettingsScreen
+import com.example.ui.SignInScreen
+import com.example.ui.SignUpScreen
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
 import com.example.ui.theme.LocalIsDarkTheme
@@ -74,12 +76,26 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     val isEmailVerified by viewModel.isEmailVerifiedFlow.collectAsStateWithLifecycle()
     val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsStateWithLifecycle()
 
+    // Auth entry: shown only when the user has neither an account nor
+    // guest mode. A guest (uid "guest_user_uid") counts as logged in, so
+    // they enter Explore directly with no account. Sign-up is a mode of
+    // this same entry flow, not a separate screen in the nav graph.
+    var authShowSignUp by remember { mutableStateOf(false) }
+
     if (!isLoggedIn) {
-        com.example.ui.PremiumLoginScreen(
-            viewModel = viewModel,
-            onLoginSuccess = {},
-            modifier = Modifier.fillMaxSize()
-        )
+        if (authShowSignUp) {
+            SignUpScreen(
+                viewModel = viewModel,
+                onBackToSignIn = { authShowSignUp = false },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            SignInScreen(
+                viewModel = viewModel,
+                onCreateAccount = { authShowSignUp = true },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         return
     }
 
