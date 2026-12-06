@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 // --- FIREBASE IMPORTS ADDED SOBERLY HERE ---
 import com.google.firebase.FirebaseApp
 
+import com.example.BuildConfig
 import com.example.ui.LibraryScreen
 import com.example.ui.ReaderScreen
 import com.example.ui.SavedScreen
@@ -44,8 +45,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         
-        // 🚀 CRITICAL CORE LAYER: Start Firebase services right on initialization
-        FirebaseApp.initializeApp(this)
+        // Lab: do not initialize Firebase in the lab build. The lab runs
+        // fully on local/demo data (BuildConfig.IS_LAB_BUILD is true) and
+        // must never touch the production Firebase project. There is no
+        // google-services.json in the lab build, so this call would fail.
+        if (!BuildConfig.IS_LAB_BUILD) {
+            FirebaseApp.initializeApp(this)
+        }
 
         setContent {
             val viewModel: ReaderViewModel = viewModel()
