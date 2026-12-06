@@ -140,18 +140,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun loginSimulated(name: String, email: String, onFinished: () -> Unit) {
-        authRepository.loginWithGoogleSimulated(name, email) { result ->
-            if (result.isSuccess) {
-                val user = result.getOrNull()
-                if (user != null && !user.nativeLanguage.isNullOrEmpty() && !user.targetLanguage.isNullOrEmpty()) {
-                    isOnboardingCompleted.value = true
-                }
-            }
-            onFinished()
-        }
-    }
-
     fun signUpCustom(firstName: String, lastName: String, email: String, password: String, onFinished: (Result<com.example.data.model.UserModel>) -> Unit) {
         authRepository.signUpWithEmailAndPassword(firstName, lastName, email, password) { result ->
             if (result.isSuccess) {
@@ -1233,14 +1221,25 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     if (completed) {
                         sharedPrefs.edit().putBoolean("key_onboarding_completed", true).apply()
                         val existing = repository.getUserProgress() ?: UserProgress()
+                        // Guest adoption: the local Room progress is NOT
+                        // keyed by uid, so a guest's stories, sentences,
+                        // saved reviews and achievements already survive
+                        // account creation — and syncCloudUserData uploads
+                        // them to the new account below. But XP/streak
+                        // would be reset here: the new account starts at
+                        // 0, wiping what the guest earned locally. Take
+                        // the max, so the guest keeps earned progress and
+                        // a returning user keeps the higher cloud value;
+                        // the XP/streak collector below pushes any local
+                        // surplus up to the account.
                         repository.insertUserProgress(
                             existing.copy(
                                 userName = firebaseUser.name,
                                 nativeLanguage = firebaseUser.nativeLanguage ?: "",
                                 targetLanguage = firebaseUser.targetLanguage ?: "",
-                                levelXP = firebaseUser.xp,
-                                currentStreak = firebaseUser.streak,
-                                levelTitle = getLevelTitleForXP(firebaseUser.xp)
+                                levelXP = maxOf(existing.levelXP, firebaseUser.xp),
+                                currentStreak = maxOf(existing.currentStreak, firebaseUser.streak),
+                                levelTitle = getLevelTitleForXP(maxOf(existing.levelXP, firebaseUser.xp))
                             )
                         )
                     }

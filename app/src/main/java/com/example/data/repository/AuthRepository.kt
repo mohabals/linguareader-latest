@@ -30,7 +30,6 @@ interface AuthRepository {
     fun isEmailVerified(): Boolean
 
     fun loginGuest(onFinished: (Result<UserModel>) -> Unit)
-    fun loginWithGoogleSimulated(name: String, email: String, onFinished: (Result<UserModel>) -> Unit)
     fun signUpWithEmailAndPassword(firstName: String, lastName: String, email: String, password: String, onFinished: (Result<UserModel>) -> Unit)
     fun signInWithEmailAndPassword(email: String, password: String, onFinished: (Result<UserModel>) -> Unit)
     suspend fun signInWithGoogle(activityContext: Context): Result<UserModel>
@@ -202,25 +201,6 @@ class AuthRepositoryImpl(private val appContext: Context) : AuthRepository {
         _currentUserFlow.value = guest
         saveSession(guest)
         onFinished(Result.success(guest))
-    }
-
-    override fun loginWithGoogleSimulated(name: String, email: String, onFinished: (Result<UserModel>) -> Unit) {
-        val user = UserModel(
-            uid = "simulated_${email.hashCode()}",
-            name = name,
-            firstName = name.substringBefore(" "),
-            lastName = if (name.contains(" ")) name.substringAfter(" ") else "",
-            email = email,
-            isVerified = true,
-            nativeLanguage = "English",
-            targetLanguage = "Spanish",
-            xp = 120,
-            streak = 3,
-            level = 2
-        )
-        _currentUserFlow.value = user
-        saveSession(user)
-        onFinished(Result.success(user))
     }
 
     override fun signUpWithEmailAndPassword(
