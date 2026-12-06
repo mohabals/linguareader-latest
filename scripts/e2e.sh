@@ -41,20 +41,50 @@ tap_exact() { xy=$(find_xy_exact "$1"); if [ -n "$xy" ]; then adb shell input ta
 swipe_up() { adb shell input swipe 540 1700 540 600 400; sleep 1.5; }
 step() { tap_text "$1" "$3" && shot "$2"; }
 adb install -r apk/*.apk
-# Cold start measurement (lab): force-stop, then a timed launch, so the
-# number is measured, not estimated. Runs before the tour launches the
-# app, so the launch is genuinely cold. The TotalTime line goes to the
-# log and to shots/cold-start.txt, which the publish step carries to
-# ci-artifacts-lab. The component must be the fully qualified activity
-# ($PKG/com.example.MainActivity): the ".MainActivity" shorthand resolves
-# against the applicationId, but the Activity lives in package com.example,
-# so $PKG/.MainActivity does not exist and the launch (and the TotalTime
-# grep) silently produced an empty file.
-adb shell am force-stop $PKG
-COLD_START=$(adb shell am start -W -n "$PKG/com.example.MainActivity" 2>&1 | grep -E "TotalTime" || true)
-if [ -z "$COLD_START" ]; then COLD_START="TotalTime: NOT MEASURED (launch failed)"; fi
-echo "COLD START: $COLD_START" | tee -a shots/notes.log
-echo "$COLD_START" > shots/cold-start.txt
+# Cold start measurement (lab): 7 samples in the same run, so one sample's
+# ~40% run-to-run swing on the CI emulator does not decide anything. After
+# the APK is installed and before the tour starts, loop 7 times:
+# force-stop, sleep 2, timed launch, capture TotalTime + WaitTime. No
+# screenshots during the loop and no UI dependency. shots/cold-start.txt
+# gets one "TotalTime: <ms>" line per sample (7 lines, in order) plus a
+# final "MEDIAN: <ms>" line; the first line keeps the old format so
+# nothing that reads the file breaks. The component must be the fully
+# qualified activity ($PKG/com.example.MainActivity): the ".MainActivity"
+# shorthand resolves against the applicationId, but the Activity lives in
+# package com.example, so $PKG/.MainActivity does not exist and the launch
+# (and the TotalTime grep) silently produced an empty file. After the loop
+# the app is left running on Explore and the tour continues as before.
+: > shots/cold-start.txt
+TT_ALL=()
+TOTALS=()
+WAITS=()
+for s in 1 2 3 4 5 6 7; do
+  adb shell am force-stop $PKG
+  sleep 2
+  OUT=$(adb shell am start -W -n "$PKG/com.example.MainActivity" 2>&1 || true)
+  TT=$(echo "$OUT" | grep -E "TotalTime" | grep -oE "[0-9]+" | head -n 1 || true)
+  WT=$(echo "$OUT" | grep -E "WaitTime" | grep -oE "[0-9]+" | head -n 1 || true)
+  if [ -n "$TT" ]; then
+    echo "TotalTime: $TT" >> shots/cold-start.txt
+    TT_ALL+=("$TT")
+    TOTALS+=("$TT")
+  else
+    echo "TotalTime: NOT MEASURED (launch failed)" >> shots/cold-start.txt
+    TT_ALL+=("?")
+  fi
+  if [ -n "$WT" ]; then WAITS+=("$WT"); else WAITS+=("?"); fi
+done
+if [ ${#TOTALS[@]} -gt 0 ]; then
+  MEDIAN=$(printf '%s\n' "${TOTALS[@]}" | sort -n | sed -n "$(( (${#TOTALS[@]} + 1) / 2 ))p")
+else
+  MEDIAN="NOT MEASURED"
+fi
+echo "MEDIAN: $MEDIAN" >> shots/cold-start.txt
+echo "COLD START TotalTime: $(IFS=,; echo "${TT_ALL[*]}") | WaitTime: $(IFS=,; echo "${WAITS[*]}") | MEDIAN TotalTime: $MEDIAN" >> shots/notes.log
+# Startup trace: what the cold-start time goes into (activity display
+# times + process starts), appended to the log.
+echo "COLD START TRACE:" >> shots/notes.log
+adb logcat -d -v time 2>/dev/null | grep -E "Displayed|ActivityTaskManager.*Displayed|Start proc" >> shots/notes.log || true
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
 tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
