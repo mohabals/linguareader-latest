@@ -39,5 +39,5 @@ jobs:
           if gh release view "apk-${SHORT}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA}, signed with the committed stable debug key"
+            gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA}, signed with the lab debug key held in the repo secret"
           fi
