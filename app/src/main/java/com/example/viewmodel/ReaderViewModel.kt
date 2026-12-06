@@ -360,6 +360,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val feedIsRefreshing = MutableStateFlow(false)
     val feedIsLoadingMore = MutableStateFlow(false)
     val feedError = MutableStateFlow<String?>(null)
+    // The last page-load failure, if any. Local only, never persisted. When
+    // set, the grid footer shows Retry instead of the end line, so a failed
+    // page never looks like the end of the feed.
+    val feedPageError = MutableStateFlow<String?>(null)
     val feedHasMore = MutableStateFlow(true)
     val feedLanguage = MutableStateFlow("es")
 
@@ -557,104 +561,139 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedArticles.value = emptyList()
         feedSeenIds.clear()
         feedOffsets.clear()
+        feedPageError.value = null
         feedLoadedTopic = null
         feedLoadedLang = null
         rebuildFeedSources(topic)
         loadFeed()
     }
 
+    /** One page of the feed, from the next rotation of the sources.
+     * Returns the fresh articles (possibly empty). Per-source failures are
+     * swallowed inside (one failing source never breaks the feed); only an
+     * unexpected failure escapes to the caller. Articles are NOT marked seen
+     * here — the caller marks only the batch it actually appends, so a retry
+     * after an empty page can never duplicate a card.
+     */
+    private suspend fun fetchFeedMoreBatch(): List<com.example.model.FeedArticle> {
+        if (feedSources.isEmpty()) {
+            rebuildFeedSources(feedSelectedTopic.value)
+        }
+        val lang = feedLanguage.value
+        val topic = feedSelectedTopic.value
+        // Wikipedia: page forward per source with its offset, so each
+        // scroll loads NEW articles instead of re-fetching the first
+        // page. Walk the rotation until a source yields fresh
+        // articles, or a full cycle yields nothing — only then is
+        // the Wikipedia side exhausted.
+        var wikiFresh: List<com.example.model.FeedArticle> = emptyList()
+        var tried = 0
+        while (tried < feedSources.size) {
+            val source = feedSources[feedSourceIndex % feedSources.size]
+            feedSourceIndex++
+            tried++
+            val offset = feedOffset(source)
+            val results = try {
+                if (source == "__trending__") {
+                    com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang, offset = offset)
+                } else {
+                    com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(source, lang), offset = offset)
+                }
+            } catch (e: Exception) {
+                emptyList()
+            }
+            advanceFeedOffset(source, results.size)
+            val fresh = results.map { toFeedArticle(it, lang) }
+                .filter { it.id !in feedSeenIds && hasExcerpt(it) }
+            if (fresh.isNotEmpty()) {
+                wikiFresh = fresh
+                break
+            }
+        }
+        // Global Voices and Wikisource, in addition to the Wikipedia
+        // rotation above — each wrapped so one failing source never
+        // breaks the feed. Both page forward with their offset.
+        val gvKey = "gv:$topic"
+        val gvPage = feedOffset(gvKey).let { if (it < 2) 2 else it }
+        val gv = try {
+            com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(
+                lang, if (topic == "All") null else queryFor(topic, lang), page = gvPage
+            )
+        } catch (e: Exception) {
+            emptyList()
+        }
+        feedOffsets[gvKey] = gvPage + 1
+        val wsKey = "ws:$topic"
+        val wsOffset = feedOffset(wsKey)
+        val wsQuery = if (topic == "All") queryFor(interests.value.firstOrNull() ?: "History", lang) else queryFor(topic, lang)
+        val ws = try {
+            com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, wsQuery, offset = wsOffset)
+        } catch (e: Exception) {
+            emptyList()
+        }
+        advanceFeedOffset(wsKey, ws.size)
+        val gvFresh = gv.filter { it.id !in feedSeenIds && hasExcerpt(it) }
+        val wsFresh = ws.filter { it.id !in feedSeenIds && hasExcerpt(it) }
+        // Interleave round-robin across the three sources.
+        val sources = listOf(wikiFresh.shuffled(), gvFresh.shuffled(), wsFresh.shuffled())
+        val maxSize = sources.maxOfOrNull { it.size } ?: 0
+        val batch = mutableListOf<com.example.model.FeedArticle>()
+        val batchIds = mutableSetOf<String>()
+        var index = 0
+        while (index < maxSize) {
+            for (list in sources) {
+                if (index >= list.size) continue
+                val article = list[index]
+                if (article.id in feedSeenIds || article.id in batchIds) continue
+                if (!hasExcerpt(article)) continue
+                batch.add(article)
+                batchIds.add(article.id)
+            }
+            index++
+        }
+        return batch
+    }
+
     fun loadMoreFeed() {
         if (feedIsLoading.value || feedIsRefreshing.value || !feedHasMore.value || feedIsLoadingMore.value) return
         feedIsLoadingMore.value = true
+        feedPageError.value = null
         viewModelScope.launch {
             try {
-                if (feedSources.isEmpty()) {
-                    rebuildFeedSources(feedSelectedTopic.value)
-                }
-                val lang = feedLanguage.value
-                val topic = feedSelectedTopic.value
-                // Wikipedia: page forward per source with its offset, so each
-                // scroll loads NEW articles instead of re-fetching the first
-                // page. Walk the rotation until a source yields fresh
-                // articles, or a full cycle yields nothing — only then is
-                // the Wikipedia side exhausted.
-                var wikiFresh: List<com.example.model.FeedArticle> = emptyList()
-                var tried = 0
-                while (tried < feedSources.size) {
-                    val source = feedSources[feedSourceIndex % feedSources.size]
-                    feedSourceIndex++
-                    tried++
-                    val offset = feedOffset(source)
-                    val results = try {
-                        if (source == "__trending__") {
-                            com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang, offset = offset)
-                        } else {
-                            com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(source, lang), offset = offset)
-                        }
-                    } catch (e: Exception) {
-                        emptyList()
+                var appended = false
+                // An empty or all-already-seen page must not stop the feed
+                // dead: retry the rotation up to two more times in this
+                // call. Each retry fetches the next pages (offsets advance),
+                // so it can only surface fresh articles, never duplicates.
+                // Only a full cycle that still yields nothing ends the feed.
+                var attempt = 0
+                while (attempt < 3 && !appended) {
+                    val batch = fetchFeedMoreBatch()
+                    if (batch.isNotEmpty()) {
+                        batch.forEach { feedSeenIds.add(it.id) }
+                        feedArticles.value = feedArticles.value + batch
+                        appended = true
                     }
-                    advanceFeedOffset(source, results.size)
-                    val fresh = results.map { toFeedArticle(it, lang) }
-                        .filter { it.id !in feedSeenIds && hasExcerpt(it) }
-                    if (fresh.isNotEmpty()) {
-                        wikiFresh = fresh
-                        break
-                    }
+                    attempt++
                 }
-                // Global Voices and Wikisource, in addition to the Wikipedia
-                // rotation above — each wrapped so one failing source never
-                // breaks the feed. Both page forward with their offset.
-                val gvKey = "gv:$topic"
-                val gvPage = feedOffset(gvKey).let { if (it < 2) 2 else it }
-                val gv = try {
-                    com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(
-                        lang, if (topic == "All") null else queryFor(topic, lang), page = gvPage
-                    )
-                } catch (e: Exception) {
-                    emptyList()
-                }
-                feedOffsets[gvKey] = gvPage + 1
-                val wsKey = "ws:$topic"
-                val wsOffset = feedOffset(wsKey)
-                val wsQuery = if (topic == "All") queryFor(interests.value.firstOrNull() ?: "History", lang) else queryFor(topic, lang)
-                val ws = try {
-                    com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, wsQuery, offset = wsOffset)
-                } catch (e: Exception) {
-                    emptyList()
-                }
-                advanceFeedOffset(wsKey, ws.size)
-                val gvFresh = gv.filter { it.id !in feedSeenIds && hasExcerpt(it) }
-                val wsFresh = ws.filter { it.id !in feedSeenIds && hasExcerpt(it) }
-                // Interleave round-robin across the three sources.
-                val sources = listOf(wikiFresh.shuffled(), gvFresh.shuffled(), wsFresh.shuffled())
-                val maxSize = sources.maxOfOrNull { it.size } ?: 0
-                val batch = mutableListOf<com.example.model.FeedArticle>()
-                val batchIds = mutableSetOf<String>()
-                var index = 0
-                while (index < maxSize) {
-                    for (list in sources) {
-                        if (index >= list.size) continue
-                        val article = list[index]
-                        if (article.id in feedSeenIds || article.id in batchIds) continue
-                        if (!hasExcerpt(article)) continue
-                        batch.add(article)
-                        batchIds.add(article.id)
-                    }
-                    index++
-                }
-                if (batch.isEmpty()) {
+                if (!appended) {
                     feedHasMore.value = false
-                } else {
-                    batch.forEach { feedSeenIds.add(it.id) }
-                    feedArticles.value = feedArticles.value + batch
                 }
             } catch (e: Exception) {
-                // Pagination failure keeps the existing feed; no error surfaced.
+                // A failed page must never look like the end: keep the
+                // articles exactly as they are and surface Retry in the
+                // footer. feedHasMore stays true so the retry can run.
+                feedPageError.value = "Couldn't load more articles. Check your connection and try again."
             } finally {
                 feedIsLoadingMore.value = false
             }
         }
+    }
+
+    /** Footer Retry: clear the page error and run the next page again. */
+    fun retryFeedPage() {
+        feedPageError.value = null
+        loadMoreFeed()
     }
 
     fun refreshFeed() {
@@ -665,6 +704,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedArticles.value = emptyList()
         feedSeenIds.clear()
         feedOffsets.clear()
+        feedPageError.value = null
         feedLoadedTopic = null
         feedLoadedLang = null
         rebuildFeedSources(topic, shuffle = true)

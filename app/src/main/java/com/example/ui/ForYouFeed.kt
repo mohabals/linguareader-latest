@@ -69,6 +69,7 @@ import coil.request.ImageRequest
 import com.example.model.FeedArticle
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -80,6 +81,7 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
     val feedIsLoadingMore by viewModel.feedIsLoadingMore.collectAsStateWithLifecycle()
     val feedError by viewModel.feedError.collectAsStateWithLifecycle()
     val feedHasMore by viewModel.feedHasMore.collectAsStateWithLifecycle()
+    val feedPageError by viewModel.feedPageError.collectAsStateWithLifecycle()
     val feedLanguage by viewModel.feedLanguage.collectAsStateWithLifecycle()
     val interests by viewModel.interests.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUserFlow.collectAsStateWithLifecycle()
@@ -90,6 +92,8 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
     // property (by collectAsStateWithLifecycle), so the compiler cannot
     // smart-cast it to non-null after a null check.
     val feedErrorMessage = feedError
+    // Same for the page error, for the same reason.
+    val feedPageErrorMessage = feedPageError
 
     val profileTargetName = currentUser?.targetLanguage
 
@@ -106,16 +110,26 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
     val gridState = rememberLazyStaggeredGridState()
 
     LaunchedEffect(gridState) {
-        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { lastIndex ->
-                if (lastIndex != null &&
-                    lastIndex >= feedArticles.size - 4 &&
-                    feedArticles.isNotEmpty() &&
-                    !feedIsLoading &&
-                    !feedIsRefreshing &&
-                    !feedIsLoadingMore &&
-                    feedHasMore
-                ) {
+        snapshotFlow {
+            val info = gridState.layoutInfo
+            val total = info.totalItemsCount
+            val lastIndex = info.visibleItemsInfo.lastOrNull()?.index
+            // Within 4 items of the end.
+            val nearEnd = lastIndex != null && lastIndex >= total - 4
+            // Not scrollable yet: the first page is shorter than the
+            // viewport, so every item is on screen and no scroll can
+            // trigger the near-end check.
+            val notScrollable = total > 0 && info.visibleItemsInfo.size >= total
+            // Idle while a page is in flight, so the flag drops to false
+            // during a load and the next page is a fresh false -> true
+            // transition instead of a stuck true that distinctUntilChanged
+            // would swallow.
+            val idle = !feedIsLoading && !feedIsRefreshing && !feedIsLoadingMore
+            (nearEnd || notScrollable) && feedArticles.isNotEmpty() && idle && feedHasMore
+        }
+            .distinctUntilChanged()
+            .collect { shouldLoad ->
+                if (shouldLoad) {
                     viewModel.loadMoreFeed()
                 }
             }
@@ -348,16 +362,51 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                         )
                     }
 
-                    if (feedIsLoadingMore) {
-                        item(span = StaggeredGridItemSpan.FullLine) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp)
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp)
+                    // One footer slot: exactly one full-span item at the end
+                    // of the cards, showing exactly one state, so the bottom
+                    // of the grid does not jump between states.
+                    item(span = StaggeredGridItemSpan.FullLine) {
+                        when {
+                            feedIsLoadingMore -> {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp)
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+                            feedPageErrorMessage != null -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp)
+                                ) {
+                                    Text(
+                                        text = feedPageErrorMessage,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Button(onClick = { viewModel.retryFeedPage() }) {
+                                        Text("Retry")
+                                    }
+                                }
+                            }
+                            !feedHasMore && feedArticles.isNotEmpty() -> {
+                                Text(
+                                    text = "You are all caught up",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp)
                                 )
                             }
                         }
