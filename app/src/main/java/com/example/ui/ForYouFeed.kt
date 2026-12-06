@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -207,11 +206,15 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
             }
             // Right-edge fade: transparent -> page background, so the last
             // visible chip dissolves instead of being cut off mid-chip.
+            // Bounded height (48dp, the chip row height) — fillMaxHeight()
+            // here made the chips-row Box take the whole remaining column
+            // height, leaving the content Box below it with zero height
+            // (the blank Explore: grid measured 1080 x 0).
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
                     .width(48.dp)
+                    .height(48.dp)
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
