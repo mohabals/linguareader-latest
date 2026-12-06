@@ -1076,24 +1076,118 @@ PY
     fi
     return 1
   }
+  # Dump the UI into /tmp/ui.xml (one dump per call).
+  dump_ui() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  }
+  # Count the feed cards in the current /tmp/ui.xml dump (source labels).
+  count_feed_cards() {
+    grep -o 'text="Wikipedia"\|text="Global Voices"\|text="Wikisource"' /tmp/ui.xml | wc -l | tr -d ' '
+  }
+  # Network off / on. svc wifi + data, plus airplane mode (the setting
+  # and the broadcast that makes it take effect) as belt and braces, so
+  # a page fetch really fails on this emulator image.
+  net_off() {
+    adb shell svc wifi disable
+    adb shell svc data disable
+    adb shell settings put global airplane_mode_on 1
+    adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1 || true
+    sleep 2
+  }
+  net_on() {
+    adb shell settings put global airplane_mode_on 0
+    adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
+    adb shell svc wifi enable
+    adb shell svc data enable
+    sleep 3
+  }
   # Go to Explore and wait for the first cards.
   ensure_app; nav_discover; sleep 2
   if ! poll_feed_cards 30; then echo "INFINITE go_feed: feed cards not visible" >> shots/notes.log; return 1; fi
-  # (5) Prove the swipes scroll: log the visible card titles before the
+  dump_ui
+  cards_first=$(count_feed_cards)
+  # (A) Retry state, without racing. Turn the network off, swipe so a
+  # page fetch starts and fails, then poll the dump up to 20 times (2s
+  # apart) until it contains "Couldn't load more" or "Retry", logging
+  # which it found and the last visible card title each time. When it is
+  # present, take infinite-retry.png immediately after that dump, with
+  # no extra sleep, so the frame matches the dump. Then turn the network
+  # back on, tap Retry by its bounds from a fresh dump, wait, and dump
+  # again: log whether new cards arrived (last visible card title
+  # before vs after) and take infinite-recovered.png. If the Retry state
+  # never appears, log it with the footer text seen and skip both shots.
+  net_off
+  swipe_up; sleep 2
+  swipe_up; sleep 2
+  retry_ok=0
+  retry_state="none"
+  for i in $(seq 1 20); do
+    dump_ui
+    log_footer_state
+    if grep -qi "Couldn't load more" /tmp/ui.xml; then retry_ok=1; retry_state="error"; break; fi
+    if grep -q 'text="Retry"' /tmp/ui.xml; then retry_ok=1; retry_state="retry"; break; fi
+    sleep 2
+  done
+  if [ $retry_ok -eq 1 ]; then
+    shot infinite-retry
+    last_title_before=$(infinite_card_titles | tail -n 1)
+    echo "INFINITE infinite-retry: footer=$retry_state, last_card=\"$last_title_before\"" >> shots/notes.log
+    net_on
+    dump_ui
+    if tap_retry_if_present; then
+      sleep 5
+      swipe_up; sleep 2
+      dump_ui
+      last_title_after=$(infinite_card_titles | tail -n 1)
+      cards_after=$(count_feed_cards)
+      if [ "$last_title_after" != "$last_title_before" ]; then
+        echo "INFINITE recovered: new cards arrived (last card before: \"$last_title_before\", after: \"$last_title_after\", cards now: $cards_after)" >> shots/notes.log
+      else
+        echo "INFINITE recovered: NO new cards (last card still \"$last_title_after\", cards now: $cards_after)" >> shots/notes.log
+      fi
+      shot infinite-recovered
+    else
+      echo "INFINITE recovered: Retry button not found after network restore, shot skipped" >> shots/notes.log
+    fi
+  else
+    net_on
+    dump_ui
+    log_footer_state
+    if grep -qi "Couldn't load more" /tmp/ui.xml; then footer_text="Couldn't load more articles...";
+    elif grep -qi "You are all caught up" /tmp/ui.xml; then footer_text="You are all caught up";
+    elif grep -qi "android.widget.ProgressBar" /tmp/ui.xml; then footer_text="loading spinner (no text)";
+    else footer_text="cards, no footer state"; fi
+    echo "INFINITE retry state not reached after 20 polls (last footer: $footer_text); infinite-retry and infinite-recovered skipped" >> shots/notes.log
+  fi
+  dump_ui
+  cards_after_a=$(count_feed_cards)
+  # (B) End line, deterministically. It is only reachable when a full
+  # source rotation returns nothing, which never happens while Wikipedia
+  # keeps returning new offsets. Do not fake it by scrolling: log how
+  # many pages loaded in total and stop here. The 60-scroll end loop is
+  # removed — it burned ~2 min of emulator time and could never succeed.
+  # Pages are estimated from the card count (first batch ~12 cards,
+  # each further page ~8).
+  if [ "$cards_after_a" -gt "$cards_first" ]; then
+    pages_a=$(( (cards_after_a - cards_first + 7) / 8 + 1 ))
+  else
+    pages_a=1
+  fi
+  echo "INFINITE end line NOT reachable in this test: $cards_after_a feed cards loaded in total (~$pages_a pages); Wikipedia keeps returning new offsets so a full source rotation never returns empty — end loop removed" >> shots/notes.log
+  # (C) Keep the existing infinite-loading shot and its gate, but the log
+  # line now states plainly whether the spinner was actually visible in
+  # the frame: the shot's own dump (taken with the screencap) is checked
+  # for the ProgressBar, not just the dump before the shot.
+  # Prove the swipes scroll: log the visible card titles before the
   # first batch of swipes.
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  dump_ui
   echo "INFINITE cards before swipes:" >> shots/notes.log
   infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
-  # (1) Loading state: scroll fast to the bottom so a page is in flight.
-  # Only take the shot when the dump taken immediately before it contains
-  # BOTH a progress bar and feed cards. Try up to 10 times; if no dump
-  # has both, log it and do not publish a shot that does not show it.
   loading_ok=0
   for i in $(seq 1 10); do
     for j in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 600 300; sleep 0.5; done
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    dump_ui
     if [ $i -eq 1 ]; then
       echo "INFINITE cards after first swipes:" >> shots/notes.log
       infinite_card_titles | sed 's/^/INFINITE card: /' >> shots/notes.log
@@ -1102,42 +1196,19 @@ PY
       loading_ok=1
       break
     fi
-    # A failed page waits for Retry by design — tap it so the feed can
-    # keep loading, then try again.
     tap_retry_if_present || true
     log_footer_state
     sleep 2
   done
   if [ $loading_ok -eq 1 ]; then
     shot infinite-loading
-    echo "INFINITE infinite-loading: spinner + cards in dump before shot" >> shots/notes.log
+    if grep -qi "android.widget.ProgressBar" shots/infinite-loading.xml; then
+      echo "INFINITE infinite-loading: spinner VISIBLE in frame (ProgressBar present in the shot's own dump)" >> shots/notes.log
+    else
+      echo "INFINITE infinite-loading: spinner NOT visible in frame (no ProgressBar in the shot's own dump — the page finished loading before the shot, though the pre-shot dump had one)" >> shots/notes.log
+    fi
   else
     echo "INFINITE loading state not captured after 10 tries" >> shots/notes.log
-  fi
-  # (2) End of feed: loop up to 60 times, tapping Retry when present and
-  # swiping up, and stop ONLY when the dump contains "You are all caught
-  # up". Then take infinite-end. If it is never reached, log the last
-  # footer state seen and skip the shot rather than publishing a
-  # misleading one.
-  end_ok=0
-  last_state="none"
-  for i in $(seq 1 60); do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qi "You are all caught up" /tmp/ui.xml; then end_ok=1; break; fi
-    log_footer_state
-    if grep -qi "Couldn't load more" /tmp/ui.xml; then last_state="error";
-    elif grep -q 'text="Retry"' /tmp/ui.xml; then last_state="retry";
-    elif grep -qi "android.widget.ProgressBar" /tmp/ui.xml; then last_state="loading";
-    else last_state="cards"; fi
-    tap_retry_if_present || true
-    swipe_up; sleep 2
-  done
-  if [ $end_ok -eq 1 ]; then
-    shot infinite-end
-    echo "INFINITE infinite-end: end line reached" >> shots/notes.log
-  else
-    echo "INFINITE END LINE NOT REACHED after 60 scrolls, last footer state=$last_state" >> shots/notes.log
   fi
 }
 ds12_onboarding
