@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-PKG=com.aistudio.storyreader.fklpwq
+PKG=com.aistudio.storyreader.fklpwq.lab
 mkdir -p shots
 shot() { adb exec-out screencap -p > "shots/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
 find_xy() {

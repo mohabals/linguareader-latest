@@ -45,6 +45,7 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      applicationIdSuffix = ".lab"
       signingConfig = signingConfigs.getByName("debugConfig")
     }
   }
