@@ -67,11 +67,104 @@ object WikipediaReaderService {
         }
     }
 
-    suspend fun searchWikipedia(lang: String, query: String): List<WikipediaSearchSuggestion> = withContext(Dispatchers.IO) {
+    /** "List of" style pages (and their localized equivalents) are not
+     * real articles — drop them from the feed when the title matches. */
+    private val LIST_PREFIXES = listOf(
+        "List of ", "Lista de ", "Anexo:", "Liste von ", "Liste der ",
+        "Liste de ", "Liste des ", "Lista di ", "Список", "قائمة", "一覧"
+    )
+
+    private fun isListPage(title: String): Boolean {
+        val t = title.trim()
+        return LIST_PREFIXES.any { t.startsWith(it, ignoreCase = true) }
+    }
+
+    /** One page from a query response (generator, pageids, or titles) into
+     * a feed suggestion, or null when the page must not be shown:
+     * disambiguation (pageprops flag, works in every language), a "List
+     * of" style page, or an empty excerpt (no extract and no description).
+     * The excerpt is the first 1-2 sentences (extracts) and falls back to
+     * the short description. */
+    private fun parsePageDetails(pageJson: JSONObject): WikipediaSearchSuggestion? {
+        val title = pageJson.optString("title", "").ifBlank { return null }
+        if (isListPage(title)) return null
+        val pageProps = pageJson.optJSONObject("pageprops")
+        if (pageProps != null && pageProps.has("disambiguation")) return null
+        val pageId = pageJson.optLong("pageid", 0L)
+        val rawThumb = pageJson.optJSONObject("thumbnail")?.optString("source")
+        val imageUrl = rawThumb?.let { normalizeHttpsUrl(it) }
+        val description = pageJson.optJSONObject("terms")
+            ?.optJSONArray("description")
+            ?.optString(0)
+            .orEmpty()
+        val extract = pageJson.optString("extract", "").trim()
+        val excerpt = extract.ifBlank { description }.trim()
+        if (excerpt.isBlank()) return null
+        return WikipediaSearchSuggestion(
+            title = title,
+            snippet = excerpt,
+            pageId = pageId,
+            imageUrl = imageUrl,
+            description = description
+        )
+    }
+
+    /** Batch page details (thumbnail, description, 1-2 sentence extract,
+     * disambiguation flag) for [pageIds] or [titles] (exactly one must be
+     * non-empty). Returns only pages that pass parsePageDetails. */
+    private suspend fun fetchPageDetails(
+        isoLang: String,
+        pageIds: List<Long> = emptyList(),
+        titles: List<String> = emptyList()
+    ): List<WikipediaSearchSuggestion> = withContext(Dispatchers.IO) {
+        val selector = when {
+            pageIds.isNotEmpty() -> "pageids=" + pageIds.joinToString("|")
+            titles.isNotEmpty() -> "titles=" + titles.joinToString("|") {
+                URLEncoder.encode(it.replace(' ', '_'), "UTF-8")
+            }
+            else -> return@withContext emptyList()
+        }
+        val url = "https://$isoLang.wikipedia.org/w/api.php?action=query" +
+            "&prop=pageimages|pageterms|extracts|pageprops" +
+            "&piprop=thumbnail&pithumbsize=160" +
+            "&exintro&explaintext&exsentences=2&ppprop=disambiguation" +
+            "&$selector&format=json&origin=*"
+        try {
+            val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext emptyList()
+                val bodyString = response.body?.string() ?: return@withContext emptyList()
+                val pagesObj = JSONObject(bodyString)
+                    .optJSONObject("query")?.optJSONObject("pages")
+                    ?: return@withContext emptyList()
+                val results = mutableListOf<WikipediaSearchSuggestion>()
+                val keys = pagesObj.keys()
+                while (keys.hasNext()) {
+                    val pageJson = pagesObj.getJSONObject(keys.next())
+                    parsePageDetails(pageJson)?.let { results.add(it) }
+                }
+                results
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Page details fetch failed", e)
+            emptyList()
+        }
+    }
+
+    suspend fun searchWikipedia(
+        lang: String,
+        query: String,
+        offset: Int = 0
+    ): List<WikipediaSearchSuggestion> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
         val isoLang = LanguageUtils.toIsoCode(lang)
         val encodedQuery = URLEncoder.encode(query.trim(), "UTF-8")
-        val url = "https://$isoLang.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=$encodedQuery&gsrlimit=12&prop=pageimages|pageterms|info&piprop=thumbnail&pithumbsize=160&format=json&origin=*"
+        val url = "https://$isoLang.wikipedia.org/w/api.php?action=query" +
+            "&generator=search&gsrsearch=$encodedQuery&gsrlimit=12&gsroffset=$offset" +
+            "&prop=pageimages|pageterms|extracts|pageprops" +
+            "&piprop=thumbnail&pithumbsize=160" +
+            "&exintro&explaintext&exsentences=2&ppprop=disambiguation" +
+            "&format=json&origin=*"
 
         try {
             val request = Request.Builder()
@@ -80,46 +173,48 @@ object WikipediaReaderService {
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    return@withContext fallbackSearch(isoLang, query)
+                    return@withContext fallbackSearch(isoLang, query, offset)
                 }
                 val bodyString = response.body?.string() ?: return@withContext emptyList()
                 val json = JSONObject(bodyString)
                 val pagesObj = json.optJSONObject("query")?.optJSONObject("pages")
-                    ?: return@withContext fallbackSearch(isoLang, query)
+                    ?: return@withContext fallbackSearch(isoLang, query, offset)
 
                 val results = mutableListOf<WikipediaSearchSuggestion>()
                 val keys = pagesObj.keys()
                 while (keys.hasNext()) {
                     val pageJson = pagesObj.getJSONObject(keys.next())
-                    val title = pageJson.optString("title", "").ifBlank { continue }
-                    val pageId = pageJson.optLong("pageid", 0L)
-                    val rawThumb = pageJson.optJSONObject("thumbnail")?.optString("source")
-                    val imageUrl = rawThumb?.let { normalizeHttpsUrl(it) }
-                    val description = pageJson.optJSONObject("terms")
-                        ?.optJSONArray("description")
-                        ?.optString(0)
-                        .orEmpty()
-
-                    results.add(
-                        WikipediaSearchSuggestion(
-                            title = title,
-                            snippet = description,
-                            pageId = pageId,
-                            imageUrl = imageUrl,
-                            description = description
-                        )
-                    )
+                    parsePageDetails(pageJson)?.let { results.add(it) }
                 }
                 results.sortedBy { it.title.length }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Rich search failed, using fallback", e)
-            fallbackSearch(isoLang, query)
+            fallbackSearch(isoLang, query, offset)
         }
     }
 
-    suspend fun getTrendingWikipediaArticles(lang: String): List<WikipediaSearchSuggestion> = withContext(Dispatchers.IO) {
+    /** Real most-read list (DS PR 15), cached per language. The Wikimedia
+     * Pageviews API returns the day's most-read titles; [offset]/[limit]
+     * slice that cached list so load-more pages through it. Falls back to
+     * the old random-word search when the API fails. */
+    private var trendingCacheLang: String? = null
+    private var trendingCache: List<WikipediaSearchSuggestion> = emptyList()
+
+    suspend fun getTrendingWikipediaArticles(
+        lang: String,
+        offset: Int = 0,
+        limit: Int = 8
+    ): List<WikipediaSearchSuggestion> = withContext(Dispatchers.IO) {
         val isoLang = LanguageUtils.toIsoCode(lang)
+        val mostRead = fetchMostRead(isoLang)
+        if (mostRead.isNotEmpty()) {
+            val start = offset.coerceIn(0, mostRead.size)
+            val end = (start + limit).coerceAtMost(mostRead.size)
+            if (start < end) return@withContext mostRead.subList(start, end)
+            return@withContext emptyList()
+        }
+        // Fallback: the old hardcoded random-word behaviour.
         val topics = when (isoLang) {
             "es" -> listOf("Planeta", "Ciencia", "Historia", "Universo", "Arte", "Naturaleza")
             "de" -> listOf("Sonne", "Wissenschaft", "Geschichte", "Universum", "Kunst", "Natur")
@@ -140,9 +235,79 @@ object WikipediaReaderService {
         }
     }
 
-    private suspend fun fallbackSearch(lang: String, query: String): List<WikipediaSearchSuggestion> = withContext(Dispatchers.IO) {
+    /** Most-read articles for [isoLang] (cached). Fetches the titles from
+     * the Pageviews API, then their details (thumbnail, extract,
+     * disambiguation flag) in one batch. */
+    private suspend fun fetchMostRead(isoLang: String): List<WikipediaSearchSuggestion> {
+        if (trendingCacheLang == isoLang && trendingCache.isNotEmpty()) return trendingCache
+        val titles = fetchMostReadTitles(isoLang)
+        if (titles.isEmpty()) return emptyList()
+        val details = fetchPageDetails(isoLang, titles = titles.take(25))
+        trendingCacheLang = isoLang
+        trendingCache = details
+        return details
+    }
+
+    /** Most-read titles for [isoLang]. Tries yesterday, then the day
+     * before. Skips Main_Page and non-article namespaces. */
+    private fun fetchMostReadTitles(isoLang: String): List<String> {
+        for (daysBack in listOf(1, 2)) {
+            val (yyyy, mm, dd) = mostReadDate(daysBack)
+            val url = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/" +
+                "$isoLang.wikipedia/all-access/$yyyy/$mm/$dd"
+            try {
+                val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) continue
+                    val body = response.body?.string() ?: continue
+                    val articles = JSONObject(body)
+                        .optJSONArray("items")?.optJSONObject(0)?.optJSONArray("articles")
+                        ?: continue
+                    val titles = mutableListOf<String>()
+                    for (i in 0 until articles.length()) {
+                        val article = articles.getJSONObject(i).optString("article", "")
+                        if (article.isBlank()) continue
+                        if (article == "Main_Page") continue
+                        if (isSkippedMostReadNamespace(article)) continue
+                        titles.add(article.replace('_', ' '))
+                    }
+                    if (titles.isNotEmpty()) return titles
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Most-read fetch failed for $isoLang ($yyyy-$mm-$dd)", e)
+            }
+        }
+        return emptyList()
+    }
+
+    /** Namespaces that are not articles. The Pageviews "article" field uses
+     * underscores, e.g. "Special:Search". */
+    private fun isSkippedMostReadNamespace(article: String): Boolean {
+        val prefixes = listOf(
+            "Special:", "Wikipedia:", "File:", "Category:", "Template:",
+            "Help:", "Portal:", "MediaWiki:", "Draft:", "User:", "Talk:",
+            "Module:", "TimedText:", "Gadget:", "Book:", "Education_Program:"
+        )
+        return prefixes.any { article.startsWith(it) }
+    }
+
+    /** UTC date [daysBack] days ago, as (year, month, day) zero-padded. */
+    private fun mostReadDate(daysBack: Int): Triple<String, String, String> {
+        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+        cal.add(java.util.Calendar.DAY_OF_YEAR, -daysBack)
+        val yyyy = cal.get(java.util.Calendar.YEAR).toString()
+        val mm = "%02d".format(cal.get(java.util.Calendar.MONTH) + 1)
+        val dd = "%02d".format(cal.get(java.util.Calendar.DAY_OF_MONTH))
+        return Triple(yyyy, mm, dd)
+    }
+
+    private suspend fun fallbackSearch(
+        lang: String,
+        query: String,
+        offset: Int = 0
+    ): List<WikipediaSearchSuggestion> = withContext(Dispatchers.IO) {
         val encodedQuery = URLEncoder.encode(query.trim(), "UTF-8")
-        val url = "https://$lang.wikipedia.org/w/api.php?action=query&list=search&srsearch=$encodedQuery&srlimit=10&format=json&origin=*"
+        val url = "https://$lang.wikipedia.org/w/api.php?action=query&list=search&srsearch=$encodedQuery&srlimit=10&sroffset=$offset&format=json&origin=*"
         try {
             val request = Request.Builder()
                 .url(url)
@@ -156,16 +321,29 @@ object WikipediaReaderService {
                     ?.optJSONArray("search")
                     ?: return@withContext emptyList()
 
+                val pageIds = mutableListOf<Long>()
+                for (i in 0 until searchArr.length()) {
+                    val pageId = searchArr.getJSONObject(i).optLong("pageid", 0L)
+                    if (pageId != 0L) pageIds.add(pageId)
+                }
+                // Enrich with extracts + disambiguation flag; if that fails,
+                // fall back to the raw search snippets (list pages filtered,
+                // empty excerpts dropped).
+                val enriched = fetchPageDetails(lang, pageIds = pageIds)
+                if (enriched.isNotEmpty()) return@withContext enriched
                 val results = mutableListOf<WikipediaSearchSuggestion>()
                 for (i in 0 until searchArr.length()) {
                     val item = searchArr.getJSONObject(i)
+                    val title = item.optString("title", "Untitled")
+                    if (isListPage(title)) continue
                     val cleanSnippet = androidx.core.text.HtmlCompat.fromHtml(
                         item.optString("snippet", ""),
                         androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY
                     ).toString().trim()
+                    if (cleanSnippet.isBlank()) continue
                     results.add(
                         WikipediaSearchSuggestion(
-                            title = item.optString("title", "Untitled"),
+                            title = title,
                             snippet = cleanSnippet,
                             pageId = item.optLong("pageid", 0L),
                             imageUrl = null,

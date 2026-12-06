@@ -680,9 +680,308 @@ ds14_feed() {
   echo "DS14 ds14-feed-sources labels:$(labels_now)" >> shots/notes.log
   shot ds14-feed-sources
 }
+# DS PR 15: feed quality — Russian profile + interests, infinite scroll,
+# "Pick your interests" prompt with no interests. Runs in Light (ds14
+# restores Light). Captures ds15-feed (Russian profile, several interest
+# chips), ds15-feed-scrolled (new cards after scrolling twice), and
+# ds15-feed-nointerests (prompt at the top, only the "All" chip).
+# Two code facts drive this flow (read from SettingsScreen.kt /
+# InterestsSheet.kt / ForYouFeed.kt, NOT assumed):
+# - The TARGET sheet has NO Save button: tapping a language row saves it
+#   immediately (updateLearningPreferences) and closes the sheet.
+# - Interests chips TOGGLE: ds12 leaves Sports/History/Science/Astronomy/
+#   Technology selected, so blindly tapping the 5 target chips would turn
+#   4 of them OFF. ensure_chip below reads the chip's selected state from
+#   the dump and taps only when the state is wrong (ds12-known state is
+#   the fallback when the dump carries no selected attribute).
+# - The interests sheet is shared (Settings + feed prompt); its Save
+#   button text is exactly "Save", its subtitle "Pick the topics ...".
+ds15_feed() {
+  # Local copies of the ds14 helpers this step needs (do not hoist).
+  poll_feed() {
+    local tries=$(( ${1:-15} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "For you" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    return 1
+  }
+  poll_feed_cards() {
+    local tries=$(( ${1:-30} / 2 ))
+    local i
+    for i in $(seq 1 $tries); do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "For you" /tmp/ui.xml; then
+        if grep -qi "Wikipedia" /tmp/ui.xml || grep -qi "Global Voices" /tmp/ui.xml || grep -qi "Wikisource" /tmp/ui.xml; then return 0; fi
+      fi
+      sleep 2
+    done
+    return 1
+  }
+  dismiss_dialog() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Clear Current Story" /tmp/ui.xml; then
+      tap_text "Cancel" 2 || adb shell input keyevent 4
+      sleep 1
+    fi
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Clear Current Story" /tmp/ui.xml; then
+      adb shell input keyevent 4; sleep 1
+    fi
+  }
+  go_feed() {
+    local attempt
+    for attempt in 1 2 3; do
+      dismiss_dialog
+      ensure_app
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "Go Home" /tmp/ui.xml; then tap 97 240 2; dismiss_dialog; fi
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if ! grep -qi "For you" /tmp/ui.xml && ! grep -qi "Explore" /tmp/ui.xml; then
+        adb shell input keyevent 4; sleep 2; dismiss_dialog; ensure_app
+      fi
+      nav_discover; sleep 2
+      if poll_feed_cards 30; then return 0; fi
+      echo "DS15 go_feed attempt $attempt: feed cards not visible" >> shots/notes.log
+    done
+    echo "DS15 go_feed FAILED after 3 attempts" >> shots/notes.log
+    return 1
+  }
+  # Scroll Settings to the Learning section ("I want to learn" row).
+  scroll_to_learning() {
+    for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+    for j in 1 2 3 4 5 6 7 8; do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "I want to learn" /tmp/ui.xml; then return 0; fi
+      adb shell input swipe 540 1500 540 900 400; sleep 1
+    done
+    echo "DS15 Learning section NOT FOUND in Settings" >> shots/notes.log
+    return 1
+  }
+  # Open the shared interests sheet from Settings. The Interests row sits
+  # just below the fold after the Learning section is in view (ds12
+  # lesson), so scroll down once first. $1 = step tag for logs.
+  open_interests_sheet() {
+    adb shell input swipe 540 1700 540 600 400; sleep 1
+    tap_text "Interests" 2
+    sleep 2
+    local i
+    for i in 1 2 3 4; do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "Pick the topics" /tmp/ui.xml; then return 0; fi
+      sleep 2
+    done
+    echo "DS15 INTERESTS SHEET DID NOT OPEN ($1)" >> shots/notes.log
+    return 1
+  }
+  # Save the interests sheet (exact "Save" button) and verify it closed.
+  save_interests() {
+    tap_exact "Save" 2 || echo "DS15 Save tap missed ($1)" >> shots/notes.log
+    sleep 2
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Pick the topics" /tmp/ui.xml; then
+      echo "DS15 INTERESTS SHEET STILL OPEN after Save ($1)" >> shots/notes.log
+    fi
+  }
+  # How many times exact text $1 occurs in the current dump (prints it).
+  count_text() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    grep -o "$1" /tmp/ui.xml | wc -l | tr -d ' '
+  }
+  # Selected state ("true"/"false"/"unknown") of the exact-text chip $1.
+  # The chip LABEL is a plain TextView whose selected/checked are always
+  # false — the state lives on the nearest checkable ancestor (the chip
+  # itself), as its checked attribute. Grounded in this run's
+  # ds12-settings-interests-sheet.xml: the 5 ds12 chips have checked=true
+  # on that ancestor, Nature checked=false. (The first version read the
+  # label's selected attr, got "false" for selected chips, and toggled
+  # the 4 ds12 chips OFF + Nature ON, leaving {Astronomy, Nature}.)
+  chip_selected() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    python3 - "$1" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+label=sys.argv[1].strip().lower()
+result=["unknown"]
+try:
+    root=ET.parse('/tmp/ui.xml').getroot()
+except Exception:
+    print("unknown"); sys.exit(0)
+def walk(node, ancestors):
+    text=(node.get('text') or '').strip().lower()
+    if text==label and result[0]=="unknown":
+        for a in reversed(ancestors):
+            if a.get('checkable')=='true':
+                result[0]=a.get('checked','unknown')
+                break
+    for ch in node:
+        walk(ch, ancestors+[node])
+walk(root, [])
+print(result[0])
+PY
+  }
+  # Bring chip $1 to state $2 (selected|deselected). $3 is the ds12-known
+  # state (true|false) used only when the dump carries no selected attr.
+  ensure_chip() {
+    local state
+    state=$(chip_selected "$1")
+    if [ "$state" = "unknown" ]; then
+      echo "DS15 chip $1 selected-state unknown in dump, assuming ds12-known state: $3" >> shots/notes.log
+      state="$3"
+    fi
+    if [ "$2" = "selected" ] && [ "$state" = "false" ]; then
+      tap_exact "$1" 2 || echo "DS15 chip tap missed: $1" >> shots/notes.log
+      state=$(chip_selected "$1")
+      if [ "$state" != "true" ]; then echo "DS15 chip $1 STILL NOT selected after tap (selected=$state)" >> shots/notes.log; fi
+    elif [ "$2" = "deselected" ] && [ "$state" = "true" ]; then
+      tap_exact "$1" 2 || echo "DS15 chip tap missed: $1" >> shots/notes.log
+      state=$(chip_selected "$1")
+      if [ "$state" != "false" ]; then echo "DS15 chip $1 STILL NOT deselected after tap (selected=$state)" >> shots/notes.log; fi
+    else
+      echo "DS15 chip $1 already $2 (selected=$state)" >> shots/notes.log
+    fi
+  }
+  # Count the 5 interest chips on the feed via their "Topic X"
+  # content-descriptions (chip-specific, unlike bare text). Logs the list;
+  # prints the count on stdout.
+  count_feed_chips() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    local found="" n=0
+    for c in Sports History Science Technology Nature; do
+      if grep -qi "Topic $c" /tmp/ui.xml; then found="$found $c"; n=$((n+1)); fi
+    done
+    echo "DS15 $1 feed topic chips found: $n/5:$found" >> shots/notes.log
+    echo "$n"
+  }
+  # 0 when any Cyrillic text is in the current dump (Russian articles).
+  cyrillic_present() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    python3 - <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf8').read()
+sys.exit(0 if re.search(r'[\u0400-\u04FF]', x) else 1)
+PY
+  }
+  # Log the visible texts of the current screen (first 25) + Cyrillic
+  # ones, so (a) vs (b) titles can be compared during verification.
+  log_feed_titles() {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    python3 - "$1" <<'PY'
+import re,sys
+tag=sys.argv[1]
+x=open('/tmp/ui.xml',encoding='utf8').read()
+texts=[]
+for t in re.findall(r' text="([^"]*)"',x):
+    t=t.strip()
+    if len(t)>=2 and t not in texts:
+        texts.append(t)
+cyr=[t for t in texts if re.search(r'[\u0400-\u04FF]',t)]
+with open('shots/notes.log','a',encoding='utf8') as f:
+    f.write("DS15 %s titles (%d texts, %d cyrillic): %s\n" % (tag,len(texts),len(cyr)," | ".join(texts[:25])))
+    if cyr:
+        f.write("DS15 %s cyrillic texts: %s\n" % (tag," | ".join(cyr[:10])))
+PY
+  }
+
+  # (a) Russian profile + 5 interests -> feed with chips + Russian titles.
+  ensure_app; nav_settings; sleep 1
+  scroll_to_learning
+  # TARGET sheet: tap the "I want to learn" row. The sheet title repeats
+  # the row label, so "I want to learn" occurring twice proves it opened;
+  # tapping "Russian" saves immediately and closes it (no Save).
+  tap_text "I want to learn" 3
+  # The sheet title repeats the row label, so the text occurs twice when
+  # the sheet is open (once when closed). ("Portuguese" was a bad probe:
+  # it never appeared in run 1 even though the sheet had opened.)
+  for i in 1 2 3; do
+    if [ "$(count_text "I want to learn")" -ge 2 ]; then break; fi
+    if [ $i -eq 3 ]; then echo "DS15 TARGET SHEET DID NOT OPEN" >> shots/notes.log; fi
+    sleep 2
+  done
+  tap_exact "Russian" 3
+  sleep 2
+  if [ "$(count_text "I want to learn")" -ge 2 ]; then
+    echo "DS15 TARGET SHEET STILL OPEN after Russian tap" >> shots/notes.log
+  elif grep -qi "Russian" /tmp/ui.xml; then
+    echo "DS15 profile target=Russian" >> shots/notes.log
+  else
+    echo "DS15 PROFILE TARGET DID NOT CHANGE to Russian" >> shots/notes.log
+  fi
+  # Interests sheet: end state must be Sports/History/Science/Technology/
+  # Nature selected and Astronomy off (ds12 left Astronomy on + the other
+  # four on, Nature off).
+  open_interests_sheet "step-a"
+  ensure_chip "Sports" selected true
+  ensure_chip "History" selected true
+  ensure_chip "Science" selected true
+  ensure_chip "Technology" selected true
+  ensure_chip "Nature" selected false
+  ensure_chip "Astronomy" deselected true
+  save_interests "step-a"
+  # Feed: wait for cards, then for the Russian reload (target change
+  # re-triggers loadFeed via LaunchedEffect(profileTargetName); stale
+  # Spanish cards may show first, so poll for Cyrillic up to 60s).
+  if ! go_feed; then echo "DS15 ds15-feed NOT ON FEED" >> shots/notes.log; fi
+  cyr_ok=0
+  for i in $(seq 1 30); do
+    if cyrillic_present; then cyr_ok=1; break; fi
+    sleep 2
+  done
+  if [ $cyr_ok -eq 0 ]; then echo "DS15 NO RUSSIAN (CYRILLIC) TITLES AFTER 60s - feed may still show Spanish content" >> shots/notes.log; fi
+  n_chips=$(count_feed_chips ds15-feed)
+  if [ "$n_chips" -lt 3 ]; then echo "DS15 FEED SHOWS FEWER THAN 3 INTEREST CHIPS ($n_chips/5)" >> shots/notes.log; fi
+  log_feed_titles ds15-feed
+  shot ds15-feed
+  # (b) Same feed, scrolled twice -> new cards.
+  swipe_up; sleep 2
+  swipe_up; sleep 2
+  if ! poll_feed_cards 15; then echo "DS15 ds15-feed-scrolled NOT ON FEED" >> shots/notes.log; fi
+  log_feed_titles ds15-feed-scrolled
+  shot ds15-feed-scrolled
+  # (c) No interests -> "Pick your interests" prompt, only the "All" chip.
+  ensure_app; nav_settings; sleep 1
+  scroll_to_learning
+  open_interests_sheet "step-c"
+  ensure_chip "Sports" deselected true
+  ensure_chip "History" deselected true
+  ensure_chip "Science" deselected true
+  ensure_chip "Technology" deselected true
+  ensure_chip "Nature" deselected true
+  save_interests "step-c"
+  if ! go_feed; then echo "DS15 ds15-feed-nointerests NOT ON FEED" >> shots/notes.log; fi
+  prompt_ok=0
+  for i in $(seq 1 15); do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "For you" /tmp/ui.xml && grep -qi "Pick your interests" /tmp/ui.xml; then prompt_ok=1; break; fi
+    sleep 2
+  done
+  if [ $prompt_ok -eq 0 ]; then echo "DS15 PICK-YOUR-INTERESTS PROMPT NOT VISIBLE" >> shots/notes.log; fi
+  n_chips=$(count_feed_chips ds15-feed-nointerests)
+  if [ "$n_chips" -gt 0 ]; then echo "DS15 NO-INTERESTS FEED STILL SHOWS $n_chips INTEREST CHIPS (expected 0, only All)" >> shots/notes.log; fi
+  log_feed_titles ds15-feed-nointerests
+  shot ds15-feed-nointerests
+}
 ds12_onboarding
 ds13_feed
 ds14_feed
+ds15_feed
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true

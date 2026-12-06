@@ -265,6 +265,25 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** Save interests from the feed's "Pick your interests" prompt, then
+     * reload the feed once the profile has the new interests. Sequential
+     * in one coroutine, so the refresh cannot read the stale (empty)
+     * interests before the repository update lands. */
+    fun saveInterestsAndRefreshFeed(nativeLang: String, targetLang: String, newInterests: List<String>) {
+        viewModelScope.launch {
+            authRepository.updateLearningPreferences(nativeLang, targetLang, newInterests)
+
+            // Keep the local Room progress in sync, mirroring completeOnboarding
+            val existingProgress = repository.getUserProgress() ?: UserProgress()
+            val newProgress = existingProgress.copy(
+                nativeLanguage = nativeLang,
+                targetLanguage = targetLang
+            )
+            repository.insertUserProgress(newProgress)
+            refreshFeed()
+        }
+    }
+
     fun resetOnboarding() {
         viewModelScope.launch {
             sharedPrefs.edit().putBoolean("key_onboarding_completed", false).apply()
@@ -350,6 +369,18 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private var feedLoadedTopic: String? = null
     private var feedLoadedLang: String? = null
 
+    /** API offset per feed source, so load-more pages forward instead of
+     * re-fetching the same first page. Keyed by the source string
+     * (interest label, "__trending__", "gv:<topic>", "ws:<topic>").
+     * Wikipedia search = gsroffset, Wikisource = sroffset, Global Voices
+     * = WordPress page number. Cleared on topic change and refresh. */
+    private val feedOffsets = mutableMapOf<String, Int>()
+
+    private fun feedOffset(key: String): Int = feedOffsets[key] ?: 0
+    private fun advanceFeedOffset(key: String, by: Int) {
+        feedOffsets[key] = feedOffset(key) + by
+    }
+
     /** Article (source) language from the profile: the language the user is learning. */
     fun profileTargetIso(): String =
         com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLanguage).ifBlank { "es" }
@@ -360,13 +391,18 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun resolveFeedLanguage(): String = profileTargetIso()
 
-    /** Pure disambiguation pages ("página de desambiguación" / "disambiguation")
-     * are not real articles — skip them in the feed. */
-    private fun isDisambiguationPage(a: com.example.model.FeedArticle): Boolean {
-        val desc = a.description ?: return false
-        return desc.contains("desambiguación", ignoreCase = true) ||
-            desc.contains("disambiguation", ignoreCase = true)
-    }
+    /** A feed card must have an excerpt. Wikipedia excerpts are enforced
+     * in the service (extracts); Global Voices / Wikisource excerpts come
+     * from their own APIs and are checked here. Disambiguation is filtered
+     * by the pageprops flag in the service, not by word. */
+    private fun hasExcerpt(a: com.example.model.FeedArticle): Boolean =
+        a.excerpt.isNotBlank()
+
+    /** Search query for an interest label (or topic) in the feed language:
+     * the English label translated (InterestQueries), e.g. "Science" ->
+     * "Наука" for a Russian profile. Falls back to the label itself. */
+    private fun queryFor(label: String, lang: String): String =
+        com.example.util.InterestQueries.queryFor(label, lang)
 
     private fun rebuildFeedSources(topic: String, shuffle: Boolean = false) {
         val sources = if (topic == "All") {
@@ -398,26 +434,36 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         if (topic == "All") {
             val wikiResults = mutableListOf<com.example.model.WikipediaSearchSuggestion>()
             try {
-                wikiResults += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                val trending = com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                wikiResults += trending
+                feedOffsets["__trending__"] = trending.size
             } catch (e: Exception) {
                 // One failing source must not break the feed.
             }
             val interestsList = interests.value
             if (interestsList.isEmpty()) {
                 try {
-                    wikiResults += com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                    // No interests: a second trending page (offset forward,
+                    // so it returns different articles, not the same first 8).
+                    val trending = com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang, offset = feedOffset("__trending__"))
+                    wikiResults += trending
+                    feedOffsets["__trending__"] = feedOffset("__trending__") + trending.size
                 } catch (e: Exception) {
                     // One failing source must not break the feed.
                 }
             } else {
                 try {
-                    wikiResults += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[0])
+                    val first = com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(interestsList[0], lang))
+                    wikiResults += first
+                    feedOffsets[interestsList[0]] = first.size
                 } catch (e: Exception) {
                     // One failing source must not break the feed.
                 }
                 if (interestsList.size > 1) {
                     try {
-                        wikiResults += com.example.api.WikipediaReaderService.searchWikipedia(lang, interestsList[1])
+                        val second = com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(interestsList[1], lang))
+                        wikiResults += second
+                        feedOffsets[interestsList[1]] = second.size
                     } catch (e: Exception) {
                         // One failing source must not break the feed.
                     }
@@ -429,30 +475,37 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: Exception) {
                 emptyList()
             }
+            // Global Voices page 1 was just fetched; the next load-more uses page 2.
+            feedOffsets["gv:All"] = 2
             ws = try {
-                com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, interests.value.firstOrNull() ?: "Historia")
+                com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, queryFor(interests.value.firstOrNull() ?: "History", lang))
             } catch (e: Exception) {
                 emptyList()
             }
+            feedOffsets["ws:All"] = ws.size
         } else {
             wiki = try {
-                com.example.api.WikipediaReaderService.searchWikipedia(lang, topic).take(12).map { toFeedArticle(it, lang) }
+                com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(topic, lang)).take(12).map { toFeedArticle(it, lang) }
             } catch (e: Exception) {
                 emptyList()
             }
+            feedOffsets[topic] = wiki.size
             gv = try {
-                com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, topic)
+                com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, queryFor(topic, lang))
             } catch (e: Exception) {
                 emptyList()
             }
+            feedOffsets["gv:$topic"] = 2
             ws = try {
-                com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, topic)
+                com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, queryFor(topic, lang))
             } catch (e: Exception) {
                 emptyList()
             }
+            feedOffsets["ws:$topic"] = ws.size
         }
         // Interleave round-robin across the three sources: one from each
         // list in turn until all lists are exhausted or 12 items collected.
+        // Only cards with an excerpt are shown.
         val sources = listOf(wiki.shuffled(), gv.shuffled(), ws.shuffled())
         val maxSize = sources.maxOfOrNull { it.size } ?: 0
         val batch = mutableListOf<com.example.model.FeedArticle>()
@@ -464,7 +517,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 if (index >= list.size) continue
                 val article = list[index]
                 if (article.id in feedSeenIds || article.id in batchIds) continue
-                if (isDisambiguationPage(article)) continue
+                if (!hasExcerpt(article)) continue
                 batch.add(article)
                 batchIds.add(article.id)
             }
@@ -503,6 +556,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedSelectedTopic.value = topic
         feedArticles.value = emptyList()
         feedSeenIds.clear()
+        feedOffsets.clear()
         feedLoadedTopic = null
         feedLoadedLang = null
         rebuildFeedSources(topic)
@@ -519,30 +573,30 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 val lang = feedLanguage.value
                 val topic = feedSelectedTopic.value
-                // Wikipedia: a source already searched (e.g. an interest from
-                // the initial batch) returns the same articles, all already
-                // seen. Walk the rotation until a source yields fresh
+                // Wikipedia: page forward per source with its offset, so each
+                // scroll loads NEW articles instead of re-fetching the first
+                // page. Walk the rotation until a source yields fresh
                 // articles, or a full cycle yields nothing — only then is
-                // the Wikipedia side exhausted. Trending picks a random topic
-                // per call, so it almost always yields fresh articles and
-                // keeps infinite scroll going.
+                // the Wikipedia side exhausted.
                 var wikiFresh: List<com.example.model.FeedArticle> = emptyList()
                 var tried = 0
                 while (tried < feedSources.size) {
                     val source = feedSources[feedSourceIndex % feedSources.size]
                     feedSourceIndex++
                     tried++
+                    val offset = feedOffset(source)
                     val results = try {
                         if (source == "__trending__") {
-                            com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
+                            com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang, offset = offset)
                         } else {
-                            com.example.api.WikipediaReaderService.searchWikipedia(lang, source)
+                            com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(source, lang), offset = offset)
                         }
                     } catch (e: Exception) {
                         emptyList()
                     }
+                    advanceFeedOffset(source, results.size)
                     val fresh = results.map { toFeedArticle(it, lang) }
-                        .filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
+                        .filter { it.id !in feedSeenIds && hasExcerpt(it) }
                     if (fresh.isNotEmpty()) {
                         wikiFresh = fresh
                         break
@@ -550,19 +604,28 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 // Global Voices and Wikisource, in addition to the Wikipedia
                 // rotation above — each wrapped so one failing source never
-                // breaks the feed.
+                // breaks the feed. Both page forward with their offset.
+                val gvKey = "gv:$topic"
+                val gvPage = feedOffset(gvKey).let { if (it < 2) 2 else it }
                 val gv = try {
-                    com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, if (topic == "All") null else topic)
+                    com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(
+                        lang, if (topic == "All") null else queryFor(topic, lang), page = gvPage
+                    )
                 } catch (e: Exception) {
                     emptyList()
                 }
+                feedOffsets[gvKey] = gvPage + 1
+                val wsKey = "ws:$topic"
+                val wsOffset = feedOffset(wsKey)
+                val wsQuery = if (topic == "All") queryFor(interests.value.firstOrNull() ?: "History", lang) else queryFor(topic, lang)
                 val ws = try {
-                    com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, if (topic == "All") interests.value.firstOrNull() ?: "Historia" else topic)
+                    com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, wsQuery, offset = wsOffset)
                 } catch (e: Exception) {
                     emptyList()
                 }
-                val gvFresh = gv.filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
-                val wsFresh = ws.filter { it.id !in feedSeenIds && !isDisambiguationPage(it) }
+                advanceFeedOffset(wsKey, ws.size)
+                val gvFresh = gv.filter { it.id !in feedSeenIds && hasExcerpt(it) }
+                val wsFresh = ws.filter { it.id !in feedSeenIds && hasExcerpt(it) }
                 // Interleave round-robin across the three sources.
                 val sources = listOf(wikiFresh.shuffled(), gvFresh.shuffled(), wsFresh.shuffled())
                 val maxSize = sources.maxOfOrNull { it.size } ?: 0
@@ -574,7 +637,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         if (index >= list.size) continue
                         val article = list[index]
                         if (article.id in feedSeenIds || article.id in batchIds) continue
-                        if (isDisambiguationPage(article)) continue
+                        if (!hasExcerpt(article)) continue
                         batch.add(article)
                         batchIds.add(article.id)
                     }
@@ -601,6 +664,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedIsRefreshing.value = true
         feedArticles.value = emptyList()
         feedSeenIds.clear()
+        feedOffsets.clear()
         feedLoadedTopic = null
         feedLoadedLang = null
         rebuildFeedSources(topic, shuffle = true)

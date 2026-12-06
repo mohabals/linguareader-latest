@@ -44,6 +44,9 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,6 +123,11 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
 
     val topics = listOf("All") + interests
 
+    // "Pick your interests" sheet (DS PR 15): the same shared sheet
+    // Settings uses, opened from the prompt shown when no interests
+    // are saved.
+    var showInterestsSheet by remember { mutableStateOf(false) }
+
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -158,6 +166,51 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+
+        // No interests saved yet: a prompt at the top of the feed that
+        // opens the same interests sheet as Settings. The feed still
+        // loads (trending + Global Voices / Wikisource) underneath.
+        if (interests.isEmpty()) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("pick_interests_prompt")
+                    .clickable { showInterestsSheet = true }
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Pick your interests",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Choose topics to personalize your feed.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         PullToRefreshBox(
             isRefreshing = feedIsRefreshing,
@@ -420,6 +473,21 @@ fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: 
                 }
             }
         }
+    }
+
+    if (showInterestsSheet) {
+        InterestsSheet(
+            currentInterests = interests,
+            onSave = { selected ->
+                viewModel.saveInterestsAndRefreshFeed(
+                    nativeLang = currentUser?.nativeLanguage ?: "English",
+                    targetLang = currentUser?.targetLanguage ?: "Spanish",
+                    newInterests = selected
+                )
+                showInterestsSheet = false
+            },
+            onDismiss = { showInterestsSheet = false }
+        )
     }
 }
 
