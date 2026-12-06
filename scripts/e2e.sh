@@ -43,7 +43,6 @@ step() { tap_text "$1" "$3" && shot "$2"; }
 adb install -r apk/*.apk
 adb shell screenrecord --time-limit 170 /sdcard/run.mp4 &
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30
-shot 01-login; cp shots/01-login.png shots/ds11-login.png
 tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
 NAVY=2155
 nav_discover() { tap 188 $NAVY 3; }
@@ -62,31 +61,58 @@ ensure_app() {
     echo "App not in foreground, relaunching" >> shots/notes.log
     adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
     tap_text "Wait" 2 || true
-    tap_text "Continue as Guest" 12 || tap 540 2160 12
+    tap_text "Browse as guest" 12 || tap 540 2160 12
     for i in 1 2 3; do
       adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
       adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
       tap_text "Wait" 2 || true
-      tap_text "Continue as Guest" 5 || tap 540 2160 5
+      tap_text "Browse as guest" 5 || tap 540 2160 5
       sleep 5
     done
   fi
 }
-# Robust guest login (DS PR 5 fix): the Pixel Launcher can show an ANR dialog
-# ("Pixel Launcher isn't responding") that swallows the first tap, leaving the
-# tour stuck on Login while the later shots run. Dismiss it via "Wait" if
-# present, tap "Continue as Guest", and wait until Discover ("Search
-# Wikipedia") is on screen, retrying the guest tap if needed.
+# Auth entry (new stock-M3 SignInScreen): the app opens on sign-in.
+# Shot it (light), prove the Google button is wired to the real
+# Credential Manager flow, visit sign-up, then enter as guest.
+# The Pixel Launcher can show an ANR dialog ("Pixel Launcher isn't
+# responding") that swallows the first tap, so dismiss it via "Wait"
+# if present. Then wait until Discover ("Search Wikipedia") is on
+# screen, retrying the guest tap if needed.
+shot 01-signin; cp shots/01-signin.png shots/ds11-login.png
+# "Continue with Google": the CI emulator has no Google account, so the
+# real Credential Manager path must answer "No Google account found on
+# this device". That is honest proof the button is wired to the real
+# flow, not a fake. Poll the dump for that text, then screenshot the
+# inline error.
+tap_text "Continue with Google" 5 || true
+google_ok=0
+for i in $(seq 1 10); do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "No Google account found" /tmp/ui.xml; then google_ok=1; break; fi
+  sleep 2
+done
+if [ $google_ok -eq 1 ]; then
+  echo "AUTH Google button: real Credential Manager answered 'No Google account found on this device'" >> shots/notes.log
+else
+  echo "AUTH Google button: 'No Google account found' NOT seen after 10 polls" >> shots/notes.log
+fi
+shot 01b-google-no-account
+# Sign-up screen (light), then back to sign-in.
+tap_text "Create account" 3 || true
+shot 01c-signup
+tap_text "Back to sign in" 3 || true
+# Guest entry: "Browse as guest" lands on Explore (Discover).
 tap_text "Wait" 2 || true
-tap_text "Continue as Guest" 12 || tap 540 2160 12
+tap_text "Browse as guest" 12 || tap 540 2160 12
 for i in 1 2 3; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
   echo "Discover not on screen after guest login (try $i), retrying" >> shots/notes.log
   tap_text "Wait" 2 || true
-  tap_text "Continue as Guest" 5 || tap 540 2160 5
+  tap_text "Browse as guest" 5 || tap 540 2160 5
   sleep 5
 done
 shot 02-discover; cp shots/02-discover.png shots/ds-discover.png
@@ -231,6 +257,40 @@ theme_shots() { # $1 = suffix (sysdark-applight | syslight-appdark | sysdark-app
 set_sys_theme yes; set_app_theme Light; theme_shots sysdark-applight
 # Combo 2: system Light + app Dark (screens must render DARK)
 set_sys_theme no; set_app_theme Dark; theme_shots syslight-appdark
+auth_dark_shots
+# Auth screens in Dark: log out (Settings -> "Log Out Session") to return
+# to the sign-in screen, capture sign-in and sign-up in Dark, then
+# re-enter as guest. The app theme stays Dark (logout does not clear the
+# theme setting), so these are the Dark auth shots. Called after the
+# system-Light + app-Dark combo.
+auth_dark_shots() {
+  ensure_app; nav_settings; sleep 1
+  for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  for j in 1 2 3 4 5 6 7 8; do
+    if tap_text "Log Out Session" 3; then break; fi
+    adb shell input swipe 540 1500 540 900 400; sleep 1
+  done
+  # Wait for the sign-in screen (logged out -> no user -> auth entry).
+  for i in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Continue with Google" /tmp/ui.xml; then break; fi
+    if [ $i -eq 5 ]; then echo "AUTH DARK: sign-in screen did not appear after logout" >> shots/notes.log; fi
+    sleep 2
+  done
+  shot 01-signin-dark
+  tap_text "Create account" 3 || true
+  shot 01c-signup-dark
+  tap_text "Back to sign in" 3 || true
+  tap_text "Browse as guest" 8 || tap 540 2160 8
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
+    tap_text "Browse as guest" 5 || tap 540 2160 5
+    sleep 5
+  done
+}
 # Combo 3: app System + system Dark (screens must render DARK, following system)
 set_sys_theme yes; set_app_theme System; theme_shots sysdark-appsystem
 # Combo 4: system Light + app Light (matching Light/Light)
