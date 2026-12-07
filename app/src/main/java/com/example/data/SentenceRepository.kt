@@ -26,6 +26,16 @@ class SentenceRepository(private val sentenceDao: SentenceDao) {
     suspend fun getAllChallengesSnapshot(): List<MonthlyChallenge> =
         sentenceDao.getAllChallengesSnapshot()
 
+    suspend fun restoreAll(
+        groups: List<StoryGroup>,
+        stories: List<Story>,
+        sentences: List<SentenceCard>,
+        logs: List<ActivityLog>,
+        progress: UserProgress?,
+        achievements: List<Achievement>,
+        challenges: List<MonthlyChallenge>
+    ) = sentenceDao.restoreAll(groups, stories, sentences, logs, progress, achievements, challenges)
+
     suspend fun getActivityLog(date: String): ActivityLog? =
         sentenceDao.getActivityLog(date)
 
