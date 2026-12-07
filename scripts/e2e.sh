@@ -240,25 +240,59 @@ swipe_up; shot 21-settings-bottom
 # Settings; the e2e runs a debug build so the row is present). Open it,
 # shoot light (top + scrolled), then re-open it in dark mode and shoot
 # dark (top + scrolled), then return to Settings.
-tap_text "Design system" 5 || true
-sleep 2
+# open_specimen taps the row (retrying) and sets SPECIMEN_ON_SCREEN=1
+# only if the specimen is actually on screen. The check is a
+# case-sensitive grep for the specimen app-bar title "Design System" —
+# the Settings row is "Design system" (lowercase s), so a case-insensitive
+# grep would match Settings too and the check would be useless. The shots
+# are conditional on the flag, so a failed open never shoots the wrong
+# screen.
+open_specimen() {
+  SPECIMEN_ON_SCREEN=0
+  tap_text "Design system" 5 || true
+  sleep 2
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -q "Design System" /tmp/ui.xml; then SPECIMEN_ON_SCREEN=1; break; fi
+    echo "Specimen not on screen (try $i), retrying tap" >> shots/notes.log
+    tap_text "Design system" 5 || true
+    sleep 2
+  done
+}
+# Light pass: already on Settings, scrolled to the bottom by 21-settings-bottom.
+open_specimen
+if [ "$SPECIMEN_ON_SCREEN" = "1" ]; then
+  shot specimen-light
+  swipe_up; shot specimen-light-scrolled
+  adb shell input keyevent 4; sleep 2
+else
+  echo "SPECIMEN light NOT captured" >> shots/notes.log
+fi
+adb shell cmd uimode night yes; sleep 3
+# The night switch recreates the Activity and the app comes back on
+# Discover/Explore, not Settings. Navigate back to Settings and scroll
+# to the bottom again (the exact steps the light pass used) before
+# tapping "Design system".
+adb shell input keyevent 111; sleep 1
+ensure_app; nav_settings
 for i in 1 2 3; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if grep -qi "Design System" /tmp/ui.xml; then break; fi
-  echo "Specimen not on screen (try $i), retrying tap" >> shots/notes.log
-  tap_text "Design system" 5 || true
-  sleep 2
+  if grep -qi "APPLICATION CONTROL PANEL" /tmp/ui.xml; then break; fi
+  echo "Settings title not on screen (try $i), retrying tab tap" >> shots/notes.log
+  adb shell input keyevent 111; sleep 1
+  ensure_app; nav_settings
 done
-shot specimen-light
-swipe_up; shot specimen-light-scrolled
-adb shell input keyevent 4; sleep 2
-adb shell cmd uimode night yes; sleep 3
-tap_text "Design system" 5 || true
-sleep 2
-shot specimen-dark
-swipe_up; shot specimen-dark-scrolled
-adb shell input keyevent 4; sleep 2
+swipe_up; swipe_up; swipe_up
+open_specimen
+if [ "$SPECIMEN_ON_SCREEN" = "1" ]; then
+  shot specimen-dark
+  swipe_up; shot specimen-dark-scrolled
+  adb shell input keyevent 4; sleep 2
+else
+  echo "SPECIMEN dark NOT captured" >> shots/notes.log
+fi
 adb shell cmd uimode night no; sleep 3
 nav_discover; shot 22-discover; cp shots/22-discover.png shots/ds9-discover.png; cp shots/22-discover.png shots/ds11-discover.png; cp shots/22-discover.png shots/ds11-nav-discover.png
 # DS PR 9: ds9-discover.png is the stock-M3 Discover sanity-check shot.

@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,11 @@ private fun ColorSwatch(name: String, color: Color) {
                 .size(48.dp)
                 .background(
                     color = color,
+                    shape = RoundedCornerShape(MaterialTheme.designTokens.radii.md),
+                )
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
                     shape = RoundedCornerShape(MaterialTheme.designTokens.radii.md),
                 ),
         )
