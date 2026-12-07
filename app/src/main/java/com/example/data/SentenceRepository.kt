@@ -23,6 +23,9 @@ class SentenceRepository(private val sentenceDao: SentenceDao) {
     suspend fun insertMonthlyChallenge(challenge: MonthlyChallenge) =
         sentenceDao.insertMonthlyChallenge(challenge)
 
+    suspend fun getAllChallengesSnapshot(): List<MonthlyChallenge> =
+        sentenceDao.getAllChallengesSnapshot()
+
     suspend fun getActivityLog(date: String): ActivityLog? =
         sentenceDao.getActivityLog(date)
 
