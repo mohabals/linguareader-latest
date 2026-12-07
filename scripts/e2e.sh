@@ -1385,11 +1385,18 @@ ds16_explore_photos() {
   if ! open_explore; then echo "DS16 ds16-explore-photos-on NOT ON EXPLORE" >> shots/notes.log; fi
   sleep 6
   shot ds16-explore-photos-on
-  # The same state in the app's Dark theme, then back to Light.
+  # The feed only shows a photo when the article itself has a lead image, and
+  # the feed order changes on every refresh, so the dark shot is taken several
+  # times with a refresh in between and every attempt is kept: whichever one
+  # lands on a card with an image is the one that proves the setting.
   set_app_theme Dark || true
-  if ! open_explore; then echo "DS16 ds16-explore-photos-on-dark NOT ON EXPLORE" >> shots/notes.log; fi
+  if ! open_explore; then echo "DS16 ds16-dark NOT ON EXPLORE" >> shots/notes.log; fi
   sleep 4
   shot ds16-explore-photos-on-dark
+  for i in 2 3 4 5; do
+    adb shell input tap 975 412; sleep 6
+    shot "ds16-explore-photos-on-dark-$i"
+  done
   set_app_theme Light || true
   # Put photos back off: the default a new install starts in.
   ensure_app; nav_settings; sleep 1
