@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -67,6 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.model.FeedArticle
+import com.example.model.FeedSource
 import com.example.ui.theme.DesignSystemTheme
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.viewmodel.ReaderViewModel
@@ -96,6 +99,11 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
     val currentUser by viewModel.currentUserFlow.collectAsStateWithLifecycle()
     val offlineArticles by viewModel.offlineArticles.collectAsStateWithLifecycle()
     val recentSearchHistory by viewModel.recentSearchHistory.collectAsStateWithLifecycle()
+    val feedImagesEnabled by viewModel.feedImagesEnabled.collectAsStateWithLifecycle()
+    val translateArticleTitles by viewModel.translateArticleTitles.collectAsStateWithLifecycle()
+    val likedArticleIds by viewModel.likedArticleIds.collectAsStateWithLifecycle()
+    val savedArticleIds by viewModel.savedArticleIds.collectAsStateWithLifecycle()
+    val feedTitleTranslations by viewModel.feedTitleTranslations.collectAsStateWithLifecycle()
 
     // Capture the error in a plain local val: feedError is a delegated
     // property (by collectAsStateWithLifecycle), so the compiler cannot
@@ -114,10 +122,16 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
         }
     }
 
-    val gridState = rememberLazyStaggeredGridState()
+    val listState = rememberLazyListState()
 
-    LaunchedEffect(gridState) {
-        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+    LaunchedEffect(translateArticleTitles, feedArticles) {
+        if (translateArticleTitles && feedArticles.isNotEmpty()) {
+            viewModel.translateFeedTitles()
+        }
+    }
+
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
             .collect { lastIndex ->
                 if (lastIndex != null &&
                     lastIndex >= feedArticles.size - 4 &&
@@ -232,10 +246,8 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                 .fillMaxWidth()
         ) {
             if (feedIsLoading && feedArticles.isEmpty()) {
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Fixed(2),
-                    verticalItemSpacing = 8.dp,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 24.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -245,42 +257,40 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surface
                             ),
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant
-                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.4f)
+                                        .height(10.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.surfaceContainerLow,
+                                            RoundedCornerShape(4.dp)
+                                        )
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.85f)
+                                        .height(16.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.surfaceContainerLow,
+                                            RoundedCornerShape(4.dp)
+                                        )
+                                )
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(120.dp)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                        .height(10.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.surfaceContainerLow,
+                                            RoundedCornerShape(4.dp)
+                                        )
                                 )
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.7f)
-                                            .height(16.dp)
-                                            .background(
-                                                MaterialTheme.colorScheme.surfaceContainerLow,
-                                                RoundedCornerShape(4.dp)
-                                            )
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.45f)
-                                            .height(8.dp)
-                                            .background(
-                                                MaterialTheme.colorScheme.surfaceContainerLow,
-                                                RoundedCornerShape(4.dp)
-                                            )
-                                    )
-                                }
                             }
                         }
                     }
@@ -343,24 +353,26 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                     }
                 }
             } else {
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Fixed(2),
-                    verticalItemSpacing = 8.dp,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 24.dp),
-                    state = gridState,
+                    state = listState,
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(feedArticles, key = { it.id }, contentType = { "feedCard" }) { article ->
                         FeedCard(
                             article = article,
                             viewModel = viewModel,
-                            onOpenArticle = onOpenArticle
+                            onOpenArticle = onOpenArticle,
+                            imagesEnabled = feedImagesEnabled,
+                            translatedTitle = feedTitleTranslations[article.id],
+                            isLiked = likedArticleIds.contains(article.id),
+                            isSaved = savedArticleIds.contains(article.id)
                         )
                     }
 
                     if (feedIsLoadingMore) {
-                        item(span = StaggeredGridItemSpan.FullLine) {
+                        item {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
@@ -375,7 +387,7 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                     }
 
                     if (offlineArticles.isNotEmpty()) {
-                        item(span = StaggeredGridItemSpan.FullLine) {
+                        item {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.padding(top = 8.dp)
@@ -452,7 +464,7 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                     }
 
                     if (recentSearchHistory.isNotEmpty()) {
-                        item(span = StaggeredGridItemSpan.FullLine) {
+                        item {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.padding(top = 8.dp)
@@ -506,89 +518,173 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
 private fun FeedCard(
     article: FeedArticle,
     viewModel: ReaderViewModel,
-    onOpenArticle: () -> Unit
+    onOpenArticle: () -> Unit,
+    imagesEnabled: Boolean,
+    translatedTitle: String?,
+    isLiked: Boolean,
+    isSaved: Boolean
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("feed_card")
             .clickable {
                 viewModel.selectFeedArticle(article)
                 onOpenArticle()
             }
     ) {
-        Column {
-            val imageUrlRaw = article.imageUrl
-            if (imageUrlRaw != null) {
-                val imageUrl = if (imageUrlRaw.startsWith("//")) {
-                    "https:" + imageUrlRaw
-                } else {
-                    imageUrlRaw.replace("http://", "https://")
-                }
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(imageUrl)
-                        .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
-                        .crossfade(true)
-                        .build(),
-                    error = rememberVectorPainter(Icons.Default.MenuBook),
-                    contentDescription = article.title,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp)
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = 16.dp,
-                                topEnd = 16.dp
-                            )
-                        ),
-                    contentScale = ContentScale.Crop
+        Column(modifier = Modifier.padding(16.dp)) {
+            // Source line first, the way a post carries its byline.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = article.sourceLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = article.language.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Column(modifier = Modifier.padding(12.dp)) {
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = article.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            if (!translatedTitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = article.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = article.excerpt,
-                    style = MaterialTheme.typography.bodySmall,
+                    text = translatedTitle,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 4,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = article.sourceLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = article.excerpt,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            // Photos are optional: with the setting off the card never asks for
+            // the image, so nothing is downloaded.
+            if (imagesEnabled) {
+                val imageUrlRaw = article.imageUrl
+                if (imageUrlRaw != null) {
+                    val imageUrl = if (imageUrlRaw.startsWith("//")) {
+                        "https:" + imageUrlRaw
+                    } else {
+                        imageUrlRaw.replace("http://", "https://")
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(imageUrl)
+                            .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
+                            .crossfade(true)
+                            .build(),
+                        error = rememberVectorPainter(Icons.Default.MenuBook),
+                        contentDescription = article.title,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop
                     )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        Text(
-                            text = article.language.uppercase(),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FeedAction(
+                    icon = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    label = "Like",
+                    active = isLiked,
+                    onClick = { viewModel.toggleArticleLike(article.id) }
+                )
+                FeedAction(
+                    icon = Icons.Default.Download,
+                    label = "Download",
+                    active = false,
+                    enabled = article.source == FeedSource.WIKIPEDIA,
+                    onClick = {
+                        viewModel.importWikipediaArticle(
+                            article.title,
+                            viewModel.profileNativeIso()
                         )
                     }
-                }
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                FeedAction(
+                    icon = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                    label = "Save",
+                    active = isSaved,
+                    onClick = { viewModel.toggleArticleSaved(article.id) }
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun FeedAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val tint = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+        active -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = tint
+        )
     }
 }
