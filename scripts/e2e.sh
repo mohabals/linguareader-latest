@@ -1264,6 +1264,66 @@ ds12_onboarding
 ds13_feed
 ds14_feed
 ds15_feed
+# DS PR 16: the X-style Explore with photos ON and with translated titles.
+# Both switches live in Settings > Feed and both default to off, so this block
+# flips them, reopens Explore, and puts photos back to off at the end (that is
+# the state a new install starts in).
+# A Compose Switch has no text of its own, so find the label's row and tap the
+# switch at the right edge of the same line.
+toggle_switch_near() {
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  y=$(python3 - "$1" <<'PY'
+import sys, re
+x = open('/tmp/ui.xml').read()
+needle = sys.argv[1].lower()
+for m in re.finditer(r'<node[^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
+    if needle in m.group(1).lower():
+        print((int(m.group(3)) + int(m.group(5))) // 2)
+        break
+PY
+)
+  if [ -z "$y" ]; then return 1; fi
+  adb shell input tap 1013 "$y"; sleep 2
+  return 0
+}
+ds16_explore_photos() {
+  ensure_app; nav_settings; sleep 1
+  ok=1
+  for i in 1 2 3 4 5; do
+    if toggle_switch_near "Load article images"; then ok=0; break; fi
+    swipe_up; sleep 1
+  done
+  if [ $ok -ne 0 ]; then echo "DS16 PHOTO SWITCH NOT FOUND" >> shots/notes.log; fi
+  sleep 1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if ! grep -q "Photos load with each article" /tmp/ui.xml; then
+    echo "DS16 PHOTO SWITCH DID NOT FLIP ON" >> shots/notes.log
+  fi
+  if toggle_switch_near "Translate article titles"; then :; else echo "DS16 TITLE SWITCH NOT FOUND" >> shots/notes.log; fi
+  if ! go_feed; then echo "DS16 ds16-explore-photos-on NOT ON FEED" >> shots/notes.log; fi
+  if ! poll_feed_cards 30; then echo "DS16 FEED CARDS NOT VISIBLE WITH PHOTOS ON" >> shots/notes.log; fi
+  sleep 3
+  shot ds16-explore-photos-on
+  # Put photos back off: the default a new install starts in.
+  ensure_app; nav_settings; sleep 1
+  for i in 1 2 3 4 5; do
+    if toggle_switch_near "Load article images"; then break; fi
+    swipe_up; sleep 1
+  done
+  sleep 1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if ! grep -q "no photos are downloaded" /tmp/ui.xml; then
+    echo "DS16 PHOTO SWITCH DID NOT GO BACK OFF" >> shots/notes.log
+  fi
+  if ! go_feed; then echo "DS16 ds16-explore-photos-off NOT ON FEED" >> shots/notes.log; fi
+  poll_feed_cards 30 || true
+  sleep 2
+  shot ds16-explore-photos-off
+}
+ds16_explore_photos
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
