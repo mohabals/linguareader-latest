@@ -162,6 +162,30 @@ interface SentenceDao {
     @Query("SELECT * FROM monthly_challenges ORDER BY monthStr ASC")
     suspend fun getAllChallengesSnapshot(): List<MonthlyChallenge>
 
+    /**
+     * Replaces everything on the device with a backup in one transaction, so a
+     * failed restore leaves the existing data untouched instead of half-wiped.
+     */
+    @Transaction
+    suspend fun restoreAll(
+        groups: List<StoryGroup>,
+        stories: List<Story>,
+        sentences: List<SentenceCard>,
+        logs: List<ActivityLog>,
+        progress: UserProgress?,
+        achievements: List<Achievement>,
+        challenges: List<MonthlyChallenge>
+    ) {
+        clearAllUserTables()
+        groups.forEach { insertGroup(it) }
+        stories.forEach { insertStory(it) }
+        if (sentences.isNotEmpty()) insertSentences(sentences)
+        logs.forEach { insertActivityLog(it) }
+        progress?.let { insertUserProgress(it) }
+        if (achievements.isNotEmpty()) insertAchievements(achievements)
+        challenges.forEach { insertMonthlyChallenge(it) }
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMonthlyChallenge(challenge: MonthlyChallenge)
 }
