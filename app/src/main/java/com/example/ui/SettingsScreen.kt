@@ -31,6 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
+import com.example.ui.theme.DesignSystemTheme
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.viewmodel.ReaderViewModel
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -38,9 +40,26 @@ import kotlinx.coroutines.delay
 
 private enum class LearningSheet { TARGET, NATIVE, INTERESTS }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+// The design system applies to this screen only, so each screen can move over
+// on its own turn without restyling the whole app at once.
 @Composable
 fun SettingsScreen(
+    viewModel: ReaderViewModel,
+    onOpenDesignSystem: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        SettingsScreenContent(
+            viewModel = viewModel,
+            onOpenDesignSystem = onOpenDesignSystem,
+            modifier = modifier,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsScreenContent(
     viewModel: ReaderViewModel,
     onOpenDesignSystem: () -> Unit = {},
     modifier: Modifier = Modifier
