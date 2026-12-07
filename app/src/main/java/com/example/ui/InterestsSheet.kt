@@ -26,13 +26,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import com.example.ui.theme.DesignSystemTheme
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.designTokens
 
 /**
  * Shared interests picker (DS PR 15): the same stock Material 3 sheet
  * Settings used to render inline, now reused by Settings and by the
  * "Pick your interests" prompt on the For you feed. ALL_INTERESTS is
  * the list from PremiumOnboardingScreen (same package).
+ *
+ * On the design system since DS PR 17: the sheet wraps its content in the
+ * same per-screen DesignSystemTheme the other converted screens use, so the
+ * chips, the title and the Save button take the design colours and type
+ * without restyling anything outside this sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -41,53 +48,57 @@ fun InterestsSheet(
     onSave: (List<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
-        var selectedInterests by remember { mutableStateOf(currentInterests.toSet()) }
-        Column(
-            Modifier
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState())
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
-            Text("Interests", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Pick the topics your feed shows articles about.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            val spacing = MaterialTheme.designTokens.spacing
+            val radii = MaterialTheme.designTokens.radii
+            var selectedInterests by remember { mutableStateOf(currentInterests.toSet()) }
+            Column(
+                Modifier
+                    .padding(spacing.xl)
+                    .verticalScroll(rememberScrollState())
             ) {
-                ALL_INTERESTS.forEach { interest ->
-                    FilterChip(
-                        selected = interest in selectedInterests,
-                        onClick = {
-                            selectedInterests = if (interest in selectedInterests) {
-                                selectedInterests - interest
-                            } else {
-                                selectedInterests + interest
-                            }
-                        },
-                        label = { Text(interest) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = { onSave(selectedInterests.toList()) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                Text("Interests", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                Spacer(modifier = Modifier.height(spacing.sm))
+                Text(
+                    text = "Pick the topics your feed shows articles about.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            ) {
-                Text("Save", fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(spacing.lg))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                ) {
+                    ALL_INTERESTS.forEach { interest ->
+                        FilterChip(
+                            selected = interest in selectedInterests,
+                            onClick = {
+                                selectedInterests = if (interest in selectedInterests) {
+                                    selectedInterests - interest
+                                } else {
+                                    selectedInterests + interest
+                                }
+                            },
+                            label = { Text(interest) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(spacing.lg))
+                Button(
+                    onClick = { onSave(selectedInterests.toList()) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(radii.md),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Text("Save", fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
