@@ -1309,6 +1309,93 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    // --- Local backup: export / import -------------------------------------
+    // The cloud mirror only uploads the profile and story titles, and nothing
+    // is ever read back from it. So a reinstall (which a signing-key change
+    // forces) would lose the library, saved words and history. These two
+    // functions write and read one JSON file so the user can carry all of it
+    // across. Additive only: nothing here changes how the reader works.
+
+    /** Result of the last export/import, shown under the two buttons in Settings. */
+    val backupStatus = MutableStateFlow<String?>(null)
+
+    fun exportBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            backupStatus.value = "Preparing the export..."
+            try {
+                val payload = com.example.data.BackupCodec.Payload(
+                    groups = repository.getAllGroupsSnapshot(),
+                    stories = repository.getAllStoriesSnapshot(),
+                    sentences = repository.getAllSentencesSnapshot(),
+                    activityLogs = repository.allActivityLogs.first(),
+                    progress = repository.getUserProgress(),
+                    achievements = repository.getAllAchievementsSnapshot(),
+                    challenges = repository.getAllChallengesSnapshot(),
+                    settings = sharedPrefs.all.entries.associate { it.key to it.value }
+                )
+                val json = com.example.data.BackupCodec.encode(payload, System.currentTimeMillis())
+                val resolver = getApplication<Application>().contentResolver
+                val out = resolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("could not open the file for writing")
+                out.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                backupStatus.value = "Exported " + payload.sentences.size + " sentences (" +
+                    payload.sentences.count { it.isSaved } + " saved), " +
+                    payload.stories.size + " stories, " + payload.activityLogs.size + " days of activity."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("ReaderVM", "Backup export failed", e)
+                backupStatus.value = "Export failed: " + (e.message ?: "unknown error")
+            }
+        }
+    }
+
+    fun importBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            backupStatus.value = "Reading the backup file..."
+            try {
+                val resolver = getApplication<Application>().contentResolver
+                val input = resolver.openInputStream(uri)
+                    ?: throw IllegalStateException("could not open the file for reading")
+                val text = input.use { it.readBytes().toString(Charsets.UTF_8) }
+                val payload = com.example.data.BackupCodec.decode(text)
+
+                repository.clearAllUserTables()
+                payload.groups.forEach { repository.insertGroup(it) }
+                payload.stories.forEach { repository.insertStory(it) }
+                if (payload.sentences.isNotEmpty()) repository.insertAll(payload.sentences)
+                payload.activityLogs.forEach { repository.insertActivityLog(it) }
+                payload.progress?.let { repository.insertUserProgress(it) }
+                if (payload.achievements.isNotEmpty()) repository.insertAchievements(payload.achievements)
+                payload.challenges.forEach { repository.insertMonthlyChallenge(it) }
+
+                com.example.data.BackupCodec.applySettings(sharedPrefs, payload.settings)
+                // Settings already loaded in this process keep their in-memory
+                // values, so push the restored ones through as well.
+                fontSizeScale.value = sharedPrefs.getFloat("key_font_size", 1.0f)
+                showTranslationAlways.value = sharedPrefs.getBoolean("key_show_translation", true)
+                speechPitch.value = sharedPrefs.getFloat("key_speech_pitch", 1.0f)
+                speechRate.value = sharedPrefs.getFloat("key_speech_rate", 1.0f)
+                isDarkMode.value = when (sharedPrefs.getString("key_dark_mode", "system")) {
+                    "dark" -> true
+                    "light" -> false
+                    else -> null
+                }
+
+                backupStatus.value = "Imported " + payload.sentences.size + " sentences (" +
+                    payload.sentences.count { it.isSaved } + " saved), " +
+                    payload.stories.size + " stories, " + payload.activityLogs.size + " days of activity."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: com.example.data.BackupCodec.BadBackupException) {
+                backupStatus.value = "Import failed: " + (e.message ?: "unknown error")
+            } catch (e: Exception) {
+                Log.w("ReaderVM", "Backup import failed", e)
+                backupStatus.value = "Import failed: " + (e.message ?: "unknown error")
+            }
+        }
+    }
+
     fun loadAutomaticWikipediaArticles(lang: String) {
         viewModelScope.launch {
             isAutomaticWikiLoading.value = true
