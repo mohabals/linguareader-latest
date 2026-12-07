@@ -38,6 +38,16 @@ Direction settled; start after the audit lands and the specimen is reviewed:
 - One feed card implementation replacing the two that exist today.
 - Contrast and touch-target rules encoded as component defaults, so a new screen cannot ship the black-on-black defect.
 
+## Phase 2.5 - Data durability (the next data-layer item, after the specimen is approved)
+
+| # | Item | Why | Verification | Size |
+| --- | --- | --- | --- | --- |
+| 2.5.1 | Real cloud restore: on sign-in, download the account's progress, groups, stories and sentences and merge them with what is on the device | The cloud mirror only uploads; nothing is ever read back, so a new phone or a reinstall starts empty. The JSON export is a manual bridge, not a fix | Sign in on a wiped device and get the library back; a second device shows the same saved words | L |
+| 2.5.2 | Upload sentences, saved words, activity logs and achievements, and make `updateSentenceSaved` create the document it updates | Four repository writers have no callers; the only sentence write updates a document that was never created | Firestore documents exist for a saved word after saving one | M |
+| 2.5.3 | Replace `fallbackToDestructiveMigration` with real migrations before any schema change (same as 0.1, blocking once the data layer is touched) | A schema change can wipe the saved words | Migration test in Robolectric | S |
+
+Manual bridge that exists now: Settings > Backup & Restore writes one JSON file holding all seven tables plus the settings, and reads it back on a fresh install.
+
 ## Phase 3 - Screen implementation
 
 Order by user impact and by how much of the design system each screen exercises:
