@@ -1438,6 +1438,21 @@ ds17_card_actions() {
   done
 }
 ds17_card_actions
+# DS PR 18: the Saved chip on Explore lists only saved articles, and saving
+# from inside that list unsaves, so the card leaves the list. Both states are
+# captured: the list with the article DS17 just saved, then the empty state
+# the unsave leaves behind.
+ds18_saved_filter() {
+  ensure_app
+  if ! open_explore; then echo "DS18 NOT ON EXPLORE" >> shots/notes.log; fi
+  if tap_text "Saved filter" 3; then :; else echo "DS18 SAVED CHIP NOT FOUND" >> shots/notes.log; fi
+  sleep 2
+  shot ds18-saved-list
+  if tap_exact "Save" 2; then :; else echo "DS18 UNSAVE BUTTON NOT FOUND" >> shots/notes.log; fi
+  sleep 3
+  shot ds18-saved-empty
+}
+ds18_saved_filter
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
