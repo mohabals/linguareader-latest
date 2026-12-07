@@ -58,6 +58,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import com.example.ui.components.AppButton
+import com.example.ui.components.AppButtonVariant
+import com.example.ui.components.AppCard
+import com.example.ui.theme.DesignSystemTheme
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.designTokens
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -72,9 +78,26 @@ import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import com.example.viewmodel.ReaderViewModel
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DiscoverScreen(
+    viewModel: ReaderViewModel,
+    onOpenArticle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // The design system applies to this screen only, so every screen can move
+    // over on its own turn without restyling the whole app at once.
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        DiscoverScreenContent(
+            viewModel = viewModel,
+            onOpenArticle = onOpenArticle,
+            modifier = modifier,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun DiscoverScreenContent(
     viewModel: ReaderViewModel,
     onOpenArticle: () -> Unit,
     modifier: Modifier = Modifier
@@ -229,7 +252,7 @@ fun DiscoverScreen(
                 ) {
                     repeat(3) {
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(MaterialTheme.designTokens.radii.lg),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surface
                             ),
@@ -338,18 +361,11 @@ fun DiscoverScreen(
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
                     items(wikiSuggestions, key = { it.pageId }, contentType = { "article" }) { article ->
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant
-                            ),
+                        AppCard(
+                            radius = MaterialTheme.designTokens.radii.lg,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column {
                                 Row(
                                     verticalAlignment = Alignment.Top,
                                     modifier = Modifier.fillMaxWidth()
@@ -427,7 +443,8 @@ fun DiscoverScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Button(
+                                    AppButton(
+                                        text = "Read Live",
                                         onClick = {
                                             viewModel.selectAndTranslateWikipediaArticle(
                                                 lang = viewModel.profileTargetIso(),
@@ -437,46 +454,34 @@ fun DiscoverScreen(
                                             onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                        ),
-                                        modifier = Modifier.weight(1.5f).heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.MenuBook,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "Read Live",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
+                                        modifier = Modifier.weight(1.5f),
+                                        variant = AppButtonVariant.Filled,
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.MenuBook,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    )
 
-                                    OutlinedButton(
+                                    AppButton(
+                                        text = "Import",
                                         onClick = {
                                             viewModel.importWikipediaArticle(article.title, viewModel.profileNativeIso())
                                             onOpenArticle()
                                         },
                                         enabled = !wikiLoading,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Download,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = "Import",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
+                                        modifier = Modifier.weight(1f),
+                                        variant = AppButtonVariant.Outlined,
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Download,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    )
                                 }
                             }
                         }
