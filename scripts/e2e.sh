@@ -253,6 +253,16 @@ if [ "$bt" = "1" ]; then
   shot 24-backup-selftest
   adb shell input swipe 540 1400 540 900 300; sleep 1
   shot 24a-backup-selftest-result
+  # The real thing: export through Android's Save dialog, then import that same
+  # file back through the Open dialog, over data that already exists.
+  tap_text "Export my data to a file" 6
+  shot 25-export-picker
+  tap_text "Save" 8
+  shot 25a-after-save
+  tap_text "Import data from a file" 6
+  shot 26-import-picker
+  tap_text "bilingual-reader-backup" 10
+  shot 26a-after-picker-import
   nav_home; sleep 2; shot 24b-library-after-import
   nav_saved; sleep 2; shot 24c-saved-after-import
   nav_settings; sleep 2
