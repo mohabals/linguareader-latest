@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# EXPLORE_ONLY=1 turns this run into a single Explore shot; set it to 0 for the full tour.
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
 shot() { timeout 25 adb exec-out screencap -p > "shots/$1.png"; timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
@@ -108,6 +109,30 @@ ensure_app() {
     done
   fi
 }
+# Explore-only mode. The EXPLORE_ONLY line at the top of this file switches the
+# run to a single Explore shot instead of the whole tour, so one screen can be
+# checked without waiting for the full forty-minute run. Set it back to 0 for
+# the full tour.
+if grep -q '^# EXPLORE_ONLY=1' "$0"; then
+  ensure_app
+  tap_text "Wait" 2 || true
+  nav_discover; sleep 2
+  for i in $(seq 1 20); do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "For you" /tmp/ui.xml; then break; fi
+    sleep 2
+  done
+  sleep 3
+  shot ds13-feed
+  if grep -qi "No Wikipedia results found" /tmp/ui.xml; then
+    echo "EXPLORE-ONLY STALE SEARCH BANNER STILL ON SCREEN" >> shots/notes.log
+  fi
+  adb logcat -d -s AndroidRuntime:E > shots/crash.log
+  echo "EXPLORE-ONLY run: one Explore shot" >> shots/notes.log
+  exit 0
+fi
+
 # Auth entry (new stock-M3 SignInScreen): the app opens on sign-in.
 # Shot it (light), prove the Google button is wired to the real
 # Credential Manager flow, visit sign-up, then enter as guest.
