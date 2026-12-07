@@ -215,6 +215,38 @@ for i in 1 2; do
     break
   fi
 done
+# The word chips move with the article, so a fixed tap lands in the gaps
+# between them and the popup never opens. Read the dump and tap the centre of
+# the first short word in the article body instead.
+tap_first_word() { # taps the first word chip on screen, returns 1 if none
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  local xy
+  xy=$(python3 - <<'WPY'
+import re, sys
+try:
+    s = open('/tmp/ui.xml', encoding='utf-8').read()
+except Exception:
+    sys.exit(0)
+best = None
+for m in re.finditer(r'text="([^"]+)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
+    t = m.group(1).strip()
+    x1, y1, x2, y2 = (int(v) for v in m.groups()[1:])
+    if not t or len(t) > 12 or not t.isalpha():
+        continue
+    if y1 < 380 or y2 > 950:
+        continue
+    cy = (y1 + y2) // 2
+    if best is None or cy < best[1]:
+        best = ((x1 + x2) // 2, cy)
+if best:
+    print(best[0], best[1])
+WPY
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi
+  return 1
+}
+
 # Only run the reader steps if Read Live actually exists. If the search still
 # found nothing, skip them (and the BACK) so the tour stays in our app.
 timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -224,13 +256,14 @@ if grep -qi "Read Live" /tmp/ui.xml; then
   shot 06-reader-open
   # DS PR 5 fix: verify the word popup actually opened before screenshotting.
   # Tap a word, check the popup's Dismiss button is on screen, retry if needed.
-  tap 335 493 3
-  for i in 1 2; do
+  for i in 1 2 3; do
+    tap_first_word || tap 335 493 3
+    sleep 2
     timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Dismiss" /tmp/ui.xml; then break; fi
-    tap 335 493 3
   done
+  grep -qi "Dismiss" /tmp/ui.xml || echo "WORD PANEL did not open in the reader" >> shots/notes.log
   shot 08-reader-tap-word; cp shots/08-reader-tap-word.png shots/ds-states-sheet.png
   # DS PR 5: ds-states-sheet.png is the word-popup sheet sanity-check shot.
   tap 969 397 3; shot 09-reader-expand
@@ -243,13 +276,14 @@ if grep -qi "Read Live" /tmp/ui.xml; then
   ensure_app; nav_discover; sleep 2
   if tap_text "Read Live" 18; then
     sleep 3
-    tap 335 493 3
-    for i in 1 2; do
+    for i in 1 2 3; do
+      tap_first_word || tap 335 493 3
+      sleep 2
       timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
       timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "Dismiss" /tmp/ui.xml; then break; fi
-      tap 335 493 3
     done
+    grep -qi "Dismiss" /tmp/ui.xml || echo "WORD PANEL did not open in dark mode" >> shots/notes.log
     shot 27-reader-word-dark
     adb shell input keyevent 4; sleep 2
   else
