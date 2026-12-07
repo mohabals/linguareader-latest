@@ -56,7 +56,6 @@ import com.example.ui.theme.DesignSystemTheme
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.designTokens
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     viewModel: ReaderViewModel,
@@ -76,6 +75,7 @@ fun LibraryScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LibraryScreenContent(
     viewModel: ReaderViewModel,
