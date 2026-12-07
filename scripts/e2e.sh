@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
-shot() { adb exec-out screencap -p > "shots/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
+shot() { timeout 25 adb exec-out screencap -p > "shots/$1.png"; timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
 find_xy() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   python3 - "$1" <<'PY'
 import re,sys
 t=sys.argv[1].lower(); x=open('/tmp/ui.xml',encoding='utf8').read()
@@ -22,8 +22,8 @@ tap_text() { xy=$(find_xy "$1"); if [ -n "$xy" ]; then adb shell input tap $xy; 
 # "System Settings" header instead of the theme-picker "System" option.
 # This matches the node text (or content-desc) EXACTLY (case-insensitive).
 find_xy_exact() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   python3 - "$1" <<'PY'
 import re,sys
 t=sys.argv[1].lower().strip(); x=open('/tmp/ui.xml',encoding='utf8').read()
@@ -58,16 +58,16 @@ nav_settings() { tap 895 $NAVY 3; }
 # instead of our screens. Call after any BACK and before the Home/Settings
 # shots so the ds-*.png files always show our real app.
 ensure_app() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if ! grep -q "com.aistudio.storyreader.fklpwq" /tmp/ui.xml; then
     echo "App not in foreground, relaunching" >> shots/notes.log
     adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
     tap_text "Wait" 2 || true
     tap_text "Browse as guest" 12 || tap 540 2160 12
     for i in 1 2 3; do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
       tap_text "Wait" 2 || true
       tap_text "Browse as guest" 5 || tap 540 2160 5
@@ -96,8 +96,8 @@ tap_text "Continue with Google" 5 || true
 google_ok=0
 sheet_seen=0
 for i in $(seq 1 3); do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -qi "No Google account found" /tmp/ui.xml; then google_ok=1; break; fi
   if grep -qi "BottomSheet\|com.google.android.gms" /tmp/ui.xml; then sheet_seen=1; fi
   sleep 2
@@ -107,8 +107,8 @@ if [ $google_ok -eq 0 ] && [ $sheet_seen -eq 0 ]; then
 fi
 if [ $google_ok -eq 0 ]; then
   for i in $(seq 1 10); do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "No Google account found" /tmp/ui.xml; then google_ok=1; break; fi
     sleep 2
   done
@@ -128,8 +128,8 @@ tap_text "Back to sign in" 3 || true
 tap_text "Wait" 2 || true
 tap_text "Browse as guest" 12 || tap 540 2160 12
 for i in 1 2 3; do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
   echo "Discover not on screen after guest login (try $i), retrying" >> shots/notes.log
   tap_text "Wait" 2 || true
@@ -150,8 +150,8 @@ adb shell input keyevent 111; sleep 1
 # reader steps run on Discover, and the BACK below exits the app to the
 # launcher. Clear via the search-field X, retype, and re-check.
 for i in 1 2; do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -qi "No Wikipedia results found" /tmp/ui.xml; then
     echo "Cairo search found nothing (try $i), retyping" >> shots/notes.log
     tap 849 234 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15
@@ -163,8 +163,8 @@ for i in 1 2; do
 done
 # Only run the reader steps if Read Live actually exists. If the search still
 # found nothing, skip them (and the BACK) so the tour stays in our app.
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
 if grep -qi "Read Live" /tmp/ui.xml; then
   tap_text "Read Live" 18 || tap 353 1087 18
   shot 06-reader-open
@@ -172,8 +172,8 @@ if grep -qi "Read Live" /tmp/ui.xml; then
   # Tap a word, check the popup's Dismiss button is on screen, retry if needed.
   tap 335 493 3
   for i in 1 2; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Dismiss" /tmp/ui.xml; then break; fi
     tap 335 493 3
   done
@@ -193,8 +193,8 @@ nav_feed
 # so it does not push the reading content down (or leave a gap) in the shot.
 # Polls the UI dump for the banner text, up to ~5 min, then proceeds anyway.
 for i in $(seq 1 20); do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
   sleep 15
 done
@@ -221,8 +221,8 @@ swipe_up; shot 17-home-scrolled
 adb shell input keyevent 111; sleep 1
 ensure_app; nav_settings
 for i in 1 2 3; do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -qi "APPLICATION CONTROL PANEL" /tmp/ui.xml; then break; fi
   echo "Settings title not on screen (try $i), retrying tab tap" >> shots/notes.log
   adb shell input keyevent 111; sleep 1
@@ -261,11 +261,28 @@ if [ "$bt" = "1" ]; then
   shot 25a-after-save
   tap_text "Import data from a file" 6
   shot 26-import-picker
-  tap_text "bilingual-reader-backup" 10
+  # DocumentsUI shows the file as a grid tile whose label can be truncated
+  # ("bilingual-reader-..."), so match the prefix and tap up to three times,
+  # checking after each tap whether the picker actually went away. Log every
+  # attempt so a silent no-op tap is visible in notes.log.
+  for a in 1 2 3; do
+    xy=$(find_xy "bilingual-reader")
+    if [ -z "$xy" ]; then echo "IMPORT TAP $a: file tile not found in picker" >> shots/notes.log; break; fi
+    adb shell input tap $xy; sleep 4
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if ! grep -q documentsui /tmp/ui.xml; then echo "IMPORT TAP $a: picker closed after tap at $xy" >> shots/notes.log; break; fi
+    echo "IMPORT TAP $a: still in picker after tap at $xy" >> shots/notes.log
+  done
+  if grep -q documentsui /tmp/ui.xml; then
+    echo "IMPORT PICKER STUCK: dismissing with BACK" >> shots/notes.log
+    adb shell input keyevent 4; sleep 3
+  fi
+  sleep 3
   shot 26a-after-picker-import
-  nav_home; sleep 2; shot 24b-library-after-import
-  nav_saved; sleep 2; shot 24c-saved-after-import
-  nav_settings; sleep 2
+  ensure_app; nav_home; sleep 2; shot 24b-library-after-import
+  ensure_app; nav_saved; sleep 2; shot 24c-saved-after-import
+  ensure_app; nav_settings; sleep 2
 else
   echo "NO ELEMENT: backup self-test button (Backup card not reachable)" >> shots/notes.log
 fi
@@ -285,8 +302,8 @@ open_specimen() {
   tap_text "Design system" 5 || true
   sleep 2
   for i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -q "Design System" /tmp/ui.xml; then SPECIMEN_ON_SCREEN=1; break; fi
     echo "Specimen not on screen (try $i), retrying tap" >> shots/notes.log
     tap_text "Design system" 5 || true
@@ -310,8 +327,8 @@ adb shell cmd uimode night yes; sleep 3
 adb shell input keyevent 111; sleep 1
 ensure_app; nav_settings
 for i in 1 2 3; do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -qi "APPLICATION CONTROL PANEL" /tmp/ui.xml; then break; fi
   echo "Settings title not on screen (try $i), retrying tab tap" >> shots/notes.log
   adb shell input keyevent 111; sleep 1
@@ -384,8 +401,8 @@ auth_dark_shots() {
   done
   # Wait for the sign-in screen (logged out -> no user -> auth entry).
   for i in 1 2 3 4 5; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Continue with Google" /tmp/ui.xml; then break; fi
     if [ $i -eq 5 ]; then echo "AUTH DARK: sign-in screen did not appear after logout" >> shots/notes.log; fi
     sleep 2
@@ -396,8 +413,8 @@ auth_dark_shots() {
   tap_text "Back to sign in" 3 || true
   tap_text "Browse as guest" 8 || tap 540 2160 8
   for i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Search Wikipedia" /tmp/ui.xml; then break; fi
     tap_text "Browse as guest" 5 || tap 540 2160 5
     sleep 5
@@ -462,8 +479,8 @@ ds12_onboarding() {
   # Verify onboarding actually opened (WELCOME step shows "Get Started").
   # If it did not open, the onboarding shots would just show Settings again.
   for i in 1 2 3 4 5; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Get Started" /tmp/ui.xml; then break; fi
     if [ $i -eq 5 ]; then echo "ONBOARDING DID NOT OPEN after Re-enact tap" >> shots/notes.log; fi
     sleep 2
@@ -474,8 +491,8 @@ ds12_onboarding() {
   # USER_NAME: tap the "Your name" field, type a test name, Continue.
   tap_text "Your name" 2
   adb shell input text "Alex"; sleep 1
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if ! grep -qi "Hello, Alex" /tmp/ui.xml; then
     echo "Name not typed (try 2), re-tapping field" >> shots/notes.log
     tap_text "Your name" 2
@@ -512,8 +529,8 @@ ds12_onboarding() {
   tap_text "Continue with Google" 3
   # LOADING takes ~3s; poll for FINAL_WELCOME ("Start Reading").
   for i in 1 2 3 4 5; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Start Reading" /tmp/ui.xml; then break; fi
     sleep 3
   done
@@ -523,8 +540,8 @@ ds12_onboarding() {
   ensure_app; nav_settings; sleep 1
   for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
   for j in 1 2 3 4 5 6 7 8; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "I want to learn" /tmp/ui.xml; then break; fi
     adb shell input swipe 540 1500 540 900 400; sleep 1
   done
@@ -534,8 +551,8 @@ ds12_onboarding() {
   # dump only lists visible nodes) and tap_text "Interests" misses with
   # NO ELEMENT. Scroll DOWN once to bring it fully into view first.
   adb shell input swipe 540 1700 540 600 400; sleep 1
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   # The 5 interests set during onboarding are already selected in the sheet
   # (it initialises from the profile), so do NOT tap chips in that case —
   # tapping would toggle the 5 off. Only select 5 chips if the profile has
@@ -551,8 +568,8 @@ ds12_onboarding() {
   # Verify the sheet opened (its Save button is on screen). If it did not
   # open, the shot would just show Settings again.
   for i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Save" /tmp/ui.xml; then break; fi
     if [ $i -eq 3 ]; then echo "INTERESTS SHEET DID NOT OPEN" >> shots/notes.log; fi
     sleep 2
@@ -579,8 +596,8 @@ ds13_feed() {
     local tries=$(( ${1:-15} / 2 ))
     local i
     for i in $(seq 1 $tries); do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "For you" /tmp/ui.xml; then return 0; fi
       sleep 2
     done
@@ -593,8 +610,8 @@ ds13_feed() {
     local tries=$(( ${1:-240} / 2 ))
     local i
     for i in $(seq 1 $tries); do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if ! grep -qi "Translating" /tmp/ui.xml; then return 0; fi
       sleep 2
     done
@@ -605,11 +622,11 @@ ds13_feed() {
   # the reader opens (feed header gone).
   open_first_card() {
     tap 285 750 3
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "For you" /tmp/ui.xml; then tap 800 750 3; fi
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "For you" /tmp/ui.xml; then tap 285 1100 3; fi
   }
   # (1) Light: clear any leftover search text, wait for the feed.
@@ -658,8 +675,8 @@ ds13_feed() {
   if ! poll_reader 240; then echo "DS13 ds13-feed-reader STILL TRANSLATING" >> shots/notes.log; fi
   tap_text "Expand translation" 3 || tap 933 430 3
   sleep 2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
   shot ds13-feed-reader
   adb shell input keyevent 4; sleep 2
@@ -677,8 +694,8 @@ ds14_feed() {
     local tries=$(( ${1:-15} / 2 ))
     local i
     for i in $(seq 1 $tries); do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "For you" /tmp/ui.xml; then return 0; fi
       sleep 2
     done
@@ -691,8 +708,8 @@ ds14_feed() {
     local tries=$(( ${1:-240} / 2 ))
     local i
     for i in $(seq 1 $tries); do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if ! grep -qi "Translating" /tmp/ui.xml; then return 0; fi
       sleep 2
     done
@@ -704,8 +721,8 @@ ds14_feed() {
     local tries=$(( ${1:-30} / 2 ))
     local i
     for i in $(seq 1 $tries); do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "For you" /tmp/ui.xml; then
         if grep -qi "Wikipedia" /tmp/ui.xml || grep -qi "Global Voices" /tmp/ui.xml || grep -qi "Wikisource" /tmp/ui.xml; then return 0; fi
       fi
@@ -715,8 +732,8 @@ ds14_feed() {
   }
   # How many of the three source labels are in the current dump (0-3).
   label_count() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     local c=0
     grep -qi "Wikipedia" /tmp/ui.xml && c=$((c+1))
     grep -qi "Global Voices" /tmp/ui.xml && c=$((c+1))
@@ -725,8 +742,8 @@ ds14_feed() {
   }
   # Space-separated source labels present in the current dump (for logs).
   labels_now() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     local out=""
     grep -qi "Wikipedia" /tmp/ui.xml && out="$out Wikipedia"
     grep -qi "Global Voices" /tmp/ui.xml && out="$out Global Voices"
@@ -736,14 +753,14 @@ ds14_feed() {
   # Dismiss a blocking dialog (e.g. "Clear Current Story?") if one is up.
   # Cancel keeps the current story; BACK is the fallback.
   dismiss_dialog() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Clear Current Story" /tmp/ui.xml; then
       tap_text "Cancel" 2 || adb shell input keyevent 4
       sleep 1
     fi
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Clear Current Story" /tmp/ui.xml; then
       adb shell input keyevent 4; sleep 1
     fi
@@ -757,14 +774,14 @@ ds14_feed() {
       dismiss_dialog
       ensure_app
       # Exit the full-screen reading feed (it hides the bottom nav).
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "Go Home" /tmp/ui.xml; then tap 97 240 2; dismiss_dialog; fi
       # Exit the article reader if it is open (bottom nav hidden there
       # too): BACK returns to the feed. Only BACK when the nav is not
       # visible, otherwise BACK on a tab root exits the app to the launcher.
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if ! grep -qi "For you" /tmp/ui.xml && ! grep -qi "Explore" /tmp/ui.xml; then
         adb shell input keyevent 4; sleep 2; dismiss_dialog; ensure_app
       fi
@@ -784,8 +801,8 @@ ds14_feed() {
     local i
     for i in 1 2 3 4; do
       tap_text "$label" 3
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if ! grep -qi "For you" /tmp/ui.xml; then return 0; fi
       if [ $i -eq 4 ]; then return 1; fi
       swipe_up; sleep 2
@@ -813,8 +830,8 @@ ds14_feed() {
     if ! poll_reader 240; then echo "DS14 ds14-feed-gv STILL TRANSLATING" >> shots/notes.log; fi
     tap_text "Expand translation" 3 || tap 933 430 3
     sleep 2
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
     shot ds14-feed-gv
   else
@@ -829,8 +846,8 @@ ds14_feed() {
     if ! poll_reader 240; then echo "DS14 ds14-feed-ws STILL TRANSLATING" >> shots/notes.log; fi
     tap_text "Expand translation" 3 || tap 933 430 3
     sleep 2
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if ! grep -qi "Collapse translation" /tmp/ui.xml; then tap 933 430 3; sleep 2; fi
     shot ds14-feed-ws
   else
@@ -874,8 +891,8 @@ ds15_feed() {
     local tries=$(( ${1:-15} / 2 ))
     local i
     for i in $(seq 1 $tries); do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "For you" /tmp/ui.xml; then return 0; fi
       sleep 2
     done
@@ -885,8 +902,8 @@ ds15_feed() {
     local tries=$(( ${1:-30} / 2 ))
     local i
     for i in $(seq 1 $tries); do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "For you" /tmp/ui.xml; then
         if grep -qi "Wikipedia" /tmp/ui.xml || grep -qi "Global Voices" /tmp/ui.xml || grep -qi "Wikisource" /tmp/ui.xml; then return 0; fi
       fi
@@ -895,14 +912,14 @@ ds15_feed() {
     return 1
   }
   dismiss_dialog() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Clear Current Story" /tmp/ui.xml; then
       tap_text "Cancel" 2 || adb shell input keyevent 4
       sleep 1
     fi
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Clear Current Story" /tmp/ui.xml; then
       adb shell input keyevent 4; sleep 1
     fi
@@ -912,11 +929,11 @@ ds15_feed() {
     for attempt in 1 2 3; do
       dismiss_dialog
       ensure_app
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "Go Home" /tmp/ui.xml; then tap 97 240 2; dismiss_dialog; fi
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if ! grep -qi "For you" /tmp/ui.xml && ! grep -qi "Explore" /tmp/ui.xml; then
         adb shell input keyevent 4; sleep 2; dismiss_dialog; ensure_app
       fi
@@ -931,8 +948,8 @@ ds15_feed() {
   scroll_to_learning() {
     for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
     for j in 1 2 3 4 5 6 7 8; do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "I want to learn" /tmp/ui.xml; then return 0; fi
       adb shell input swipe 540 1500 540 900 400; sleep 1
     done
@@ -948,8 +965,8 @@ ds15_feed() {
     sleep 2
     local i
     for i in 1 2 3 4; do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
       if grep -qi "Pick the topics" /tmp/ui.xml; then return 0; fi
       sleep 2
     done
@@ -960,16 +977,16 @@ ds15_feed() {
   save_interests() {
     tap_exact "Save" 2 || echo "DS15 Save tap missed ($1)" >> shots/notes.log
     sleep 2
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "Pick the topics" /tmp/ui.xml; then
       echo "DS15 INTERESTS SHEET STILL OPEN after Save ($1)" >> shots/notes.log
     fi
   }
   # How many times exact text $1 occurs in the current dump (prints it).
   count_text() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     grep -o "$1" /tmp/ui.xml | wc -l | tr -d ' '
   }
   # Selected state ("true"/"false"/"unknown") of the exact-text chip $1.
@@ -981,8 +998,8 @@ ds15_feed() {
   # label's selected attr, got "false" for selected chips, and toggled
   # the 4 ds12 chips OFF + Nature ON, leaving {Astronomy, Nature}.)
   chip_selected() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     python3 - "$1" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
@@ -1030,8 +1047,8 @@ PY
   # content-descriptions (chip-specific, unlike bare text). Logs the list;
   # prints the count on stdout.
   count_feed_chips() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     local found="" n=0
     for c in Sports History Science Technology Nature; do
       if grep -qi "Topic $c" /tmp/ui.xml; then found="$found $c"; n=$((n+1)); fi
@@ -1041,8 +1058,8 @@ PY
   }
   # 0 when any Cyrillic text is in the current dump (Russian articles).
   cyrillic_present() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     python3 - <<'PY'
 import re,sys
 x=open('/tmp/ui.xml',encoding='utf8').read()
@@ -1052,8 +1069,8 @@ PY
   # Log the visible texts of the current screen (first 25) + Cyrillic
   # ones, so (a) vs (b) titles can be compared during verification.
   log_feed_titles() {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     python3 - "$1" <<'PY'
 import re,sys
 tag=sys.argv[1]
@@ -1139,8 +1156,8 @@ PY
   if ! go_feed; then echo "DS15 ds15-feed-nointerests NOT ON FEED" >> shots/notes.log; fi
   prompt_ok=0
   for i in $(seq 1 15); do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     if grep -qi "For you" /tmp/ui.xml && grep -qi "Pick your interests" /tmp/ui.xml; then prompt_ok=1; break; fi
     sleep 2
   done
