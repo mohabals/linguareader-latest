@@ -49,10 +49,35 @@ import com.example.model.Story
 import com.example.model.StoryGroup
 import com.example.viewmodel.ReaderViewModel
 import coil.compose.AsyncImage
+import com.example.ui.components.AppButton
+import com.example.ui.components.AppButtonVariant
+import com.example.ui.components.AppCard
+import com.example.ui.theme.DesignSystemTheme
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.designTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
+    viewModel: ReaderViewModel,
+    onNavigateToFeed: () -> Unit,
+    onNavigateToDiscover: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    // The design system applies to this screen only, so every screen can move
+    // over on its own turn without restyling the whole app at once.
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        LibraryScreenContent(
+            viewModel = viewModel,
+            onNavigateToFeed = onNavigateToFeed,
+            onNavigateToDiscover = onNavigateToDiscover,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun LibraryScreenContent(
     viewModel: ReaderViewModel,
     onNavigateToFeed: () -> Unit,
     onNavigateToDiscover: () -> Unit = {},
@@ -101,13 +126,17 @@ fun LibraryScreen(
                         modifier = Modifier.widthIn(max = 320.dp)
                     )
                     Spacer(modifier = Modifier.height(24.dp))
-                    Button(
-                        onClick = { showCreateGroupDialog = true }
-                    ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Create Story Group")
-                    }
+                    AppButton(
+                        text = "Create Story Group",
+                        onClick = { showCreateGroupDialog = true },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    )
                 }
             }
         } else {
@@ -171,39 +200,35 @@ fun LibraryScreen(
                         .padding(horizontal = 16.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
+                    AppButton(
+                        text = "New Group",
                         onClick = { showCreateGroupDialog = true },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(imageVector = Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("New Group", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                        modifier = Modifier.weight(1f),
+                        variant = AppButtonVariant.Filled,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.CreateNewFolder,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    )
 
                     val currentActiveGroup = expandedGroupId?.let { id -> groups.find { it.id == id } } ?: groups.firstOrNull()
-                    Button(
+                    AppButton(
+                        text = "Add Story +",
                         onClick = { currentActiveGroup?.let { showCreateStoryDialog = it } },
+                        modifier = Modifier.weight(1f),
+                        variant = AppButtonVariant.Tonal,
                         enabled = currentActiveGroup != null,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Icon(imageVector = Icons.Default.NoteAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Add Story +", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.NoteAdd,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -1270,23 +1295,12 @@ fun DashboardStatTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        // Stock M3 Card: default elevation, 1dp border.
-        modifier = modifier
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
+    AppCard(
+        modifier = modifier.clickable { onClick() },
+        radius = MaterialTheme.designTokens.radii.lg,
     ) {
         Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
@@ -1298,7 +1312,7 @@ fun DashboardStatTile(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
