@@ -1422,7 +1422,9 @@ ds17_card_actions() {
   if tap_text "Like" 2; then :; else echo "DS17 LIKE BUTTON NOT FOUND" >> shots/notes.log; fi
   sleep 2
   shot ds17-explore-liked
-  if tap_text "Save" 2; then :; else echo "DS17 SAVE BUTTON NOT FOUND" >> shots/notes.log; fi
+  # Exact match: the Saved chip in the row above also contains "Save", so a
+  # substring tap would toggle the filter instead of saving the card.
+  if tap_exact "Save" 2; then :; else echo "DS17 SAVE BUTTON NOT FOUND" >> shots/notes.log; fi
   sleep 3
   shot ds17-explore-saved
   nav_saved; sleep 3
