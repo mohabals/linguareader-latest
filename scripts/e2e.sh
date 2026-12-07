@@ -1371,13 +1371,26 @@ ds16_explore_photos() {
       echo "DS16 PHOTO SWITCH STILL OFF AFTER RETRY" >> shots/notes.log
     fi
   fi
-  if toggle_switch_near "Translate article titles"; then :; else echo "DS16 TITLE SWITCH NOT FOUND" >> shots/notes.log; fi
+  # The title row can sit below the fold once the photo row has been tapped,
+  # so scan for it the same way the photo switch is scanned for.
+  ok=1
+  for i in 1 2 3 4 5; do
+    if toggle_switch_near "Translate article titles"; then ok=0; break; fi
+    swipe_up; sleep 1
+  done
+  if [ $ok -ne 0 ]; then echo "DS16 TITLE SWITCH NOT FOUND" >> shots/notes.log; fi
   if ! wait_feed_subtitle "A translated title appears under the original"; then
     echo "DS16 TITLE SWITCH DID NOT FLIP ON" >> shots/notes.log
   fi
   if ! open_explore; then echo "DS16 ds16-explore-photos-on NOT ON EXPLORE" >> shots/notes.log; fi
   sleep 6
   shot ds16-explore-photos-on
+  # The same state in the app's Dark theme, then back to Light.
+  set_app_theme Dark || true
+  if ! open_explore; then echo "DS16 ds16-explore-photos-on-dark NOT ON EXPLORE" >> shots/notes.log; fi
+  sleep 4
+  shot ds16-explore-photos-on-dark
+  set_app_theme Light || true
   # Put photos back off: the default a new install starts in.
   ensure_app; nav_settings; sleep 1
   for i in 1 2 3 4 5; do
