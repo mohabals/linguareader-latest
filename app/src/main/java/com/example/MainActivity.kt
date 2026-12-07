@@ -38,8 +38,8 @@ import com.example.ui.SignInScreen
 import com.example.ui.SignUpScreen
 import com.example.ui.VerificationPendingScreen
 import com.example.ui.WikipediaReaderComponent
+import com.example.ui.theme.DesignSystemTheme
 import com.example.ui.theme.LocalIsDarkTheme
-import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.ReaderViewModel
 
 class MainActivity : ComponentActivity() {
@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
                 true -> true
                 false -> false
             }
-            MyApplicationTheme(darkTheme = darkTheme) {
+            DesignSystemTheme(darkTheme = darkTheme) {
                 MainAppContainer(viewModel)
             }
         }
