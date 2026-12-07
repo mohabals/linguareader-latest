@@ -1,6 +1,8 @@
 package com.example.ui
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -355,7 +357,7 @@ fun SettingsScreen(
                                     viewModel.syncCloudUserData(user.uid)
                                     kotlinx.coroutines.delay(1200)
                                     isSyncingNow = false
-                                    Toast.makeText(context, "Cloud sync complete! Your progress and library are up to date.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Uploaded your profile and story list. Saved words, sentences and reading history stay on this device.", Toast.LENGTH_LONG).show()
                                 }
                             },
                             enabled = !isSyncingNow,
@@ -473,6 +475,85 @@ fun SettingsScreen(
                         text = "Sign in to compile, manage, and synchronize your progress automatically with Firebase.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // 0. Backup & Restore - always visible, signed in or not.
+        //    This is the only way to keep the library, saved words, history and
+        //    settings across a reinstall.
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Save,
+                        contentDescription = "Backup",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text(
+                        text = "Backup & Restore",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Your library, saved words, reading history and settings are stored on this phone. Export them to a file before changing phones or reinstalling, then import them on the new install.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                val backupStatusText by viewModel.backupStatus.collectAsStateWithLifecycle()
+                val exportLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("application/json")
+                ) { uri -> if (uri != null) viewModel.exportBackup(uri) }
+                val importLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument()
+                ) { uri -> if (uri != null) viewModel.importBackup(uri) }
+
+                OutlinedButton(
+                    onClick = { exportLauncher.launch("bilingual-reader-backup.json") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("export_backup_button"),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Upload, contentDescription = "Export")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Export my data to a file", fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("import_backup_button"),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Download, contentDescription = "Import")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Import data from a file", fontWeight = FontWeight.Bold)
+                }
+                backupStatusText?.let { msg ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("backup_status_text")
                     )
                 }
             }
