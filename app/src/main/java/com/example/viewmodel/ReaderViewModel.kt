@@ -1360,27 +1360,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val text = input.use { it.readBytes().toString(Charsets.UTF_8) }
                 val payload = com.example.data.BackupCodec.decode(text)
 
-                repository.clearAllUserTables()
-                payload.groups.forEach { repository.insertGroup(it) }
-                payload.stories.forEach { repository.insertStory(it) }
-                if (payload.sentences.isNotEmpty()) repository.insertAll(payload.sentences)
-                payload.activityLogs.forEach { repository.insertActivityLog(it) }
-                payload.progress?.let { repository.insertUserProgress(it) }
-                if (payload.achievements.isNotEmpty()) repository.insertAchievements(payload.achievements)
-                payload.challenges.forEach { repository.insertMonthlyChallenge(it) }
-
-                com.example.data.BackupCodec.applySettings(sharedPrefs, payload.settings)
-                // Settings already loaded in this process keep their in-memory
-                // values, so push the restored ones through as well.
-                fontSizeScale.value = sharedPrefs.getFloat("key_font_size", 1.0f)
-                showTranslationAlways.value = sharedPrefs.getBoolean("key_show_translation", true)
-                speechPitch.value = sharedPrefs.getFloat("key_speech_pitch", 1.0f)
-                speechRate.value = sharedPrefs.getFloat("key_speech_rate", 1.0f)
-                isDarkMode.value = when (sharedPrefs.getString("key_dark_mode", "system")) {
-                    "dark" -> true
-                    "light" -> false
-                    else -> null
-                }
+                restorePayload(payload)
 
                 backupStatus.value = "Imported " + payload.sentences.size + " sentences (" +
                     payload.sentences.count { it.isSaved } + " saved), " +
@@ -1392,6 +1372,158 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: Exception) {
                 Log.w("ReaderVM", "Backup import failed", e)
                 backupStatus.value = "Import failed: " + (e.message ?: "unknown error")
+            }
+        }
+    }
+
+    /**
+     * Replaces everything on the device with [payload] in one Room transaction
+     * (see SentenceDao.restoreAll), then reloads the settings that this process
+     * already holds in memory.
+     */
+    private suspend fun restorePayload(payload: com.example.data.BackupCodec.Payload) {
+        repository.restoreAll(
+            payload.groups,
+            payload.stories,
+            payload.sentences,
+            payload.activityLogs,
+            payload.progress,
+            payload.achievements,
+            payload.challenges
+        )
+        com.example.data.BackupCodec.applySettings(sharedPrefs, payload.settings)
+        reloadSettingsFromPrefs()
+    }
+
+    private fun reloadSettingsFromPrefs() {
+        fontSizeScale.value = sharedPrefs.getFloat("key_font_size", 1.0f)
+        showTranslationAlways.value = sharedPrefs.getBoolean("key_show_translation", true)
+        speechPitch.value = sharedPrefs.getFloat("key_speech_pitch", 1.0f)
+        speechRate.value = sharedPrefs.getFloat("key_speech_rate", 1.0f)
+        isDarkMode.value = when (sharedPrefs.getString("key_dark_mode", "system")) {
+            "dark" -> true
+            "light" -> false
+            else -> null
+        }
+    }
+
+    /** A short fingerprint of everything a backup is supposed to carry. */
+    private suspend fun backupFingerprint(): String {
+        val groups = repository.getAllGroupsSnapshot().size
+        val stories = repository.getAllStoriesSnapshot().size
+        val sentences = repository.getAllSentencesSnapshot()
+        val logs = repository.allActivityLogs.first().size
+        val achievements = repository.getAllAchievementsSnapshot().size
+        val challenges = repository.getAllChallengesSnapshot().size
+        return "groups=" + groups + " stories=" + stories + " words=" + sentences.size +
+            " saved=" + sentences.count { it.isSaved } + " days=" + logs +
+            " achievements=" + achievements + " challenges=" + challenges
+    }
+
+    /**
+     * Debug-only end-to-end check of the backup path, used by the emulator e2e:
+     * export, import what was exported, then feed the importer a truncated file
+     * and confirm it is rejected without touching the data.
+     */
+    /**
+     * Debug-only: put one row in every table the backup carries, so the round
+     * trip proves something even on a fresh install. Runs only from the
+     * debug-only self-test button.
+     */
+    private suspend fun seedBackupTestData() {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val month = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+        val groupId = repository.insertGroup(StoryGroup(name = "Backup self-test group")).toInt()
+        val storyId = repository.insertStory(
+            Story(groupId = groupId, title = "Backup self-test story", lastReadIndex = 3, language = "Spanish")
+        ).toInt()
+        repository.insertAll(
+            listOf(
+                SentenceCard(
+                    storyId = storyId,
+                    originalText = "La copia de seguridad funciona.",
+                    translatedText = "The backup works.",
+                    isSaved = true,
+                    orderIndex = 0
+                ),
+                SentenceCard(
+                    storyId = storyId,
+                    originalText = "Segunda frase de prueba.",
+                    translatedText = "Second test sentence.",
+                    isSaved = false,
+                    orderIndex = 1
+                )
+            )
+        )
+        repository.insertActivityLog(ActivityLog(date = today, sentencesRead = 5, cardsReviewed = 2, minutesSpent = 7))
+        repository.insertAchievements(
+            listOf(
+                Achievement(
+                    id = "backup_selftest",
+                    title = "Backup self-test",
+                    description = "Seeded by the debug self-test",
+                    category = "reading",
+                    requirement = 1,
+                    unlocked = true,
+                    unlockDate = today
+                )
+            )
+        )
+        repository.insertMonthlyChallenge(MonthlyChallenge(monthStr = month, targetSentences = 300, completed = false))
+        sharedPrefs.edit().putFloat("key_font_size", 1.15f).apply()
+        fontSizeScale.value = 1.15f
+    }
+
+    fun runBackupSelfTest() {
+        viewModelScope.launch {
+            backupStatus.value = "Self-test running..."
+            try {
+                seedBackupTestData()
+                val cacheDir = getApplication<Application>().cacheDir
+                val fontBefore = sharedPrefs.getFloat("key_font_size", 1.0f)
+                val before = backupFingerprint()
+
+                val payload = com.example.data.BackupCodec.Payload(
+                    groups = repository.getAllGroupsSnapshot(),
+                    stories = repository.getAllStoriesSnapshot(),
+                    sentences = repository.getAllSentencesSnapshot(),
+                    activityLogs = repository.allActivityLogs.first(),
+                    progress = repository.getUserProgress(),
+                    achievements = repository.getAllAchievementsSnapshot(),
+                    challenges = repository.getAllChallengesSnapshot(),
+                    settings = sharedPrefs.all.entries.associate { it.key to it.value }
+                )
+                val json = com.example.data.BackupCodec.encode(payload, System.currentTimeMillis())
+                val file = java.io.File(cacheDir, "backup-selftest.json")
+                file.writeText(json)
+                val bytes = file.length()
+
+                val decoded = com.example.data.BackupCodec.decode(file.readText())
+                restorePayload(decoded)
+                val after = backupFingerprint()
+                val fontAfter = sharedPrefs.getFloat("key_font_size", 1.0f)
+
+                val corrupt = java.io.File(cacheDir, "backup-corrupt.json")
+                corrupt.writeText(json.take(40))
+                var corruptRejected = false
+                try {
+                    com.example.data.BackupCodec.decode(corrupt.readText())
+                } catch (e: com.example.data.BackupCodec.BadBackupException) {
+                    corruptRejected = true
+                }
+                val afterCorrupt = backupFingerprint()
+
+                val ok = before == after && before == afterCorrupt && corruptRejected && bytes > 0L
+                backupStatus.value = (if (ok) "Self-test OK" else "Self-test FAILED") +
+                    " | before: " + before + " | after import: " + after +
+                    " | after corrupt: " + afterCorrupt +
+                    " | file=" + bytes + "B font " + fontBefore + "->" + fontAfter +
+                    " | corrupt file " + (if (corruptRejected) "rejected" else "ACCEPTED")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("ReaderVM", "Backup self-test failed", e)
+                backupStatus.value = "Self-test FAILED: " + (e.message ?: "unknown error")
             }
         }
     }
