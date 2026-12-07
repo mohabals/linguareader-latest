@@ -104,6 +104,10 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
     val likedArticleIds by viewModel.likedArticleIds.collectAsStateWithLifecycle()
     val savedArticleIds by viewModel.savedArticleIds.collectAsStateWithLifecycle()
     val feedTitleTranslations by viewModel.feedTitleTranslations.collectAsStateWithLifecycle()
+    // The Saved chip is a filter over the feed: it lists only the articles the
+    // reader saved. It lives on Explore so saving and finding an article again
+    // stay on one screen.
+    var showSavedOnly by remember { mutableStateOf(false) }
 
     // Capture the error in a plain local val: feedError is a delegated
     // property (by collectAsStateWithLifecycle), so the compiler cannot
@@ -183,9 +187,27 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
             items(topics, key = { it }, contentType = { "topicChip" }) { topic ->
                 FilterChip(
                     selected = topic == feedSelectedTopic,
-                    onClick = { viewModel.selectFeedTopic(topic) },
+                    onClick = {
+                        viewModel.selectFeedTopic(topic)
+                        showSavedOnly = false
+                    },
                     label = { Text(topic) },
                     modifier = Modifier.semantics { contentDescription = "Topic $topic" }
+                )
+            }
+            item(key = "savedChip", contentType = "savedChip") {
+                FilterChip(
+                    selected = showSavedOnly,
+                    onClick = { showSavedOnly = !showSavedOnly },
+                    label = { Text("Saved") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Bookmark,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    modifier = Modifier.semantics { contentDescription = "Saved filter" }
                 )
             }
         }
@@ -350,6 +372,64 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(onClick = { viewModel.loadFeed() }) {
                         Text("Retry")
+                    }
+                }
+            } else if (showSavedOnly) {
+                val savedFeed = feedArticles.filter { it.id in savedArticleIds }
+                if (savedFeed.isEmpty()) {
+                    // Nothing saved yet: say what the chip does and give a way back.
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp)
+                            .testTag("saved_empty_state")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BookmarkBorder,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(56.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Nothing saved yet",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Tap Save on any article and it lands here.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { showSavedOnly = false }) {
+                            Text("Browse the feed")
+                        }
+                    }
+                } else {
+                    // Save on a card in this list unsaves it, so the card leaves
+                    // the list as soon as it is tapped.
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(savedFeed, key = { it.id }, contentType = { "feedCard" }) { article ->
+                            FeedCard(
+                                article = article,
+                                viewModel = viewModel,
+                                onOpenArticle = onOpenArticle,
+                                imagesEnabled = feedImagesEnabled,
+                                translatedTitle = feedTitleTranslations[article.id],
+                                isLiked = likedArticleIds.contains(article.id),
+                                isSaved = savedArticleIds.contains(article.id)
+                            )
+                        }
                     }
                 }
             } else {
