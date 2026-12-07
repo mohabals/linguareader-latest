@@ -694,6 +694,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val automaticWikipediaArticles = MutableStateFlow<List<com.example.model.WikipediaSearchSuggestion>>(emptyList())
     val isAutomaticWikiLoading = MutableStateFlow(false)
 
+    // Each search bumps this. A response that lands after a newer search has
+    // started is dropped, so a slow empty answer can no longer leave "No
+    // Wikipedia results found." on screen above the results of the search that
+    // followed it.
+    private var wikiSearchSeq = 0
+
     fun searchWikipedia() {
         viewModelScope.launch {
             val q = wikiSearchQuery.value.trim()
@@ -702,6 +708,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 wikiSearchSuggestions.value = emptyList()
                 return@launch
             }
+            val seq = ++wikiSearchSeq
             isWikiLoading.value = true
             wikiMessage.value = null
             try {
@@ -710,6 +717,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     lang = profileTargetIso(),
                     query = q
                 )
+                if (seq != wikiSearchSeq) return@launch
                 wikiSearchSuggestions.value = richSuggestions
                 addRecentSearch(q)
 
@@ -721,14 +729,21 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         pageId = it.pageId
                     )
                 }
-                
-                if (richSuggestions.isEmpty()) {
-                    wikiMessage.value = "No Wikipedia results found."
+
+                // Results on screen make any earlier "no results" or failure
+                // message stale, so clear it rather than leaving a red banner
+                // above the very results it says do not exist.
+                wikiMessage.value = if (richSuggestions.isEmpty()) {
+                    "No Wikipedia results found."
+                } else {
+                    null
                 }
             } catch (e: Exception) {
-                wikiMessage.value = "Failed to search Wikipedia: ${e.message}"
+                if (seq == wikiSearchSeq) {
+                    wikiMessage.value = "Failed to search Wikipedia: ${e.message}"
+                }
             } finally {
-                isWikiLoading.value = false
+                if (seq == wikiSearchSeq) isWikiLoading.value = false
             }
         }
     }
