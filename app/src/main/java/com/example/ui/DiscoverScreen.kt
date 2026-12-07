@@ -105,6 +105,7 @@ private fun DiscoverScreenContent(
     val focusManager = LocalFocusManager.current
 
     val wikiQuery by viewModel.wikiSearchQuery.collectAsStateWithLifecycle()
+    val wikiMsgFromSearch by viewModel.wikiMessageFromSearch.collectAsStateWithLifecycle()
     val wikiLoading by viewModel.isWikiLoading.collectAsStateWithLifecycle()
     val wikiMsg by viewModel.wikiMessage.collectAsStateWithLifecycle()
 
@@ -294,7 +295,7 @@ private fun DiscoverScreenContent(
                         }
                     }
                 }
-            } else if (wikiLoading || wikiMsg != null) {
+            } else if (wikiLoading || (wikiMsg != null && (!wikiMsgFromSearch || wikiQuery.isNotBlank()))) {
                 // Status / error banner (background-translation progress or a
                 // message). No spinner: the LinearProgressIndicator carries
                 // translation progress, and search loading uses the skeleton
