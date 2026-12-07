@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EXPLORE_ONLY=1 turns this run into a single Explore shot; set it to 0 for the full tour.
+# EXPLORE_ONLY=1 runs only the Explore shot; 0 runs the full tour.
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
 shot() { timeout 25 adb exec-out screencap -p > "shots/$1.png"; timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
