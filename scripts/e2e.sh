@@ -39,6 +39,39 @@ PY
 }
 tap_exact() { xy=$(find_xy_exact "$1"); if [ -n "$xy" ]; then adb shell input tap $xy; sleep ${2:-3}; return 0; fi; echo "NO ELEMENT (exact): $1" >> shots/notes.log; return 1; }
 swipe_up() { adb shell input swipe 540 1700 540 600 400; sleep 1.5; }
+find_xy_tile() {
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  python3 - "$1" <<'PY2'
+import re,sys
+t=sys.argv[1].lower()
+x=open('/tmp/ui.xml',encoding='utf8').read()
+nodes=[]
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    txt=((re.search(r' text="([^"]*)"',n) or [0,''])[1]+' '+(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1]).lower()
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if not b: continue
+    a=list(map(int,b.groups()))
+    nodes.append((txt,a,'clickable="true"' in n))
+tc=None
+for txt,a,click in nodes:
+    if t in txt and not click:
+        tc=((a[0]+a[2])//2,(a[1]+a[3])//2); break
+if tc is None:
+    for txt,a,click in nodes:
+        if t in txt:
+            tc=((a[0]+a[2])//2,(a[1]+a[3])//2); break
+if tc is None: sys.exit(1)
+best=None
+for txt,a,click in nodes:
+    if not click: continue
+    if a[0]<=tc[0]<=a[2] and a[1]<=tc[1]<=a[3]:
+        area=(a[2]-a[0])*(a[3]-a[1])
+        if best is None or area>best[0]: best=(area,((a[0]+a[2])//2,(a[1]+a[3])//2))
+print(*(best[1] if best else tc))
+PY2
+}
 step() { tap_text "$1" "$3" && shot "$2"; }
 adb install -r apk/*.apk
 # Clear app data so the run starts with no stored theme preference; the
@@ -265,8 +298,14 @@ if [ "$bt" = "1" ]; then
   # ("bilingual-reader-..."), so match the prefix and tap up to three times,
   # checking after each tap whether the picker actually went away. Log every
   # attempt so a silent no-op tap is visible in notes.log.
+  # The grid thumbnail's content-desc is "Preview the file ..." and tapping it
+  # does nothing; the selectable target is the tile CardView that contains the
+  # file name, so find_xy_tile taps the smallest clickable container around the
+  # name. If that still does not pick the file, switch the picker to list view
+  # and tap the row there.
   for a in 1 2 3; do
-    xy=$(find_xy "bilingual-reader")
+    if [ "$a" = "3" ]; then tap_text "List view" 3 || true; sleep 2; fi
+    xy=$(find_xy_tile "bilingual-reader")
     if [ -z "$xy" ]; then echo "IMPORT TAP $a: file tile not found in picker" >> shots/notes.log; break; fi
     adb shell input tap $xy; sleep 4
     timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
