@@ -32,9 +32,22 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.ui.theme.*
 
+// The design system applies to this screen only, the same per-screen wrapper
+// the other converted screens use.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VerificationPendingScreen(
+    viewModel: ReaderViewModel,
+    modifier: Modifier = Modifier
+) {
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        VerificationPendingScreenContent(viewModel = viewModel, modifier = modifier)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VerificationPendingScreenContent(
     viewModel: ReaderViewModel,
     modifier: Modifier = Modifier
 ) {
