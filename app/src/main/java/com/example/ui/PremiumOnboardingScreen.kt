@@ -71,9 +71,27 @@ data class OnboardingLanguage(
 val ONBOARDING_LANGUAGES = listOf(OnboardingLanguage("ar","Arabic","🇪🇬","مرحبا","Привет"), OnboardingLanguage("en","English","🇺🇸","Hello","Здравствуйте"), OnboardingLanguage("fr","French","🇫🇷","Bonjour","French translate"), OnboardingLanguage("de","German","🇩🇪","Hallo","German translate"), OnboardingLanguage("ru","Russian","🇷🇺","Привет","مرحبا"), OnboardingLanguage("it","Italian","🇮🇹","Ciao","Italian translate"), OnboardingLanguage("es","Spanish","🇪🇸","Hola","Spanish translate"))
 val ALL_INTERESTS = listOf("Sports","History","Science","Astronomy","Technology","Nature","Art","Travel","Food","Health","Music","Movies","Space","Animals","Books","Economy","Culture","Cars")
 
+// The design system applies to this screen only, the same per-screen wrapper
+// the other converted screens use.
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun PremiumOnboardingScreen(
+    viewModel: ReaderViewModel,
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        PremiumOnboardingScreenContent(
+            viewModel = viewModel,
+            onFinished = onFinished,
+            modifier = modifier,
+        )
+    }
+}
+
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+private fun PremiumOnboardingScreenContent(
     viewModel: ReaderViewModel,
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
