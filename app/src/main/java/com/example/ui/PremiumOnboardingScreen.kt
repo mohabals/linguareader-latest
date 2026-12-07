@@ -155,6 +155,9 @@ fun PremiumOnboardingScreen(
                             )
                         }
                     }
+                    // The design-system titles are taller than the old ones and
+                    // were landing about 6dp under the bars.
+                    Spacer(modifier = Modifier.height(12.dp))
                 } else {
                     Spacer(modifier = Modifier.height(24.dp))
                 }
