@@ -62,6 +62,13 @@ Order by user impact and by how much of the design system each screen exercises:
 
 Each screen: layout and component adoption, all four states (loading, empty, error, content), contrast measured, touch targets checked, verified in CI screenshots in light and dark before it is called done.
 
+The order being worked on main from 7 December 2026 is: sign in / sign up, then Home, then Discover, then Reading (feed and saved), then Reviews, then Settings. The app root moved onto the design system theme in the same pass, so every screen inherits its palette and type while its own layout is still the old one; each remaining screen's turn is judged on whether that inherited look survives it.
+
+### Rollout log
+
+- 7 Dec 2026 - Auth (sign in, sign up) moved onto the design system: each screen wraps itself in `DesignSystemTheme` so the rest of the app keeps its current look until its own turn, the app name uses the display face, the form sits in one `AppCard`, fields and buttons are the shared `AppTextField` / `AppButton`, and the Google button stays the standard white one. `AppTextField` gained optional keyboard options, visual transformation and a trailing icon so password fields stay in the system. Verified from CI screenshots in light and dark, contrast measured from the rendered pixels.
+- 7 Dec 2026 - Home (LibraryScreen) moved onto the design system: the stat tiles sit on `AppCard`, the two primary actions use `AppButton` filled and tonal, the category card and spotlight cards keep their layout on the new surfaces. The same pass moved the app root from the old `MyApplicationTheme` onto `DesignSystemTheme`, and made `DesignSystemTheme` publish `LocalIsDarkTheme`, because until then the page background and the bottom navigation bar behind every screen were still painted by the old theme.
+
 ## Phase 4 - Performance
 
 1. Macrobenchmark startup on a release-like build, then a baseline profile, then re-measure. Target: a measured improvement, reported as a before/after pair on the same harness.
@@ -84,4 +91,4 @@ Each screen: layout and component adoption, all four states (loading, empty, err
 - It does not rewrite the architecture. The current shape (single activity, single ViewModel, Compose, Room, Firestore) is workable; the changes above are surgical.
 - It does not add libraries beyond what each row justifies. No DI framework, no Paging, no new UI kit: the existing stack can carry every item above.
 - It does not change authentication behaviour, remove screens, or touch the signing and release rules in force.
-- It does not restyle a screen before the design system specimen has been reviewed and approved.
+- It does not restyle more than one screen at a time. The restyle started on main on the owner's instruction on 7 December 2026: one screen per commit, each verified from CI screenshots before the next one starts.
