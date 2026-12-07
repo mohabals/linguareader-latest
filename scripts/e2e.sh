@@ -1295,6 +1295,103 @@ ds12_onboarding
 ds13_feed
 ds14_feed
 ds15_feed
+# DS PR 16: the X-style Explore with photos ON and with translated titles.
+# Both switches live in Settings > Feed and both default to off, so this block
+# flips them, reopens Explore, and puts photos back to off at the end (that is
+# the state a new install starts in).
+# A Compose Switch has no text of its own: find the label's row, then tap the
+# checkable node whose centre is nearest that row.
+toggle_switch_near() {
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  xy=$(python3 - "$1" <<'PY2'
+import sys, re
+x = open('/tmp/ui.xml').read()
+needle = sys.argv[1].lower()
+label = None
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
+    if needle in m.group(1).lower():
+        label = (int(m.group(2)), int(m.group(3)), int(m.group(4)), int(m.group(5)))
+        break
+if label is None:
+    sys.exit(0)
+ly = (label[1] + label[3]) // 2
+best = None
+for m in re.finditer(r'<node[^>]*?checkable="true"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
+    b = (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)))
+    cy = (b[1] + b[3]) // 2
+    cx = (b[0] + b[2]) // 2
+    if best is None or abs(cy - ly) < best[0]:
+        best = (abs(cy - ly), cx, cy)
+if best is not None and best[0] <= 120:
+    print(best[1], best[2])
+    sys.exit(0)
+print(1000, ly)
+PY2
+)
+  if [ -z "$xy" ]; then return 1; fi
+  adb shell input tap $xy; sleep 2
+  return 0
+}
+# Wait for one of the two Feed subtitles, which is how this block proves the
+# switch really changed state instead of trusting the tap.
+wait_feed_subtitle() {
+  for i in 1 2 3 4 5; do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -q "$1" /tmp/ui.xml; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+# Explore is the Discover tab. Poll for the action row so the shot is taken on
+# the feed itself, not on whatever screen the toggles left behind.
+open_explore() {
+  nav_discover; sleep 2
+  for i in $(seq 1 15); do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "For you" /tmp/ui.xml && grep -qi "Save" /tmp/ui.xml; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+ds16_explore_photos() {
+  ensure_app; nav_settings; sleep 1
+  ok=1
+  for i in 1 2 3 4 5; do
+    if toggle_switch_near "Load article images"; then ok=0; break; fi
+    swipe_up; sleep 1
+  done
+  if [ $ok -ne 0 ]; then echo "DS16 PHOTO SWITCH NOT FOUND" >> shots/notes.log; fi
+  if ! wait_feed_subtitle "Photos load with each article"; then
+    echo "DS16 PHOTO SWITCH DID NOT FLIP ON, retrying once" >> shots/notes.log
+    toggle_switch_near "Load article images" || true
+    if ! wait_feed_subtitle "Photos load with each article"; then
+      echo "DS16 PHOTO SWITCH STILL OFF AFTER RETRY" >> shots/notes.log
+    fi
+  fi
+  if toggle_switch_near "Translate article titles"; then :; else echo "DS16 TITLE SWITCH NOT FOUND" >> shots/notes.log; fi
+  if ! wait_feed_subtitle "A translated title appears under the original"; then
+    echo "DS16 TITLE SWITCH DID NOT FLIP ON" >> shots/notes.log
+  fi
+  if ! open_explore; then echo "DS16 ds16-explore-photos-on NOT ON EXPLORE" >> shots/notes.log; fi
+  sleep 6
+  shot ds16-explore-photos-on
+  # Put photos back off: the default a new install starts in.
+  ensure_app; nav_settings; sleep 1
+  for i in 1 2 3 4 5; do
+    if toggle_switch_near "Load article images"; then break; fi
+    swipe_up; sleep 1
+  done
+  if ! wait_feed_subtitle "no photos are downloaded"; then
+    echo "DS16 PHOTO SWITCH DID NOT GO BACK OFF" >> shots/notes.log
+  fi
+  if ! open_explore; then echo "DS16 ds16-explore-photos-off NOT ON EXPLORE" >> shots/notes.log; fi
+  sleep 4
+  shot ds16-explore-photos-off
+}
+ds16_explore_photos
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
