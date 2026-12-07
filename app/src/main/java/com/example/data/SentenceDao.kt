@@ -159,6 +159,9 @@ interface SentenceDao {
     @Query("SELECT * FROM monthly_challenges WHERE monthStr = :monthStr LIMIT 1")
     suspend fun getMonthlyChallengeNow(monthStr: String): MonthlyChallenge?
 
+    @Query("SELECT * FROM monthly_challenges ORDER BY monthStr ASC")
+    suspend fun getAllChallengesSnapshot(): List<MonthlyChallenge>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMonthlyChallenge(challenge: MonthlyChallenge)
 }
