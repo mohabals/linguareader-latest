@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.SentenceCard
 import com.example.model.Story
+import com.example.ui.theme.DesignSystemTheme
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -59,9 +61,31 @@ data class WordParsingInfo(
     val contextNotes: String
 )
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+// The design system applies to this screen only, so each screen can move over
+// on its own turn. The word panel is drawn inside this theme, so it keeps the
+// surface it was verified with.
 @Composable
 fun BilingualFeedComponent(
+    viewModel: ReaderViewModel,
+    onScrollStateChanged: (Boolean) -> Unit,
+    onWordPopupOpenChanged: (Boolean) -> Unit = {},
+    onNavigateToDiscover: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        BilingualFeedComponentContent(
+            viewModel = viewModel,
+            onScrollStateChanged = onScrollStateChanged,
+            onWordPopupOpenChanged = onWordPopupOpenChanged,
+            onNavigateToDiscover = onNavigateToDiscover,
+            modifier = modifier,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun BilingualFeedComponentContent(
     viewModel: ReaderViewModel,
     onScrollStateChanged: (Boolean) -> Unit,
     onWordPopupOpenChanged: (Boolean) -> Unit = {},
@@ -710,4 +734,3 @@ fun FlowRow(
         content = content
     )
 }
-
