@@ -113,6 +113,75 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         sharedPrefs.edit().putBoolean("key_remember_me_enabled", enabled).apply()
     }
 
+    // --- Explore feed preferences (X-style single column) ---
+    // Photos are off by default: nothing is requested from the network, which
+    // matters on mobile data. Flipping the default is this one line.
+    val feedImagesEnabled = MutableStateFlow(sharedPrefs.getBoolean("key_feed_images_enabled", false))
+    val translateArticleTitles = MutableStateFlow(sharedPrefs.getBoolean("key_translate_titles", false))
+    val likedArticleIds = MutableStateFlow(
+        sharedPrefs.getStringSet("key_liked_articles", emptySet())?.toSet() ?: emptySet()
+    )
+    val savedArticleIds = MutableStateFlow(
+        sharedPrefs.getStringSet("key_saved_articles", emptySet())?.toSet() ?: emptySet()
+    )
+    val feedTitleTranslations = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    fun setFeedImagesEnabled(enabled: Boolean) {
+        feedImagesEnabled.value = enabled
+        sharedPrefs.edit().putBoolean("key_feed_images_enabled", enabled).apply()
+    }
+
+    fun setTranslateArticleTitles(enabled: Boolean) {
+        translateArticleTitles.value = enabled
+        sharedPrefs.edit().putBoolean("key_translate_titles", enabled).apply()
+        if (enabled) translateFeedTitles()
+    }
+
+    /** Like is a ranking signal only: it keeps the id, it does not store the article. */
+    fun toggleArticleLike(articleId: String) {
+        val current = likedArticleIds.value
+        val next = if (current.contains(articleId)) current - articleId else current + articleId
+        likedArticleIds.value = next
+        sharedPrefs.edit().putStringSet("key_liked_articles", next).apply()
+    }
+
+    /** Save keeps a pointer to the article (its id), not its text. */
+    fun toggleArticleSaved(articleId: String) {
+        val current = savedArticleIds.value
+        val next = if (current.contains(articleId)) current - articleId else current + articleId
+        savedArticleIds.value = next
+        sharedPrefs.edit().putStringSet("key_saved_articles", next).apply()
+    }
+
+    private var titleTranslationJob: Job? = null
+
+    /** Translates feed titles once each, into the user's native language. */
+    fun translateFeedTitles() {
+        if (titleTranslationJob?.isActive == true) return
+        titleTranslationJob = viewModelScope.launch {
+            val isoSource = profileTargetIso()
+            val isoTarget = profileNativeIso()
+            if (isoSource == isoTarget) return@launch
+            val pending = feedArticles.value.filter {
+                it.title.isNotBlank() && !feedTitleTranslations.value.containsKey(it.id)
+            }
+            for (article in pending) {
+                if (!translateArticleTitles.value) break
+                try {
+                    val pairs = com.example.api.WikipediaAndTranslationService
+                        .translateText(isoSource, article.title, isoTarget)
+                    val translated = pairs.firstOrNull()?.second
+                    if (!translated.isNullOrBlank()) {
+                        feedTitleTranslations.value =
+                            feedTitleTranslations.value + (article.id to translated)
+                    }
+                } catch (e: Exception) {
+                    // Keep the original title when a title cannot be translated.
+                }
+            }
+        }
+    }
+
     // --- Firebase Authentication & Cloud Sync Integration ---
     val authRepository: com.example.data.repository.AuthRepository = com.example.data.repository.AuthRepositoryImpl(application)
     val isFirebaseFallback: StateFlow<Boolean> = MutableStateFlow(authRepository.isFallbackMode())
