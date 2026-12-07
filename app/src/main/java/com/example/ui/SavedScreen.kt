@@ -43,6 +43,8 @@ import androidx.compose.runtime.*
 import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import com.example.ui.theme.DesignSystemTheme
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.viewmodel.ReaderViewModel
 import com.example.model.Story
 import com.example.model.StoryGroup
@@ -52,8 +54,27 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.res.pluralStringResource
 import com.example.R
 
+// The design system applies to this screen only, so each screen can move over
+// on its own turn without restyling the whole app at once.
 @Composable
 fun SavedScreen(
+    viewModel: ReaderViewModel,
+    onScrollStateChanged: (Boolean) -> Unit,
+    onNavigateToFeed: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        SavedScreenContent(
+            viewModel = viewModel,
+            onScrollStateChanged = onScrollStateChanged,
+            onNavigateToFeed = onNavigateToFeed,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun SavedScreenContent(
     viewModel: ReaderViewModel,
     onScrollStateChanged: (Boolean) -> Unit,
     onNavigateToFeed: () -> Unit = {},
