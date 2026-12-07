@@ -1268,24 +1268,52 @@ ds15_feed
 # Both switches live in Settings > Feed and both default to off, so this block
 # flips them, reopens Explore, and puts photos back to off at the end (that is
 # the state a new install starts in).
-# A Compose Switch has no text of its own, so find the label's row and tap the
-# switch at the right edge of the same line.
+# A Compose Switch has no text of its own: find the label's row, then tap the
+# checkable node whose centre is nearest that row. The first version guessed a
+# fixed x and hit the label instead, so the setting never changed.
 toggle_switch_near() {
   timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  y=$(python3 - "$1" <<'PY'
+  xy=$(python3 - "$1" <<'PY'
 import sys, re
 x = open('/tmp/ui.xml').read()
 needle = sys.argv[1].lower()
-for m in re.finditer(r'<node[^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
+label = None
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
     if needle in m.group(1).lower():
-        print((int(m.group(3)) + int(m.group(5))) // 2)
+        label = (int(m.group(2)), int(m.group(3)), int(m.group(4)), int(m.group(5)))
         break
+if label is None:
+    sys.exit(0)
+ly = (label[1] + label[3]) // 2
+best = None
+for m in re.finditer(r'<node[^>]*?checkable="true"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
+    b = (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)))
+    cy = (b[1] + b[3]) // 2
+    cx = (b[0] + b[2]) // 2
+    if best is None or abs(cy - ly) < best[0]:
+        best = (abs(cy - ly), cx, cy)
+if best is not None and best[0] <= 120:
+    print(best[1], best[2])
+    sys.exit(0)
+# Fallback: no checkable node in the dump - tap the right edge of the label row.
+print(1000, ly)
 PY
 )
-  if [ -z "$y" ]; then return 1; fi
-  adb shell input tap 1013 "$y"; sleep 2
+  if [ -z "$xy" ]; then return 1; fi
+  adb shell input tap $xy; sleep 2
   return 0
+}
+# Wait for one of the two Feed subtitles, which is how the block proves the
+# switch actually changed state instead of trusting the tap.
+wait_feed_subtitle() { # $1 = needle
+  for i in 1 2 3 4 5; do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -q "$1" /tmp/ui.xml; then return 0; fi
+    sleep 2
+  done
+  return 1
 }
 ds16_explore_photos() {
   ensure_app; nav_settings; sleep 1
@@ -1295,16 +1323,20 @@ ds16_explore_photos() {
     swipe_up; sleep 1
   done
   if [ $ok -ne 0 ]; then echo "DS16 PHOTO SWITCH NOT FOUND" >> shots/notes.log; fi
-  sleep 1
-  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if ! grep -q "Photos load with each article" /tmp/ui.xml; then
-    echo "DS16 PHOTO SWITCH DID NOT FLIP ON" >> shots/notes.log
+  if ! wait_feed_subtitle "Photos load with each article"; then
+    echo "DS16 PHOTO SWITCH DID NOT FLIP ON, retrying once" >> shots/notes.log
+    toggle_switch_near "Load article images" || true
+    if ! wait_feed_subtitle "Photos load with each article"; then
+      echo "DS16 PHOTO SWITCH STILL OFF AFTER RETRY" >> shots/notes.log
+    fi
   fi
   if toggle_switch_near "Translate article titles"; then :; else echo "DS16 TITLE SWITCH NOT FOUND" >> shots/notes.log; fi
+  if ! wait_feed_subtitle "A translated title appears under the original"; then
+    echo "DS16 TITLE SWITCH DID NOT FLIP ON" >> shots/notes.log
+  fi
   if ! go_feed; then echo "DS16 ds16-explore-photos-on NOT ON FEED" >> shots/notes.log; fi
   if ! poll_feed_cards 30; then echo "DS16 FEED CARDS NOT VISIBLE WITH PHOTOS ON" >> shots/notes.log; fi
-  sleep 3
+  sleep 4
   shot ds16-explore-photos-on
   # Put photos back off: the default a new install starts in.
   ensure_app; nav_settings; sleep 1
@@ -1312,15 +1344,12 @@ ds16_explore_photos() {
     if toggle_switch_near "Load article images"; then break; fi
     swipe_up; sleep 1
   done
-  sleep 1
-  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if ! grep -q "no photos are downloaded" /tmp/ui.xml; then
+  if ! wait_feed_subtitle "no photos are downloaded"; then
     echo "DS16 PHOTO SWITCH DID NOT GO BACK OFF" >> shots/notes.log
   fi
   if ! go_feed; then echo "DS16 ds16-explore-photos-off NOT ON FEED" >> shots/notes.log; fi
   poll_feed_cards 30 || true
-  sleep 2
+  sleep 3
   shot ds16-explore-photos-off
 }
 ds16_explore_photos
