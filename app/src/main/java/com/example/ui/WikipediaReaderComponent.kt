@@ -39,6 +39,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -343,12 +344,25 @@ fun WikipediaReaderComponent(
                     .zIndex(10f)
             ) {
                 selectedWordInfo?.let { parseDetails ->
-                    WordParserHudOverlay(
-                        parseDetails = parseDetails,
-                        onSpeak = { viewModel.speakText(parseDetails.word) },
-                        onAnalyze = null,
-                        onDismiss = { selectedWordInfo = null }
-                    )
+                    // The panel has no background of its own: in the Reading tab
+                    // the bottom sheet supplies one, but this overlay is drawn
+                    // straight over the article, so without a surface here the
+                    // card behind it shows through the text. Same token family
+                    // as the sheet so both hosts look the same in light and dark.
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        tonalElevation = 3.dp,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        WordParserHudOverlay(
+                            parseDetails = parseDetails,
+                            onSpeak = { viewModel.speakText(parseDetails.word) },
+                            onAnalyze = null,
+                            onDismiss = { selectedWordInfo = null }
+                        )
+                    }
                 }
             }
         }
