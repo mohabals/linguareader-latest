@@ -1412,6 +1412,32 @@ ds16_explore_photos() {
   shot ds16-explore-photos-off
 }
 ds16_explore_photos
+# DS PR 17: the three card actions must do something, not just draw. Save has
+# to put the article in Reviews and Like has to fill the heart, so this block
+# taps both on the first card and photographs the result instead of trusting
+# the tap.
+ds17_card_actions() {
+  ensure_app
+  if ! open_explore; then echo "DS17 NOT ON EXPLORE" >> shots/notes.log; fi
+  if tap_text "Like" 2; then :; else echo "DS17 LIKE BUTTON NOT FOUND" >> shots/notes.log; fi
+  sleep 2
+  shot ds17-explore-liked
+  if tap_text "Save" 2; then :; else echo "DS17 SAVE BUTTON NOT FOUND" >> shots/notes.log; fi
+  sleep 3
+  shot ds17-explore-saved
+  nav_saved; sleep 3
+  shot ds17-reviews-saved
+  for i in 1 2 3 4 5; do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "No saved reviews yet" /tmp/ui.xml; then
+      echo "DS17 REVIEWS STILL EMPTY AFTER SAVE" >> shots/notes.log
+      break
+    fi
+    sleep 2
+  done
+}
+ds17_card_actions
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
