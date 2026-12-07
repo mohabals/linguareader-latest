@@ -408,6 +408,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val wikiArticles = MutableStateFlow<List<com.example.api.WikipediaArticle>>(emptyList())
     val isWikiLoading = MutableStateFlow(false)
     val wikiMessage = MutableStateFlow<String?>(null)
+    // True while wikiMessage is about a search ("Searching Wikipedia...",
+    // "No Wikipedia results found."). Import and reader messages are not
+    // search messages, so they keep showing when the search box is empty.
+    val wikiMessageFromSearch = MutableStateFlow(false)
 
     // Advanced Live Reader and Caching States
     val activeWikipediaArticle = MutableStateFlow<com.example.model.WikipediaArticle?>(null)
@@ -775,10 +779,15 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             if (q.isEmpty()) {
                 wikiArticles.value = emptyList()
                 wikiSearchSuggestions.value = emptyList()
+                // No search is running, so a search message must not stay on
+                // screen: it described a search that no longer exists.
+                wikiMessageFromSearch.value = true
+                wikiMessage.value = null
                 return@launch
             }
             val seq = ++wikiSearchSeq
             isWikiLoading.value = true
+            wikiMessageFromSearch.value = true
             wikiMessage.value = null
             try {
                 // Fetch Suggestions containing Rich images and summaries
@@ -1140,6 +1149,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun importWikipediaArticle(title: String, targetLang: String = profileNativeIso()) {
+        wikiMessageFromSearch.value = false
         // A new import replaces a running one (two imports must not write
         // the same story tables concurrently). Back / tab switch never
         // cancels an import: it keeps running and navigates to the feed on
