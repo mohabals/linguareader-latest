@@ -178,6 +178,27 @@ nav_home; sleep 2; shot 02b-home-empty; cp shots/02b-home-empty.png shots/ds-sta
 # DS PR 5: ds-states.png is the Home empty-state sanity-check shot.
 tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15; shot 04-results
 adb shell input keyevent 111; sleep 1
+# `cmd uimode night`; app theme via the Settings theme picker (exact-match
+# taps, so the "System Settings" header is never hit by mistake).
+set_sys_theme() { # $1 = yes (system Dark) | no (system Light)
+  adb shell cmd uimode night "$1"; sleep 2
+}
+set_app_theme() { # $1 = System | Light | Dark
+  ensure_app; nav_settings; sleep 1
+  adb shell input keyevent 111; sleep 1
+  # The Application Theme Mode picker sits ~70% down the Settings list and
+  # the scroll position is rememberSaveable, so it can be anywhere. Scroll
+  # to the very top first (known start), then scan DOWN in small 600px
+  # steps, trying the exact tap after each step — uiautomator only lists
+  # visible nodes, and a small step cannot jump over the picker row.
+  for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  for j in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if tap_exact "$1" 2; then return 0; fi
+    adb shell input swipe 540 1500 540 900 400; sleep 1
+  done
+  echo "APP THEME TAP FAILED after full scan: $1" >> shots/notes.log
+  return 1
+}
 # Retry the Cairo search if the lossy `input text` garbled it (e.g. "Caior")
 # and Wikipedia found nothing — otherwise there is no Read Live button, the
 # reader steps run on Discover, and the BACK below exits the app to the
@@ -215,6 +236,26 @@ if grep -qi "Read Live" /tmp/ui.xml; then
   tap 969 397 3; shot 09-reader-expand
   tap 1013 210 3; shot 10-reader-settings
   adb shell input keyevent 4; sleep 2; shot 11-after-back-1
+  # The word panel now carries its own surface, and a surface that reads well
+  # in light can look wrong in dark, so capture the same screen in Dark too.
+  # Discover still holds the Cairo results, so Read Live is one tap away.
+  set_app_theme Dark
+  ensure_app; nav_discover; sleep 2
+  if tap_text "Read Live" 18; then
+    sleep 3
+    tap 335 493 3
+    for i in 1 2; do
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qi "Dismiss" /tmp/ui.xml; then break; fi
+      tap 335 493 3
+    done
+    shot 27-reader-word-dark
+    adb shell input keyevent 4; sleep 2
+  else
+    echo "DARK READER: Read Live not found, no dark word-panel shot" >> shots/notes.log
+  fi
+  set_app_theme System
 else
   echo "Read Live not found, skipping reader steps" >> shots/notes.log
   shot 06-reader-open
@@ -389,27 +430,6 @@ tap 439 453 3; tap 443 233 2; adb shell input text "Egipto"; adb shell input key
 # DS PR 9 theme matrix (user requirement 2026-12-03): every screen must
 # follow the APP theme setting, not the phone system theme. Capture
 # Discover, Reading (feed) and Settings in 4 combos. System theme via
-# `cmd uimode night`; app theme via the Settings theme picker (exact-match
-# taps, so the "System Settings" header is never hit by mistake).
-set_sys_theme() { # $1 = yes (system Dark) | no (system Light)
-  adb shell cmd uimode night "$1"; sleep 2
-}
-set_app_theme() { # $1 = System | Light | Dark
-  ensure_app; nav_settings; sleep 1
-  adb shell input keyevent 111; sleep 1
-  # The Application Theme Mode picker sits ~70% down the Settings list and
-  # the scroll position is rememberSaveable, so it can be anywhere. Scroll
-  # to the very top first (known start), then scan DOWN in small 600px
-  # steps, trying the exact tap after each step — uiautomator only lists
-  # visible nodes, and a small step cannot jump over the picker row.
-  for j in 1 2 3 4 5; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
-  for j in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    if tap_exact "$1" 2; then return 0; fi
-    adb shell input swipe 540 1500 540 900 400; sleep 1
-  done
-  echo "APP THEME TAP FAILED after full scan: $1" >> shots/notes.log
-  return 1
-}
 theme_shots() { # $1 = suffix (sysdark-applight | syslight-appdark | sysdark-appsystem | light)
   ensure_app; nav_discover; shot "theme-discover-$1"
   cp "shots/theme-discover-$1.png" "shots/ds9-discover-$1.png"
