@@ -307,6 +307,7 @@ fun DesignSystemTheme(
 ) {
     CompositionLocalProvider(
         LocalDesignTokens provides if (darkTheme) DarkDesignTokens else LightDesignTokens,
+        LocalIsDarkTheme provides darkTheme,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkDesignColorScheme else LightDesignColorScheme,
