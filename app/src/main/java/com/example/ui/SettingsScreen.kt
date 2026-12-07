@@ -510,7 +510,7 @@ fun SettingsScreen(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Your library, saved words, reading history and settings are stored on this phone. Export them to a file before changing phones or reinstalling, then import them on the new install.",
+                    text = "Your library, saved words, reading history and settings are stored on this phone. Export them to a file before changing phones or reinstalling, then import them on the new install. Importing replaces what is on this device, all-or-nothing: a bad file leaves your data untouched.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -546,6 +546,15 @@ fun SettingsScreen(
                     Icon(imageVector = Icons.Default.Download, contentDescription = "Import")
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Import data from a file", fontWeight = FontWeight.Bold)
+                }
+                if (BuildConfig.DEBUG) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(
+                        onClick = { viewModel.runBackupSelfTest() },
+                        modifier = Modifier.testTag("backup_self_test_button")
+                    ) {
+                        Text("Run backup self-test (debug)", fontWeight = FontWeight.Bold)
+                    }
                 }
                 backupStatusText?.let { msg ->
                     Spacer(modifier = Modifier.height(8.dp))
