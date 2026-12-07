@@ -5,6 +5,7 @@ name: Bridge APK (beta-signed, from main)
 # is signed with the beta key, installs over the existing app without an
 # uninstall, and carries the JSON export so the user can move their data.
 # The lab-key build (apk-<sha>) stays the real build.
+# v2: builds from main after the atomic restore fix and the debug backup self-test.
 
 on:
   push:
