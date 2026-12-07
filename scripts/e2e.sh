@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EXPLORE_ONLY=1 runs only the Explore shot; 0 runs the full tour.
+# EXPLORE_MODE=full captures the whole tour; set it to "explore" to capture only the Explore screen.
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
 shot() { timeout 25 adb exec-out screencap -p > "shots/$1.png"; timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
@@ -109,10 +109,10 @@ ensure_app() {
     done
   fi
 }
-# Explore-only mode. The EXPLORE_ONLY line at the top of this file switches the
+# Explore-only mode. The EXPLORE_MODE line at the top of this file switches the
 # run to a single Explore shot instead of the whole tour, so one screen can be
 # checked without waiting for the full forty-minute run.
-if grep -q '^# EXPLORE_ONLY=1' "$0"; then
+if grep -q '^# EXPLORE_MODE=explore' "$0"; then
   # A fresh install opens on the sign-in screen, so enter as guest first;
   # ensure_app only relaunches when the app is not in the foreground.
   ensure_app
