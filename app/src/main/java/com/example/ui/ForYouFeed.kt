@@ -67,12 +67,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.model.FeedArticle
+import com.example.ui.theme.DesignSystemTheme
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.viewmodel.ReaderViewModel
 import kotlinx.coroutines.flow.collect
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+// The design system applies to this screen only, so each screen can move over
+// on its own turn without restyling the whole app at once.
 @Composable
 fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: Modifier = Modifier) {
+    DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
+        ForYouFeedContent(viewModel = viewModel, onOpenArticle = onOpenArticle, modifier = modifier)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: Modifier = Modifier) {
     val feedArticles by viewModel.feedArticles.collectAsStateWithLifecycle()
     val feedSelectedTopic by viewModel.feedSelectedTopic.collectAsStateWithLifecycle()
     val feedIsLoading by viewModel.feedIsLoading.collectAsStateWithLifecycle()
