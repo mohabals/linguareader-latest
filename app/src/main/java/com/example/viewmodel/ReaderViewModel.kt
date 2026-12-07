@@ -170,7 +170,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 try {
                     val pairs = com.example.api.WikipediaAndTranslationService
                         .translateText(isoSource, article.title, isoTarget)
-                    val translated = pairs.firstOrNull()?.second
+                    val translated = pairs.firstOrNull()?.translated
                     if (!translated.isNullOrBlank()) {
                         feedTitleTranslations.value =
                             feedTitleTranslations.value + (article.id to translated)
