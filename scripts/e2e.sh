@@ -236,6 +236,29 @@ shot 18-settings; cp shots/18-settings.png shots/ds-settings.png; cp shots/18-se
 swipe_up; shot 19-settings-scrolled; cp shots/19-settings-scrolled.png shots/ds-settings-scrolled.png; cp shots/19-settings-scrolled.png shots/ds8-settings-scrolled.png
 swipe_up; shot 20-settings-scrolled2
 swipe_up; shot 21-settings-bottom
+# --- Backup & Restore round trip (debug-only self-test button in Settings) ---
+# The button seeds one row in every table the backup carries, exports the whole
+# local database to a file, imports that file back through the same atomic code
+# path the real Import button uses, then feeds the importer a truncated file and
+# checks the data is untouched. Its status line prints the counts before and
+# after, so the screenshot is the evidence.
+for i in $(seq 1 8); do adb shell input swipe 540 600 540 1700 200; sleep 0.5; done
+bt=0
+for i in $(seq 1 8); do
+  if tap_text "Run backup self-test" 2; then bt=1; break; fi
+  swipe_up
+done
+if [ "$bt" = "1" ]; then
+  sleep 12
+  shot 24-backup-selftest
+  adb shell input swipe 540 1400 540 900 300; sleep 1
+  shot 24a-backup-selftest-result
+  nav_home; sleep 2; shot 24b-library-after-import
+  nav_saved; sleep 2; shot 24c-saved-after-import
+  nav_settings; sleep 2
+else
+  echo "NO ELEMENT: backup self-test button (Backup card not reachable)" >> shots/notes.log
+fi
 # Design-system specimen (debug-only "Design system" row at the bottom of
 # Settings; the e2e runs a debug build so the row is present). Open it,
 # shoot light (top + scrolled), then re-open it in dark mode and shoot
@@ -1126,4 +1149,3 @@ adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
 
 # DS PR 11: no-op re-trigger — PR-run publish step hit a ci-artifacts push race; no functional change.
-
