@@ -1,4 +1,4 @@
-# Triggered for main at f175178 (Words label back in the bottom bar, Vocabulary title, new empty state).
+# Triggered for main at f49d3b0 (build tooling, agent skills, feed retry and search timeout fixes).
 name: Release APK (from main)
 
 on:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
@@ -28,7 +28,15 @@ jobs:
           echo "${{ secrets.DEBUG_KEYSTORE_B64 }}" | base64 -d > debug.keystore
           keytool -list -keystore debug.keystore -storepass android | grep -i 'SHA-256'
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
+        run: |
+          SHA=$(git rev-parse HEAD)
+          SHORT=${SHA:0:7}
+          # versionCode grows with wall-clock time, so every build is newer than
+          # the last one and upgrades in place. Minutes since 2025-01-01 UTC.
+          CODE=$(( ($(date -u +%s) - 1735689600) / 60 ))
+          echo "building $SHORT as versionCode $CODE"
+          gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false \
+            -PappVersionName="$SHORT" -PappVersionCode="$CODE"
       - name: Publish private release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,5 +48,5 @@ jobs:
           if gh release view "apk-${SHORT}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --clobber
           else
-          gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA} with the X-style single-column Explore, the Feed settings for photos and article-title translation, the search banner cleared when the search box is empty, and the bottom bar label Words, signed with the lab debug key held in the repo secret"
+          gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA} with the X-style single-column Explore, the Feed settings for photos and article-title translation, the search banner cleared when the search box is empty, the bottom bar label Words, the build version row in Settings, and the Explore no-results state, signed with the lab debug key held in the repo secret"
           fi
