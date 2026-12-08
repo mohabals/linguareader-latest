@@ -15,8 +15,14 @@ android {
     applicationId = "com.aistudio.storyreader.fklpwq"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    // Build identity (roadmap 0.6): every build has to be distinguishable on
+    // the device. versionName carries the commit the build came from and
+    // versionCode grows with every build. CI passes both as properties;
+    // otherwise fall back to the commit Actions checked out, then to 1.0.
+    versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
+    versionName = (findProperty("appVersionName") as String?)?.takeIf { it.isNotBlank() }
+      ?: System.getenv("GITHUB_SHA")?.trim()?.takeIf { it.length >= 7 }?.take(7)
+      ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
