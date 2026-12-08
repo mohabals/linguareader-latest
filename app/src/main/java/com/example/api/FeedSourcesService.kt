@@ -35,6 +35,9 @@ object FeedSourcesService {
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        // Cap the whole call, not just each socket phase, so a stalled server
+        // cannot leave a load spinning forever.
+        .callTimeout(120, TimeUnit.SECONDS)
         .build()
 
     /** Global Voices language editions. A language not listed here has no
