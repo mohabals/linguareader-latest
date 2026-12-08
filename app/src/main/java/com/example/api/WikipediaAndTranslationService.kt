@@ -33,6 +33,7 @@ object WikipediaAndTranslationService {
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
         .build()
 
     suspend fun searchArticles(lang: String, query: String): List<WikipediaArticle> = withContext(Dispatchers.IO) {
