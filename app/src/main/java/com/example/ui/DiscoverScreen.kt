@@ -364,7 +364,7 @@ private fun DiscoverScreenContent(
                     // A search that matches nothing used to leave this list
                     // empty, so the screen went blank under the search bar with
                     // no way to tell a slow search from a dead end.
-                    if (wikiSuggestions.isEmpty() && !wikiLoading) {
+                    if (wikiSuggestions.isEmpty() && !wikiLoading && wikiQuery.isNotBlank() && wikiMsg == null) {
                         item("no-results") {
                             EmptyState(
                                 icon = Icons.Default.SearchOff,
