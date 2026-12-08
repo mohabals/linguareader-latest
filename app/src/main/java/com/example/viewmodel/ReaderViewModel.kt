@@ -176,6 +176,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                             feedTitleTranslations.value + (article.id to translated)
                     }
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     // Keep the original title when a title cannot be translated.
                 }
             }
@@ -518,6 +519,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 wikiResults += trending
                 feedOffsets["__trending__"] = trending.size
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 // One failing source must not break the feed.
             }
             val interestsList = interests.value
@@ -529,6 +531,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     wikiResults += trending
                     feedOffsets["__trending__"] = feedOffset("__trending__") + trending.size
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     // One failing source must not break the feed.
                 }
             } else {
@@ -537,6 +540,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     wikiResults += first
                     feedOffsets[interestsList[0]] = first.size
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     // One failing source must not break the feed.
                 }
                 if (interestsList.size > 1) {
@@ -545,6 +549,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         wikiResults += second
                         feedOffsets[interestsList[1]] = second.size
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         // One failing source must not break the feed.
                     }
                 }
@@ -553,6 +558,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             gv = try {
                 com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, null)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 emptyList()
             }
             // Global Voices page 1 was just fetched; the next load-more uses page 2.
@@ -560,6 +566,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             ws = try {
                 com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, queryFor(interests.value.firstOrNull() ?: "History", lang))
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 emptyList()
             }
             feedOffsets["ws:All"] = ws.size
@@ -567,18 +574,21 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             wiki = try {
                 com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(topic, lang)).take(12).map { toFeedArticle(it, lang) }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 emptyList()
             }
             feedOffsets[topic] = wiki.size
             gv = try {
                 com.example.api.FeedSourcesService.fetchGlobalVoicesArticles(lang, queryFor(topic, lang))
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 emptyList()
             }
             feedOffsets["gv:$topic"] = 2
             ws = try {
                 com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, queryFor(topic, lang))
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 emptyList()
             }
             feedOffsets["ws:$topic"] = ws.size
@@ -624,6 +634,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 feedError.value = "Failed to load feed. Pull to refresh or try again."
             } finally {
                 feedIsLoading.value = false
@@ -672,6 +683,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                             com.example.api.WikipediaReaderService.searchWikipedia(lang, queryFor(source, lang), offset = offset)
                         }
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         emptyList()
                     }
                     advanceFeedOffset(source, results.size)
@@ -692,6 +704,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         lang, if (topic == "All") null else queryFor(topic, lang), page = gvPage
                     )
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     emptyList()
                 }
                 feedOffsets[gvKey] = gvPage + 1
@@ -701,6 +714,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val ws = try {
                     com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, wsQuery, offset = wsOffset)
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     emptyList()
                 }
                 advanceFeedOffset(wsKey, ws.size)
@@ -730,6 +744,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     feedArticles.value = feedArticles.value + batch
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 // Pagination failure keeps the existing feed; no error surfaced.
             } finally {
                 feedIsLoadingMore.value = false
@@ -756,6 +771,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 feedError.value = "Failed to load feed. Pull to refresh or try again."
             } finally {
                 feedIsRefreshing.value = false
@@ -817,6 +833,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     null
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 if (seq == wikiSearchSeq) {
                     wikiMessage.value = "Failed to search Wikipedia: ${e.message}"
                 }
@@ -1128,6 +1145,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             }
             recentSearchHistory.value = list
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e("ReaderVM", "Failed to load recent searches", e)
         }
     }
@@ -1398,6 +1416,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.w("ReaderVM", "Cloud sync notice: ${e.message}")
             }
         }
@@ -1438,6 +1457,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.w("ReaderVM", "Backup export failed", e)
                 backupStatus.value = "Export failed: " + (e.message ?: "unknown error")
             }
@@ -1464,6 +1484,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: com.example.data.BackupCodec.BadBackupException) {
                 backupStatus.value = "Import failed: " + (e.message ?: "unknown error")
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.w("ReaderVM", "Backup import failed", e)
                 backupStatus.value = "Import failed: " + (e.message ?: "unknown error")
             }
@@ -1616,6 +1637,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.w("ReaderVM", "Backup self-test failed", e)
                 backupStatus.value = "Self-test FAILED: " + (e.message ?: "unknown error")
             }
@@ -1629,6 +1651,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val articles = com.example.api.WikipediaReaderService.getTrendingWikipediaArticles(lang)
                 automaticWikipediaArticles.value = articles
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.e("ReaderViewModel", "Failed to load automatic Wiki spotlights", e)
             } finally {
                 isAutomaticWikiLoading.value = false
@@ -2164,6 +2187,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 _latestStories.value = filteredResult
                 hasMoreLatestStories.value = latestResult.size >= 10
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 discoverError.value = e.localizedMessage ?: "Unknown discovery error"
             } finally {
                 isDiscoverLoading.value = false
@@ -2198,6 +2222,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 hasMoreLatestStories.value = nextPageResult.size >= 10
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 // Silent paging exception handle
             }
         }
@@ -2345,6 +2370,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             tts.setSpeechRate(speechRate.value)
             tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "sentence_id_active")
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             e.printStackTrace()
         }
     }
