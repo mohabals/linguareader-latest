@@ -239,10 +239,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             icon = {
                                 Icon(
                                     imageVector = Icons.Default.Bookmark,
-                                    contentDescription = "Words"
+                                    contentDescription = "Saved Reviews"
                                 )
                             },
-                            label = { Text("Words", maxLines = 1, softWrap = false) }
+                            label = { Text("Reviews", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.SETTINGS,
@@ -361,7 +361,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 ReaderScreenType.DISCOVER -> ""
                                 ReaderScreenType.LIBRARY -> "Collections Deck"
                                 ReaderScreenType.FEED -> activeStory?.title ?: "No story selected"
-                                ReaderScreenType.SAVED -> "Saved Reads"
+                                ReaderScreenType.SAVED -> "Vocabulary"
                                 ReaderScreenType.SETTINGS -> "System Settings"
                             },
                             style = MaterialTheme.typography.titleLarge.copy(
