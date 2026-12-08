@@ -377,6 +377,12 @@ swipe_up; shot 20-settings-scrolled2
 swipe_up; shot 21-settings-bottom
 swipe_up; shot 22-settings-version
 swipe_up; shot 22b-settings-version
+# The build identity row is the last thing in the Settings column, after the
+# debug-only Design system row, so keep swiping until the list stops moving
+# and shoot the bottom. A missing row is logged instead of silently passing.
+swipe_up; shot 22c-settings-version
+swipe_up; swipe_up; shot 23-settings-version
+if ! grep -q "Version " shots/23-settings-version.xml; then echo "NO VERSION ROW: 23-settings-version.xml has no Version text" >> shots/notes.log; fi
 # --- Backup & Restore round trip (debug-only self-test button in Settings) ---
 # The button seeds one row in every table the backup carries, exports the whole
 # local database to a file, imports that file back through the same atomic code
