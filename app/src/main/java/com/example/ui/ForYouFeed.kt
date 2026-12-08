@@ -217,7 +217,9 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
         // No interests saved yet: a prompt at the top of the feed that
         // opens the same interests sheet as Settings. The feed still
         // loads (trending + Global Voices / Wikisource) underneath.
-        if (interests.isEmpty()) {
+        // The prompt is about the interests that shape the feed, so it has no
+        // business sitting above a filtered list of saved articles.
+        if (!showSavedOnly && interests.isEmpty()) {
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
