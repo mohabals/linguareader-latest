@@ -239,10 +239,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             icon = {
                                 Icon(
                                     imageVector = Icons.Default.Bookmark,
-                                    contentDescription = "Saved Reviews"
+                                    contentDescription = "Words"
                                 )
                             },
-                            label = { Text("Reviews", maxLines = 1, softWrap = false) }
+                            label = { Text("Words", maxLines = 1, softWrap = false) }
                         )
                         NavigationBarItem(
                             selected = currentScreen == ReaderScreenType.SETTINGS,
