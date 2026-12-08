@@ -670,6 +670,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 // articles, or a full cycle yields nothing — only then is
                 // the Wikipedia side exhausted.
                 var wikiFresh: List<com.example.model.FeedArticle> = emptyList()
+                // True when a source failed on this attempt rather than
+                // answering with nothing: a failed attempt must not be read as
+                // the end of the feed.
+                var anySourceFailed = false
                 var tried = 0
                 while (tried < feedSources.size) {
                     val source = feedSources[feedSourceIndex % feedSources.size]
@@ -684,6 +688,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         }
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
+                        anySourceFailed = true
                         emptyList()
                     }
                     advanceFeedOffset(source, results.size)
@@ -705,6 +710,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
+                    anySourceFailed = true
                     emptyList()
                 }
                 feedOffsets[gvKey] = gvPage + 1
@@ -715,6 +721,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     com.example.api.FeedSourcesService.fetchWikisourceArticles(lang, wsQuery, offset = wsOffset)
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
+                    anySourceFailed = true
                     emptyList()
                 }
                 advanceFeedOffset(wsKey, ws.size)
@@ -738,7 +745,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     index++
                 }
                 if (batch.isEmpty()) {
-                    feedHasMore.value = false
+                    // Empty is either the real end of the feed or every source
+                    // failing this attempt. Ending the feed on a transient
+                    // failure hides the rest of it for the whole session, so
+                    // only stop paging when the sources actually answered.
+                    if (!anySourceFailed) feedHasMore.value = false
                 } else {
                     batch.forEach { feedSeenIds.add(it.id) }
                     feedArticles.value = feedArticles.value + batch
@@ -826,11 +837,14 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
                 // Results on screen make any earlier "no results" or failure
                 // message stale, so clear it rather than leaving a red banner
-                // above the very results it says do not exist.
-                wikiMessage.value = if (richSuggestions.isEmpty()) {
-                    "No Wikipedia results found."
-                } else {
-                    null
+                // above the very results it says do not exist. An empty result
+                // set is not a message: the screen draws its own empty state
+                // with the query and a way back, so a failure message and an
+                // empty list can never be confused.
+                wikiMessage.value = null
+            } catch (e: java.io.IOException) {
+                if (seq == wikiSearchSeq) {
+                    wikiMessage.value = "Wikipedia did not answer in time. Check your connection and try again."
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
