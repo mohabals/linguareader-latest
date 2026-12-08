@@ -361,6 +361,23 @@ private fun DiscoverScreenContent(
                         .fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    // A search that matches nothing used to leave this list
+                    // empty, so the screen went blank under the search bar with
+                    // no way to tell a slow search from a dead end.
+                    if (wikiSuggestions.isEmpty() && !wikiLoading) {
+                        item("no-results") {
+                            EmptyState(
+                                icon = Icons.Default.SearchOff,
+                                message = "No articles found for \"${wikiQuery.trim()}\"",
+                                actionLabel = "Clear search",
+                                onAction = {
+                                    viewModel.wikiSearchQuery.value = ""
+                                    viewModel.searchWikipedia()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                     items(wikiSuggestions, key = { it.pageId }, contentType = { "article" }) { article ->
                         AppCard(
                             radius = MaterialTheme.designTokens.radii.lg,
