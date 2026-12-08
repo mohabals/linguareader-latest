@@ -1455,6 +1455,26 @@ ds18_saved_filter() {
   shot ds18-saved-empty
 }
 ds18_saved_filter
+# DS PR 19: a search with no hits used to leave the results area blank under
+# the search bar, so a dead end looked like a stuck screen. The screen now
+# says so and offers a way back.
+ds19_no_results() {
+  ensure_app
+  if ! open_explore; then echo "DS19 NOT ON EXPLORE" >> shots/notes.log; fi
+  tap 849 234 2      # clear any leftover query via the search-field X
+  sleep 1
+  tap 443 233 2
+  adb shell input text "zzqxvv"; adb shell input keyevent 66; sleep 8
+  shot ds19-discover-empty
+  for i in 1 2 3 4 5; do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "No articles found" /tmp/ui.xml; then break; fi
+    sleep 2
+  done
+  grep -qi "No articles found" /tmp/ui.xml || echo "DS19 EMPTY STATE NOT FOUND" >> shots/notes.log
+}
+ds19_no_results
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
