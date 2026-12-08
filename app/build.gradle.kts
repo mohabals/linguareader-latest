@@ -4,6 +4,8 @@ plugins {
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.roborazzi)
   alias(libs.plugins.secrets)
+  alias(libs.plugins.ktlint)
+  alias(libs.plugins.detekt)
   id("com.google.gms.google-services")
 }
 
@@ -72,6 +74,14 @@ secrets {
   defaultPropertiesFileName = ".env.example"
 }
 
+// ktlint governs the Kotlin sources. The Gradle scripts keep their own
+// formatting (Gradle itself validates them), so the script check stays off.
+ktlint {
+  filter {
+    exclude { it.file.path.endsWith(".kts") }
+  }
+}
+
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
@@ -131,6 +141,7 @@ dependencies {
   androidTestImplementation(libs.androidx.runner)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
+  debugImplementation(libs.leakcanary.android)
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
 }
