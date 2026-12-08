@@ -27,11 +27,26 @@ jobs:
           gradle-version: 9.3.1
       - name: Create debug keystore (it is gitignored)
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
       - name: Unit tests
         shell: bash
         run: |
           set -o pipefail
-          gradle testDebugUnitTest --stacktrace 2>&1 | tee /tmp/build.log
+          # Robolectric fetches its android-all jar from Maven the first time a
+          # Robolectric test runs, and that download fails now and then on the
+          # runner network, which turns a passing suite red. The cache step above
+          # keeps the jar between runs; this retry covers a cold cache. A real
+          # test failure fails both attempts.
+          gradle testDebugUnitTest --stacktrace 2>&1 | tee /tmp/build.log || {
+            echo "unit tests failed on the first attempt, retrying once" | tee -a /tmp/build.log
+            gradle testDebugUnitTest --stacktrace 2>&1 | tee /tmp/build.log
+          }
       - name: Build debug APK
         shell: bash
         run: |
