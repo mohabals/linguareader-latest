@@ -1318,6 +1318,19 @@ private fun SettingsScreenContent(
                 }
             }
         }
+
+        // Build identity (roadmap 0.6): which build this is. versionName is
+        // the commit the build came from, versionCode grows with every build,
+        // so two APKs can be told apart on the device.
+        Text(
+            text = "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("build_version_text")
+                .padding(bottom = 8.dp)
+        )
     }
 
     // Learning language selection sheets
