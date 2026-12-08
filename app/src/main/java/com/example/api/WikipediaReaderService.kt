@@ -29,6 +29,7 @@ object WikipediaReaderService {
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(120, TimeUnit.SECONDS)
         .build()
 
     private val translationMemory = ConcurrentHashMap<String, String>()
@@ -524,4 +525,3 @@ object WikipediaReaderService {
         }
     }
 }
-
