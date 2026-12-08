@@ -126,7 +126,7 @@ private fun SavedScreenContent(
             ) {
                 EmptyState(
                     icon = Icons.Default.Bookmark,
-                    message = "No saved reviews yet",
+                    message = "No words to review yet",
                     actionLabel = "Start reading",
                     onAction = onNavigateToFeed
                 )
