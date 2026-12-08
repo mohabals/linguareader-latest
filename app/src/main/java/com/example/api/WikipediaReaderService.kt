@@ -8,6 +8,7 @@ import com.example.model.WikipediaArticle
 import com.example.model.WikipediaSearchSuggestion
 import com.example.util.LanguageUtils
 import com.example.util.WikiTextCleaner
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -190,6 +191,10 @@ object WikipediaReaderService {
                 results.sortedBy { it.title.length }
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // A network failure is not "no results": let the caller report
+            // that the search did not complete instead of an empty list.
+            if (e is java.io.IOException) throw e
             Log.e(TAG, "Rich search failed, using fallback", e)
             fallbackSearch(isoLang, query, offset)
         }
@@ -231,6 +236,7 @@ object WikipediaReaderService {
         try {
             searchWikipedia(isoLang, targetTopic).take(8)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "Failed to fetch trending articles", e)
             emptyList()
         }
@@ -355,6 +361,7 @@ object WikipediaReaderService {
                 results
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "Fallback search failed", e)
             emptyList()
         }
