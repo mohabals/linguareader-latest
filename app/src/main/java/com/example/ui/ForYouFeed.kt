@@ -90,6 +90,7 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
     val feedArticles by viewModel.feedArticles.collectAsStateWithLifecycle()
     val feedSelectedTopic by viewModel.feedSelectedTopic.collectAsStateWithLifecycle()
     val feedIsLoading by viewModel.feedIsLoading.collectAsStateWithLifecycle()
+    val deckReadyCount by viewModel.deckReadyCount.collectAsStateWithLifecycle()
     val feedIsRefreshing by viewModel.feedIsRefreshing.collectAsStateWithLifecycle()
     val feedIsLoadingMore by viewModel.feedIsLoadingMore.collectAsStateWithLifecycle()
     val feedError by viewModel.feedError.collectAsStateWithLifecycle()
@@ -441,6 +442,17 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                     state = listState,
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    if (deckReadyCount > 0) {
+                        item {
+                            Text(
+                                text = "$deckReadyCount ready offline",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp)
+                            )
+                        }
+                    }
+
                     items(feedArticles, key = { it.id }, contentType = { "feedCard" }) { article ->
                         FeedCard(
                             article = article,
