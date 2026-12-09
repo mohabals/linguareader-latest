@@ -49,6 +49,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -652,15 +653,24 @@ private fun SettingsScreenContent(
                 false to "Light",
                 true to "Dark"
             )
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                themeOptions.forEachIndexed { index, option ->
-                    SegmentedButton(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                themeOptions.forEach { option ->
+                    FilterChip(
                         selected = isDarkMode == option.first,
                         onClick = { viewModel.isDarkMode.value = option.first },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = themeOptions.size)
-                    ) {
-                        Text(option.second)
-                    }
+                        label = { Text(option.second) },
+                        leadingIcon = if (isDarkMode == option.first) {
+                            {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                    )
                 }
             }
         }
