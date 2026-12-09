@@ -383,6 +383,24 @@ swipe_up; shot 22b-settings-version
 swipe_up; shot 22c-settings-version
 swipe_up; swipe_up; shot 23-settings-version
 if ! grep -q "Version " shots/23-settings-version.xml; then echo "NO VERSION ROW: 23-settings-version.xml has no Version text" >> shots/notes.log; fi
+
+# Settings redesign: the destructive rows live in the danger zone at the
+# bottom of the list, so scroll there before tapping. Only the sheets are
+# opened; nothing is confirmed (the delete sheet needs "DELETE" typed, the
+# reset sheet needs its own confirm button).
+settings_redesign_sheets() {
+  ensure_app; nav_settings; sleep 1
+  for j in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1500 540 900 400; sleep 0.5; done
+  sleep 1
+  shot settings-redesign-danger-zone
+  tap_text "Delete Account permanently" 3
+  shot settings-redesign-delete-sheet
+  tap_text "Dismiss" 2 || adb shell input keyevent 4; sleep 1
+  tap_text "Revert to Classic Defaults" 3
+  shot settings-redesign-reset-sheet
+  tap_text "Cancel" 2 || adb shell input keyevent 4; sleep 1
+}
+settings_redesign_sheets
 # --- Backup & Restore round trip (debug-only self-test button in Settings) ---
 # The button seeds one row in every table the backup carries, exports the whole
 # local database to a file, imports that file back through the same atomic code
@@ -580,7 +598,7 @@ ds10_sheets() { # $1 = light | dark
   # Settings delete: Settings, scroll to top, tap "Delete Account
   # permanently", then Dismiss (never confirm).
   ensure_app; nav_settings; sleep 1
-  for j in 1 2 3; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  for j in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1500 540 900 400; sleep 1; done
   tap_text "Delete Account permanently" 2
   shot "ds10-settingsdelete-$1"
   tap_text "Dismiss" 2 || adb shell input keyevent 4; sleep 1
