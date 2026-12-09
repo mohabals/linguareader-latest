@@ -326,6 +326,30 @@ else
   shot 06-reader-open
   shot 08-reader-tap-word; cp shots/08-reader-tap-word.png shots/ds-states-sheet.png
 fi
+# Offline deck (Stage 1): the article opened above is cached on the device, so
+# Explore can draw a feed from local storage before the network answers. The
+# cache write happens when the background translation finishes, so wait for
+# that banner to clear, then shoot Explore and its "N ready offline" badge.
+# Kept early in the tour: the full tour does not finish inside the CI job limit.
+deck_explore() {
+  for i in $(seq 1 12); do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
+    sleep 15
+  done
+  ensure_app
+  nav_discover; sleep 3
+  tap 849 234 2      # clear any leftover search query so the feed itself shows
+  sleep 8
+  shot deck-explore
+  if grep -qi "ready offline" shots/deck-explore.xml; then
+    echo "DECK badge visible on Explore" >> shots/notes.log
+  else
+    echo "DECK badge NOT visible (nothing cached yet, or the deck did not seed)" >> shots/notes.log
+  fi
+}
+deck_explore
 ensure_app
 nav_feed
 # Fullscreen revision: wait for the background translation banner to finish
