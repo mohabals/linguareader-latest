@@ -2,7 +2,7 @@ name: Android CI (build, test, emulator screenshots)
 
 on:
   push:
-    branches-ignore: [gh-pages, muse-run, muse-cmd, muse-results, live-view]
+    branches-ignore: ['**']  # mockup-release: never run the full CI from this branch
   pull_request:
   workflow_dispatch:
 
