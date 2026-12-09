@@ -52,6 +52,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
+// Translation shown in the word sheet. A tapped word is translated with the
+// app's own free translation endpoint, the same one article sentences use, so
+// the sheet never sits on an untranslated placeholder. No AI here.
+sealed interface WordTranslationState {
+    object Idle : WordTranslationState
+    object Loading : WordTranslationState
+    data class Done(val text: String) : WordTranslationState
+    object Failed : WordTranslationState
+}
+
 // Word breakdown structure
 data class WordParsingInfo(
     val word: String,
@@ -115,15 +125,46 @@ private fun BilingualFeedComponentContent(
     // onRevealTranslation — stay inline; they capture per-item state.)
     val copyMessage = remember(context) { { message: String -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() } }
     val speakText = remember(viewModel) { { txt: String -> viewModel.speakText(txt) } }
-    val selectWord = remember {
+    // The sheet opens at once and the translation fills in behind it. Demo
+    // words keep their written translation and skip the network call.
+    var wordTranslation by remember { mutableStateOf<WordTranslationState>(WordTranslationState.Idle) }
+    val wordScope = rememberCoroutineScope()
+    val selectWord = remember(viewModel, context) {
         { word: String ->
-            selectedWordInfo = getParserInfo(word) ?: WordParsingInfo(
+            val known = getParserInfo(word)
+            selectedWordInfo = known ?: WordParsingInfo(
                 word = word,
-                translation = "Searchable token",
-                partOfSpeech = "Lexical Token",
+                translation = "",
+                partOfSpeech = "Word",
                 phonetic = "/${word.lowercase()}/",
-                contextNotes = "Press the Speaker icon to hear or Gemini analysis to explore grammar."
+                contextNotes = ""
             )
+            if (known != null) {
+                wordTranslation = WordTranslationState.Done(known.translation)
+            } else {
+                wordTranslation = WordTranslationState.Loading
+                wordScope.launch {
+                    val translated = try {
+                        com.example.api.WikipediaReaderService.translateElement(
+                            context,
+                            viewModel.profileTargetIso(),
+                            viewModel.profileNativeIso(),
+                            com.example.model.WikiElement(
+                                id = "word_sheet",
+                                type = com.example.model.WikiElementType.PARAGRAPH,
+                                originalText = word
+                            )
+                        )
+                    } catch (e: Exception) {
+                        ""
+                    }
+                    wordTranslation = if (translated.isBlank()) {
+                        WordTranslationState.Failed
+                    } else {
+                        WordTranslationState.Done(translated)
+                    }
+                }
+            }
         }
     }
 
@@ -235,10 +276,8 @@ private fun BilingualFeedComponentContent(
             ModalBottomSheet(onDismissRequest = { selectedWordInfo = null }) {
                 WordParserHudOverlay(
                     parseDetails = parseDetails,
+                    translation = wordTranslation,
                     onSpeak = { viewModel.speakText(parseDetails.word) },
-                    onAnalyze = {
-                        com.example.api.GeminiClient.launchOnDeviceAnalysis(context, parseDetails.word)
-                    },
                     onDismiss = { selectedWordInfo = null }
                 )
             }
@@ -249,9 +288,9 @@ private fun BilingualFeedComponentContent(
 @Composable
 fun WordParserHudOverlay(
     parseDetails: WordParsingInfo,
+    translation: WordTranslationState = WordTranslationState.Idle,
     onSpeak: () -> Unit,
     onDismiss: () -> Unit,
-    onAnalyze: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -314,22 +353,6 @@ fun WordParserHudOverlay(
                         )
                     }
 
-                    if (onAnalyze != null) {
-                        IconButton(
-                            onClick = onAnalyze,
-                            modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surface, CircleShape)
-                                .size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "AI Analyze with Gemini",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
@@ -361,27 +384,46 @@ fun WordParserHudOverlay(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = parseDetails.translation,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                when (translation) {
+                    is WordTranslationState.Done -> Text(
+                        text = translation.text,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    WordTranslationState.Loading -> Text(
+                        text = "Translating...",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    WordTranslationState.Failed -> Text(
+                        text = "Translation unavailable - check connection",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    WordTranslationState.Idle -> Text(
+                        text = parseDetails.translation,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = parseDetails.contextNotes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (parseDetails.contextNotes.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = parseDetails.contextNotes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 }
