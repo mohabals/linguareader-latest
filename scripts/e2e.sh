@@ -1483,6 +1483,36 @@ ds19_no_results() {
   grep -qi "No articles found" /tmp/ui.xml || echo "DS19 EMPTY STATE NOT FOUND" >> shots/notes.log
 }
 ds19_no_results
+# --- Bottom bar mockup (branch nav-bar-mockup): the dock follows the list ---
+if open_explore; then
+  sleep 2
+  shot navbar-explore-visible
+  # Scroll down: the dock should slide away.
+  adb shell input swipe 540 1500 540 700 300; sleep 1
+  adb shell input swipe 540 1500 540 700 300; sleep 1
+  shot navbar-explore-hidden
+  if grep -q 'Discover Content' shots/navbar-explore-hidden.xml; then
+    echo "NAVBAR STILL VISIBLE AFTER SCROLLING DOWN ON EXPLORE" >> shots/notes.log
+  fi
+  # Scroll back up: it should come back.
+  adb shell input swipe 540 700 540 1500 300; sleep 1
+  shot navbar-explore-restored
+  if ! grep -q 'Discover Content' shots/navbar-explore-restored.xml; then
+    echo "NAVBAR DID NOT RETURN AFTER SCROLLING UP ON EXPLORE" >> shots/notes.log
+  fi
+else
+  echo "NAVBAR BLOCK: Explore was not reachable" >> shots/notes.log
+fi
+ensure_app; nav_saved; sleep 2
+shot navbar-words-visible
+adb shell input swipe 540 1500 540 700 300; sleep 1
+adb shell input swipe 540 1500 540 700 300; sleep 1
+shot navbar-words-hidden
+adb shell input swipe 540 700 540 1500 300; sleep 1
+shot navbar-words-restored
+# Selected-icon states, so the selected and unselected sizes can be compared.
+nav_home; sleep 1; shot navbar-icon-home
+nav_saved; sleep 1; shot navbar-icon-words
 # Launcher icon: the app info page draws the app icon with the system mask, so
 # this shot shows the adaptive icon, and on Android 13+ the monochrome layer.
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null 2>&1
