@@ -1483,6 +1483,12 @@ ds19_no_results() {
   grep -qi "No articles found" /tmp/ui.xml || echo "DS19 EMPTY STATE NOT FOUND" >> shots/notes.log
 }
 ds19_no_results
+# Launcher icon: the app info page draws the app icon with the system mask, so
+# this shot shows the adaptive icon, and on Android 13+ the monochrome layer.
+adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null 2>&1
+sleep 4
+shot launcher-icon
+adb shell input keyevent 4; sleep 1
 adb logcat -d '*:W' | grep -E "com.aistudio|AndroidRuntime|FATAL|storyreader" > shots/logcat-errors.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
