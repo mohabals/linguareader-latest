@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon layer for Android 13+. The launcher tints this drawable with the
+     wallpaper colour and only uses its alpha, so it carries the same artwork as
+     the foreground, which already sits on a transparent background. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="66dp"
+        android:height="66dp"
+        android:drawable="@drawable/ic_launcher_art"
+        android:gravity="center" />
+</layer-list>
