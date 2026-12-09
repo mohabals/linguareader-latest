@@ -1,17 +1,6 @@
 <resources>
     <string name="app_name">Bilingual Reader</string>
 
-    <!-- Forgot Password and Account Recovery Strings -->
-    <string name="forgot_email_label">Email address</string>
-    <string name="forgot_email_placeholder">learner@example.com</string>
-    <string name="forgot_invalid_email_error">Please enter a valid email address.</string>
-    <string name="forgot_empty_email_error">Please enter your email.</string>
-    <string name="forgot_no_network_error">No network connection. Please check your internet and try again.</string>
-    <string name="forgot_send_reset_button">Send Reset Email</string>
-    <string name="forgot_reset_email_sent_title">Reset Email Sent</string>
-    <string name="forgot_reset_email_sent_desc">A password reset email has been sent to %1$s. Please check your inbox and follow the link to reset your password.</string>
-    <string name="forgot_back_button">Back to Sign In</string>
-
     <!-- Story Count Plurals -->
     <plurals name="story_count">
         <item quantity="one">%d story</item>
