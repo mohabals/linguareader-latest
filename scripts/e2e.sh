@@ -208,6 +208,27 @@ shot 02-discover; cp shots/02-discover.png shots/ds-discover.png
 nav_home; sleep 2; shot 02b-home-empty; cp shots/02b-home-empty.png shots/ds-states.png; nav_discover
 # DS PR 5: ds-states.png is the Home empty-state sanity-check shot.
 tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15; shot 04-results
+
+# --- Bottom bar mockup (branch nav-bar-mockup): the dock follows the list ---
+# Captured here, right after the Cairo search, because the full tour now runs
+# close to the 60-minute job limit and a capture at the end never gets reached.
+# The search results are a populated list on the same tab, so they scroll.
+shot navbar-results-visible
+adb shell input swipe 540 1500 540 700 300; sleep 1
+adb shell input swipe 540 1500 540 700 300; sleep 1
+shot navbar-results-hidden
+if grep -q 'Discover Content' shots/navbar-results-hidden.xml; then
+  echo "NAVBAR STILL VISIBLE AFTER SCROLLING DOWN ON RESULTS" >> shots/notes.log
+fi
+adb shell input swipe 540 700 540 1500 300; sleep 1
+shot navbar-results-restored
+if ! grep -q 'Discover Content' shots/navbar-results-restored.xml; then
+  echo "NAVBAR DID NOT RETURN AFTER SCROLLING UP ON RESULTS" >> shots/notes.log
+fi
+# Selected-icon states, so the selected and unselected sizes can be compared.
+nav_home; sleep 1; shot navbar-icon-home
+nav_saved; sleep 1; shot navbar-icon-words
+nav_discover; sleep 1
 adb shell input keyevent 111; sleep 1
 # `cmd uimode night`; app theme via the Settings theme picker (exact-match
 # taps, so the "System Settings" header is never hit by mistake).
