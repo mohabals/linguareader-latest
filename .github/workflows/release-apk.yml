@@ -1,9 +1,11 @@
-# Triggered for main at f49d3b0 (build tooling, agent skills, feed retry and search timeout fixes).
-name: Release APK (from main)
+# Builds the bottom-bar mockup from the nav-bar-mockup branch and publishes it as
+# a pre-release, so it never shows as the repo's Latest release. apk-release keeps
+# building main; this branch exists only to cut the mockup APK.
+name: Mockup APK (from nav-bar-mockup)
 
 on:
   push:
-    branches: [apk-release]
+    branches: [mockup-release]
   workflow_dispatch:
 
 jobs:
@@ -15,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: 1d201ba8c971c1ece7ae22018503b9896df26b84
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -31,23 +33,16 @@ jobs:
         run: |
           SHA=$(git rev-parse HEAD)
           SHORT=${SHA:0:7}
-          # versionCode grows with wall-clock time, so every build is newer than
-          # the last one and upgrades in place. Minutes since 2025-01-01 UTC.
           CODE=$(( ($(date -u +%s) - 1735689600) / 60 ))
           echo "building $SHORT as versionCode $CODE"
           gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false \
             -PappVersionName="$SHORT" -PappVersionCode="$CODE"
-      - name: Publish private release
+      - name: Publish mockup pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           SHA=$(git rev-parse HEAD)
           SHORT=${SHA:0:7}
-          cp app/build/outputs/apk/debug/*.apk "BilingualReader-${SHORT}.apk"
-          ls -l BilingualReader-*.apk
-          if gh release view "apk-${SHORT}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --clobber
-          else
-          gh release create "apk-${SHORT}" "BilingualReader-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader debug APK ${SHORT}" --notes "Debug APK built from main at ${SHA} with the X-style single-column Explore, the Feed settings for photos and article-title translation, the search banner cleared when the search box is empty, the bottom bar label Words, the build version row in Settings, and the Explore no-results state, signed with the lab debug key held in the repo secret"
-          fi
-# trigger: 2
+          cp app/build/outputs/apk/debug/*.apk "BilingualReader-mockup-${SHORT}.apk"
+          ls -l BilingualReader-mockup-*.apk
+          gh release create "mockup-${SHORT}" "BilingualReader-mockup-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --prerelease --title "MOCKUP ONLY ${SHORT} - bottom bar animation and hide on scroll" --notes "Mockup build from the nav-bar-mockup branch at ${SHA}. Not main and not a release. It contains only the two proposed bottom-bar changes: the selected tab icon scales up, and the bar hides while scrolling down and comes back when scrolling up on the Explore and Words lists. Signed with the same debug key as the apk- builds, so it installs over the app already on the phone without uninstalling and without touching saved data."
