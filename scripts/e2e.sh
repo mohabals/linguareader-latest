@@ -1524,3 +1524,4 @@ adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
 
 # DS PR 11: no-op re-trigger — PR-run publish step hit a ci-artifacts push race; no functional change.
+# re-run marker: 1
