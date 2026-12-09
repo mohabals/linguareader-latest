@@ -245,7 +245,13 @@ private fun DiscoverScreenContent(
             } else {
                 wikiMsg ?: "Searching Wikipedia..."
             }
-            if (wikiLoading && !backgroundTranslation) {
+            // Skeletons are for a search, not for an article download. A
+            // Download press runs the import, which sets the same wikiLoading
+            // flag, and the search box is empty while it runs, so keying the
+            // skeletons on wikiLoading alone replaced the whole Explore screen
+            // with three placeholder cards and hid every progress message for
+            // as long as the download took.
+            if (wikiLoading && !backgroundTranslation && wikiQuery.isNotBlank()) {
                 // Static skeleton placeholders for the search results while
                 // they load: same shape as a result card (16dp corners,
                 // surface, 1dp border, 54dp thumb + two text bars in
