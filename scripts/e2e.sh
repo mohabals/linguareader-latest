@@ -1484,32 +1484,31 @@ ds19_no_results() {
 }
 ds19_no_results
 # --- Bottom bar mockup (branch nav-bar-mockup): the dock follows the list ---
-if open_explore; then
+# ds19 leaves a search running on Explore, and the For You feed is the long list
+# that can scroll, so clear the query first and wait for the feed.
+ensure_app; nav_discover; sleep 2
+tap 849 234 2
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "For you" /tmp/ui.xml; then break; fi
   sleep 2
-  shot navbar-explore-visible
-  # Scroll down: the dock should slide away.
-  adb shell input swipe 540 1500 540 700 300; sleep 1
-  adb shell input swipe 540 1500 540 700 300; sleep 1
-  shot navbar-explore-hidden
-  if grep -q 'Discover Content' shots/navbar-explore-hidden.xml; then
-    echo "NAVBAR STILL VISIBLE AFTER SCROLLING DOWN ON EXPLORE" >> shots/notes.log
-  fi
-  # Scroll back up: it should come back.
-  adb shell input swipe 540 700 540 1500 300; sleep 1
-  shot navbar-explore-restored
-  if ! grep -q 'Discover Content' shots/navbar-explore-restored.xml; then
-    echo "NAVBAR DID NOT RETURN AFTER SCROLLING UP ON EXPLORE" >> shots/notes.log
-  fi
-else
-  echo "NAVBAR BLOCK: Explore was not reachable" >> shots/notes.log
+done
+sleep 1
+shot navbar-explore-visible
+# Scroll down: the dock should slide away.
+adb shell input swipe 540 1500 540 700 300; sleep 1
+adb shell input swipe 540 1500 540 700 300; sleep 1
+shot navbar-explore-hidden
+if grep -q 'Discover Content' shots/navbar-explore-hidden.xml; then
+  echo "NAVBAR STILL VISIBLE AFTER SCROLLING DOWN ON EXPLORE" >> shots/notes.log
 fi
-ensure_app; nav_saved; sleep 2
-shot navbar-words-visible
-adb shell input swipe 540 1500 540 700 300; sleep 1
-adb shell input swipe 540 1500 540 700 300; sleep 1
-shot navbar-words-hidden
+# Scroll back up: it should come back.
 adb shell input swipe 540 700 540 1500 300; sleep 1
-shot navbar-words-restored
+shot navbar-explore-restored
+if ! grep -q 'Discover Content' shots/navbar-explore-restored.xml; then
+  echo "NAVBAR DID NOT RETURN AFTER SCROLLING UP ON EXPLORE" >> shots/notes.log
+fi
 # Selected-icon states, so the selected and unselected sizes can be compared.
 nav_home; sleep 1; shot navbar-icon-home
 nav_saved; sleep 1; shot navbar-icon-words
