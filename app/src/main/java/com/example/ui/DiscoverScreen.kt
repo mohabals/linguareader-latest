@@ -82,6 +82,7 @@ import com.example.viewmodel.ReaderViewModel
 fun DiscoverScreen(
     viewModel: ReaderViewModel,
     onOpenArticle: () -> Unit,
+    onBottomBarHidden: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // The design system applies to this screen only, so every screen can move
@@ -90,6 +91,7 @@ fun DiscoverScreen(
         DiscoverScreenContent(
             viewModel = viewModel,
             onOpenArticle = onOpenArticle,
+            onBottomBarHidden = onBottomBarHidden,
             modifier = modifier,
         )
     }
@@ -100,6 +102,7 @@ fun DiscoverScreen(
 private fun DiscoverScreenContent(
     viewModel: ReaderViewModel,
     onOpenArticle: () -> Unit,
+    onBottomBarHidden: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -134,6 +137,8 @@ private fun DiscoverScreenContent(
     // Scroll states are rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position when switching tabs and coming back.
     val discoverResultsListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    // Search results are a list too, so the dock follows them the same way.
+    HideBottomBarOnScroll(discoverResultsListState, onBottomBarHidden)
 
 
     Box(
@@ -350,6 +355,7 @@ private fun DiscoverScreenContent(
                 ForYouFeed(
                     viewModel = viewModel,
                     onOpenArticle = onOpenArticle,
+                    onBottomBarHidden = onBottomBarHidden,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 )
             } else {
