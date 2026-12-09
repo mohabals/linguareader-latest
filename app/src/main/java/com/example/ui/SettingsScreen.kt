@@ -63,7 +63,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -178,14 +177,7 @@ private fun SettingsSwitchRow(
         trailing = {
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                )
+                onCheckedChange = onCheckedChange
             )
         }
     )
@@ -400,7 +392,7 @@ private fun SettingsScreenContent(
             SettingsRow(
                 title = "Cloud sync",
                 icon = Icons.Default.Refresh,
-                supporting = "Uploads your profile and story list. Saved words and history stay on this device.",
+                supporting = "Uploads your profile and story list.",
                 trailing = {
                     if (isSyncingNow) {
                         CircularProgressIndicator(
@@ -690,7 +682,7 @@ private fun SettingsScreenContent(
         SettingsDivider()
         SettingsSliderRow(
             title = "Speech speed",
-            supporting = "Slower is easier to follow when you are starting out.",
+            supporting = "Slower is easier to follow.",
             value = speechRate,
             onValueChange = { viewModel.speechRate.value = it },
             valueRange = 0.5f..1.8f,
