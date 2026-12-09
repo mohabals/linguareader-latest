@@ -349,10 +349,7 @@ private fun SavedScreenContent(
             } else {
                 // High-fidelity standard vertical feed for reviewing saved sentences
                 val reviewListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-                val isScrolling = reviewListState.isScrollInProgress
-                LaunchedEffect(isScrolling) {
-                    onScrollStateChanged(isScrolling)
-                }
+                HideBottomBarOnScroll(reviewListState, onScrollStateChanged)
 
                 Column(
                     modifier = Modifier.fillMaxSize(),
