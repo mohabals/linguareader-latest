@@ -1189,6 +1189,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         if (wikiImportJob?.isActive == true) {
             wikiImportJob?.cancel()
         }
+        // Clear the flag before the new job owns it. A cancelled import leaves
+        // isWikiLoading alone on purpose (the newer job takes over), so if this
+        // call returns before starting a job of its own the flag would stay
+        // true and Explore would sit on its loading state forever.
+        isWikiLoading.value = false
         wikiImportJob = viewModelScope.launch {
             val isoSource = com.example.util.LanguageUtils.toIsoCode(profileTargetIso())
             val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
