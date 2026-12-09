@@ -165,6 +165,7 @@ private fun BilingualFeedComponentContent(
                     }
                 }
             }
+            Unit
         }
     }
 
@@ -291,6 +292,7 @@ fun WordParserHudOverlay(
     translation: WordTranslationState = WordTranslationState.Idle,
     onSpeak: () -> Unit,
     onDismiss: () -> Unit,
+    onAnalyze: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -351,6 +353,22 @@ fun WordParserHudOverlay(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
+                    }
+
+                    if (onAnalyze != null) {
+                        IconButton(
+                            onClick = onAnalyze,
+                            modifier = Modifier
+                                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                .size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = "AI Analyze with Gemini",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
                     IconButton(
