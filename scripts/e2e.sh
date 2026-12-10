@@ -2,6 +2,7 @@
 # Sheet capture re-run 2: no functional change, re-triggers the run that 34991cf never got.
 # Sheet capture re-run: no functional change, re-triggers the screenshot run.
 # EXPLORE_MODE=full captures the whole tour; set it to "explore" to capture only the Explore screen.
+# SETTINGS_MODE=settings
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
 shot() { timeout 25 adb exec-out screencap -p > "shots/$1.png"; timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
@@ -250,6 +251,40 @@ if grep -q '^# HEADER_MODE=header' "$0"; then
   tap_text "Browse as guest" 12 || tap 540 2160 12
   sleep 3
   reader_header
+  adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
+  exit 0
+fi
+
+# Settings capture on its own short run: the settings rows are now plain Rows
+# instead of material ListItems, so this is the picture to compare against the
+# screen the user already approved. It only writes the image once the settings
+# screen is actually on screen, so a wrong screen is never published as if it
+# were the answer.
+settings_capture() {
+  adb shell am force-stop $PKG >/dev/null 2>&1; sleep 2
+  adb shell pm clear $PKG >/dev/null 2>&1; sleep 4
+  ensure_app; sleep 8
+  tap_text "Wait" 3 || true
+  tap_text "Browse as guest" 10 || true
+  sleep 4
+  for attempt in 1 2 3; do
+    nav_settings; sleep 4
+    if wait_needle "Account" 8; then
+      shot settings-rows
+      adb shell input swipe 540 1500 540 700 300; sleep 2
+      shot settings-rows-scrolled
+      echo "SETTINGS capture: account section on screen" >> shots/notes.log
+      return 0
+    fi
+    echo "SETTINGS capture: attempt $attempt did not reach the settings screen" >> shots/notes.log
+    ensure_app; sleep 4
+  done
+  echo "SETTINGS capture: never reached the settings screen, no image written" >> shots/notes.log
+  return 1
+}
+
+if grep -q '^# SETTINGS_MODE=settings' "$0"; then
+  settings_capture || true
   adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
   exit 0
 fi
