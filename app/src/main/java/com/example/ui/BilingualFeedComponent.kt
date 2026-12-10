@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material.icons.Icons
@@ -239,9 +240,19 @@ private fun BilingualFeedComponentContent(
                             contentType = { _, _ -> "sentence" }
                         ) { index, sentence ->
                             val isStoppedHere = activeStory?.lastReadIndex == index
+                            val cardFocus = rememberCardFocusFraction(index, feedListState)
                             SentenceItemView(
                                 sentence = sentence,
                                 index = index,
+                                flatCard = true,
+                                focusFraction = cardFocus,
+                                modifier = Modifier
+                                    .centerFocusEffect(index, feedListState)
+                                    .shadow(
+                                        elevation = 2.dp + 8.dp * cardFocus,
+                                        shape = RoundedCornerShape(20.dp),
+                                        clip = false
+                                    ),
                                 isStoppedHere = isStoppedHere,
                                 onMarkStopped = {
                                     activeStory?.let { story ->
