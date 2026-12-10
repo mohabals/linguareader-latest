@@ -314,7 +314,15 @@ private fun SettingsScreenContent(
                     )
                 },
                 supportingContent = {
-                    Column {
+                    // Guard against maxWidth(-242): when this ListItem is
+                    // measured at ~0 width (transient first pass after
+                    // activity recreation), its intrinsic supporting width
+                    // goes negative (0 - 242px of avatar + gaps + padding).
+                    // fillMaxWidth() clamps that intrinsic width to >= 0, so
+                    // the Text/Row below are never measured with a negative
+                    // maxWidth. No visual change: the Column already spans
+                    // the ListItem text width and its content is left-aligned.
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Text(user.email, style = MaterialTheme.typography.bodyMedium)
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(
