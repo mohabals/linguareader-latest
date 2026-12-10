@@ -2,7 +2,7 @@ name: Explore baseline
 
 on:
   push:
-    branches: [explore-base]
+    branches: [explore-before]
   workflow_dispatch:
 
 jobs:
