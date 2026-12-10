@@ -66,11 +66,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -147,12 +148,21 @@ private fun SettingsRow(
     // pass at zero width (an activity recreation while Settings is on screen)
     // the width it hands down is negative, which throws. The paddings below are
     // ListItem's own metrics, so the row looks the same as before.
+    // ListItem picks its height from how many text lines it holds: 56dp for
+    // one, 72dp for two, 88dp for three. Reproduce that, counting the lines the
+    // supporting text actually took.
+    var supportingLines by remember(supporting) { mutableIntStateOf(1) }
+    val minHeight = when {
+        supporting == null -> 56.dp
+        supportingLines <= 1 -> 72.dp
+        else -> 88.dp
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .then(if (rowTag != null) Modifier.testTag(rowTag) else Modifier)
-            .heightIn(min = if (supporting != null) 72.dp else 56.dp)
+            .heightIn(min = minHeight)
             .padding(horizontal = 16.dp, vertical = if (supporting != null) 12.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -161,7 +171,11 @@ private fun SettingsRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             if (supporting != null) {
-                Text(supporting, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    supporting,
+                    style = MaterialTheme.typography.bodyMedium,
+                    onTextLayout = { supportingLines = it.lineCount }
+                )
             }
         }
         if (trailing != null) {
@@ -321,7 +335,7 @@ private fun SettingsScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 88.dp)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
