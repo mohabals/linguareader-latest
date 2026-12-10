@@ -2,7 +2,7 @@ name: Explore QA v3
 
 on:
   push:
-    branches: [explore-qa3]
+    branches: [explore-qa2]
   workflow_dispatch:
 
 jobs:
