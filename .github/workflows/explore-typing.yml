@@ -47,7 +47,7 @@ jobs:
             k=$(adb shell dumpsys input_method 2>/dev/null | grep -o 'mInputShown=[a-z]*' | head -1)
             echo "${t:-no-field} ${k:-no-keyboard}"
           }
-          tap_center_of_text() {
+          tap_text() {
             local want="$1" b nums
             dump ui-tmp
             b=$(grep -F "text=\"$want\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
@@ -55,6 +55,15 @@ jobs:
             nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
             adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
             log "tap '$want'"
+          }
+          tap_desc() {
+            local want="$1" b nums
+            dump ui-tmp
+            b=$(grep -F "content-desc=\"$want\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+            [ -z "$b" ] && { log "NO DESC: $want"; return 1; }
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
+            adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+            log "tap desc '$want'"
           }
           tap_field() {
             local b nums
@@ -70,22 +79,34 @@ jobs:
           adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
           adb shell settings put global hide_error_dialogs 1
           adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
-          tap_center_of_text "Browse as guest" || true
+          tap_text "Browse as guest" || true
           sleep 10
-          tap_center_of_text "Explore" || true
+          tap_text "Explore" || true
           sleep 8
           log "start: $(field_state)"
           tap_field; sleep 3
           log "focused: $(field_state)"
-          shot 1-focused
-          adb shell input text "a"; sleep 3
+          adb shell input text "a"; sleep 2
           log "after a: $(field_state)"
-          shot 2-after-a
-          adb shell input text "b"; sleep 3
+          adb shell input text "b"; sleep 2
           log "after b: $(field_state)"
-          adb shell input text "c"; sleep 3
+          adb shell input text "c"; sleep 2
           log "after c: $(field_state)"
-          shot 3-after-c
+          shot 1-abc
+          # An ordinary edit in the middle must not be pushed to the end.
+          adb shell input keyevent 21; sleep 1
+          adb shell input keyevent 21; sleep 1
+          adb shell input text "x"; sleep 2
+          log "middle edit, expect abxc: $(field_state)"
+          shot 2-middle-edit
+          # Clearing returns to the feed, and typing starts again cleanly.
+          tap_desc "Clear" || true; sleep 4
+          log "after clear: $(field_state)"
+          shot 3-after-clear
+          tap_field; sleep 2
+          adb shell input text "z"; sleep 2
+          log "after z: $(field_state)"
+          shot 4-after-z
           log done
           EOS
           chmod +x typing.sh
@@ -103,9 +124,9 @@ jobs:
         if: always()
         run: |
           cd shots || exit 0
-          git init -q -b qa-shots-explore-typing
+          git init -q -b "qa-shots-typing-${GITHUB_SHA:0:7}"
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -q -m "Typing check shots ${GITHUB_SHA}" || true
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shots-explore-typing
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "qa-shots-typing-${GITHUB_SHA:0:7}"
