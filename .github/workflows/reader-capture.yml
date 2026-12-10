@@ -70,15 +70,25 @@ jobs:
           tap_exact "Explore" 4 || true
           sleep 6
           shot 01-explore
-          adb shell input tap 540 900
-          sleep 7
-          if ! has_text "CARD #"; then
-            log "the feed card did not open a story, trying Home"
-            tap_exact "Home" 3 || true
+          # deterministic route: Home tab, then each clickable card in the content area in order, until the reader opens
+          tap_exact "Home" 3 || true
+          sleep 5
+          shot 00-home
+          dump 00-home
+          for tab in Home Reading; do
+            tap_exact "$tab" 2 || true
             sleep 4
-            adb shell input tap 540 700
-            sleep 7
-          fi
+            dump list-$tab
+            cands=$(grep 'clickable="true"' shots/list-$tab.xml | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | awk -F'[][,]' '{w=$5-$2; h=$6-$3; if (h>250 && w>700 && $3>300 && $6<2100) print int(($2+$5)/2), int(($3+$6)/2)}')
+            log "candidates $tab: $(echo $cands | tr '\n' ';')"
+            echo "$cands" | head -4 | while read cx cy; do
+              [ -z "$cx" ] && continue
+              has_text "CARD #" && break
+              adb shell input tap "$cx" "$cy"; log "tap card $cx,$cy"; sleep 7
+              has_text "CARD #" || { adb shell input keyevent KEYCODE_BACK; sleep 3; }
+            done
+            has_text "CARD #" && break
+          done
           has_text "CARD #" && log "reader reached" || log "reader NOT reached"
           shot 02-reader-top
           dump 02-reader-top
