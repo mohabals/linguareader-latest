@@ -257,16 +257,34 @@ fi
 
 # Settings capture on its own short run: the settings rows are now plain Rows
 # instead of material ListItems, so this is the picture to compare against the
-# screen the user already approved.
+# screen the user already approved. It only writes the image once the settings
+# screen is actually on screen, so a wrong screen is never published as if it
+# were the answer.
+settings_capture() {
+  adb shell am force-stop $PKG >/dev/null 2>&1; sleep 2
+  adb shell pm clear $PKG >/dev/null 2>&1; sleep 4
+  ensure_app; sleep 8
+  tap_text "Wait" 3 || true
+  tap_text "Browse as guest" 10 || true
+  sleep 4
+  for attempt in 1 2 3; do
+    nav_settings; sleep 4
+    if wait_needle "Account" 8; then
+      shot settings-rows
+      adb shell input swipe 540 1500 540 700 300; sleep 2
+      shot settings-rows-scrolled
+      echo "SETTINGS capture: account section on screen" >> shots/notes.log
+      return 0
+    fi
+    echo "SETTINGS capture: attempt $attempt did not reach the settings screen" >> shots/notes.log
+    ensure_app; sleep 4
+  done
+  echo "SETTINGS capture: never reached the settings screen, no image written" >> shots/notes.log
+  return 1
+}
+
 if grep -q '^# SETTINGS_MODE=settings' "$0"; then
-  adb shell pm clear $PKG >/dev/null 2>&1; sleep 3
-  ensure_app; sleep 6
-  tap_text "Wait" 2 || true
-  tap_text "Browse as guest" 12 || tap 540 2160 12
-  nav_settings; sleep 4
-  shot settings-rows
-  adb shell input swipe 540 1500 540 700 300; sleep 2
-  shot settings-rows-scrolled
+  settings_capture || true
   adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
   exit 0
 fi
