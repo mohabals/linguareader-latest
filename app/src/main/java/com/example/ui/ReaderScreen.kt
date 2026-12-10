@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -147,7 +148,8 @@ private fun ReaderScreenContent(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            // The June build's dark base, from the design system spec.
+            .background(Color(0xFF0E0E11))
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Full-screen reading: the Bilingual Feed / Single Cards
@@ -286,8 +288,8 @@ private fun ReaderScreenContent(
                             modifier = Modifier
                                 .centerFocusEffect(index, listState)
                                 .shadow(
-                                    elevation = 1.dp + 6.dp * cardFocus,
-                                    shape = RoundedCornerShape(16.dp),
+                                    elevation = 2.dp + 8.dp * cardFocus,
+                                    shape = RoundedCornerShape(20.dp),
                                     clip = false
                                 ),
                             fontSizeScale = fontSizeScale,
