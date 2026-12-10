@@ -164,7 +164,9 @@ private fun SettingsRow(
             .then(if (rowTag != null) Modifier.testTag(rowTag) else Modifier)
             .heightIn(min = minHeight)
             .padding(horizontal = 16.dp, vertical = if (supporting != null) 12.dp else 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        // ListItem top-aligns the text in a row tall enough for three lines and
+        // centres it in a shorter one; matching that keeps the text where it was.
+        verticalAlignment = if (supporting != null && supportingLines >= 2) Alignment.Top else Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(22.dp))
         Spacer(modifier = Modifier.width(16.dp))
@@ -336,7 +338,7 @@ private fun SettingsScreenContent(
                     .fillMaxWidth()
                     .heightIn(min = 88.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Box(
                     modifier = Modifier
@@ -449,7 +451,7 @@ private fun SettingsScreenContent(
                     .fillMaxWidth()
                     .heightIn(min = 72.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Not signed in", style = MaterialTheme.typography.titleMedium)
