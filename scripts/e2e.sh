@@ -266,15 +266,15 @@ deck_explore() {
   # dump shows the feed itself, and write no image at all otherwise.
   # The sample article opens straight into the reader, and the reader hides the
   # bottom bar, so a nav tap there does nothing. BACK out of it first.
-  for b in 1 2 3; do
+  for b in 1 2 3 4 5 6; do
     timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qiE 'READING:|CARD #' /tmp/ui.xml; then
-      echo "leaving the reader before the Explore tap" >> shots/notes.log
-      adb shell input keyevent 4; sleep 3
-    else
+    if grep -qi "Search Wikipedia" /tmp/ui.xml; then
+      echo "bottom bar reachable after $((b-1)) back presses" >> shots/notes.log
       break
     fi
+    echo "back out: no Explore field yet (try $b)" >> shots/notes.log
+    adb shell input keyevent 4; sleep 3
   done
   on_explore=1
   for attempt in 1 2 3; do
