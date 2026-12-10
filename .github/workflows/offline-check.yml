@@ -66,6 +66,19 @@ jobs:
           sleep 12
           shot 2-after-read
           log "after read: $(texts)"
+          # The cache file is written only when the whole article finishes
+          # translating, so wait for it to appear instead of leaving the reader
+          # early and calling an empty filesDir a failure.
+          i=0
+          while [ "$i" -lt 18 ]; do
+            N=$(adb shell run-as "$PKG" ls /data/data/$PKG/files 2>/dev/null | grep -c '\.json' | tr -d '\r')
+            log "wait $i cache json files: ${N:-0}"
+            [ "${N:-0}" != "0" ] && break
+            sleep 10
+            i=$((i+1))
+          done
+          shot 2b-after-wait
+          log "after wait: $(texts)"
           adb shell input keyevent KEYCODE_BACK; sleep 4
           adb shell input keyevent KEYCODE_BACK; sleep 4
           shot 3-back-in-feed
