@@ -73,6 +73,8 @@ import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.designTokens
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -159,14 +161,31 @@ private fun DiscoverScreenContent(
     val searchFocusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var focusSearchRequested by remember { mutableStateOf(false) }
+    // Whether the user was typing in the search field when the field moved.
+    // LazyListState offsets are pixels, so the collapse threshold is converted
+    // from dp instead of comparing raw pixels, which differ per density.
+    var searchFieldHadFocus by remember { mutableStateOf(false) }
+    val hasQuery = tWikiSearch.isNotEmpty()
+    val collapseThresholdPx = with(LocalDensity.current) { 24.dp.roundToPx() }
 
     // The search field is item 0 of the feed and the "For you" heading is item
     // 1, so the compact pill appears only once both of them are off screen.
-    val searchCollapsed by remember {
+    val searchCollapsed by remember(collapseThresholdPx) {
         derivedStateOf {
             exploreListState.firstVisibleItemIndex > 1 ||
                 (exploreListState.firstVisibleItemIndex == 1 &&
-                    exploreListState.firstVisibleItemScrollOffset > 24)
+                    exploreListState.firstVisibleItemScrollOffset > collapseThresholdPx)
+        }
+    }
+
+    // The first typed character moves the field: in feed mode it is item 0 of
+    // the list, and once a query exists the list is replaced by the results
+    // list with the field pinned above it. That swap disposes the focused
+    // field, which used to close the keyboard after one character. Carry the
+    // focus across the swap so typing continues in the field that is on screen.
+    LaunchedEffect(hasQuery) {
+        if (searchFieldHadFocus) {
+            runCatching { searchFocusRequester.requestFocus() }
         }
     }
 
@@ -199,8 +218,9 @@ private fun DiscoverScreenContent(
             // Search-results mode keeps the field above the results list; in
             // feed mode the same field is the first item of the feed list, so
             // the pinned copy only exists once a search is running.
-            if (tWikiSearch.isNotEmpty()) WikipediaSearchField(
+            if (hasQuery) WikipediaSearchField(
                 query = tWikiSearch,
+                onFocusChanged = { searchFieldHadFocus = it },
                 onQueryChange = { q ->
                     tWikiSearch = q
                     viewModel.wikiSearchQuery.value = q
@@ -360,6 +380,7 @@ private fun DiscoverScreenContent(
                     searchHeader = {
                         WikipediaSearchField(
                             query = tWikiSearch,
+                            onFocusChanged = { searchFieldHadFocus = it },
                             onQueryChange = { q ->
                                 tWikiSearch = q
                                 viewModel.wikiSearchQuery.value = q
@@ -539,7 +560,8 @@ private fun DiscoverScreenContent(
         // off screen. It floats over the list rather than taking layout space,
         // so it cannot push the feed and cause a jump when it appears.
         AnimatedVisibility(
-            visible = searchCollapsed,
+            // The pinned field is already on screen while a query is running.
+            visible = searchCollapsed && !hasQuery,
             enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
             exit = fadeOut() + slideOutVertically(targetOffsetY = { -it }),
             modifier = Modifier
@@ -567,7 +589,8 @@ private fun WikipediaSearchField(
     onClear: () -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    onFocusChanged: ((Boolean) -> Unit)? = null
 ) {
     OutlinedTextField(
                 value = query,
@@ -615,6 +638,7 @@ private fun WikipediaSearchField(
                 modifier = modifier
                     .fillMaxWidth()
                     .testTag("wikipedia_search_bar")
+                    .onFocusChanged { onFocusChanged?.invoke(it.isFocused) }
                     .then(
                         if (focusRequester != null) {
                             Modifier.focusRequester(focusRequester)
