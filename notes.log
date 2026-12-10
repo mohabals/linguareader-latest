@@ -1,0 +1,25 @@
+commit=90a762ec690b67c5f657b0ebd01d43646e058b07
+Performing Streamed Install
+Success
+tap 'Browse as guest' at 540 2295
+tap 'Explore' at 100 2274
+B start field=field
+tap field
+B after tap: mInputShown=true
+B one char: text="a" | mInputShown=true
+B two chars: text="ba" | mInputShown=true
+B three chars: text="bca" | mInputShown=true
+shot b-typing-three
+tap desc 'Clear'
+B after clear: field
+P after deep scroll: field
+shot p-pill
+P pill bounds 
+P NO PILL
+P after pill tap: field | mInputShown=true
+shot p-after-pill-tap
+P one char: text="by by by byxby"
+P two chars: text="by by by byxyby"
+shot p-typed-two
+tap desc 'Clear'
+D pill bounds 
