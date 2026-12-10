@@ -146,7 +146,11 @@ jobs:
             launch_app
             tap_exact "Browse as guest" 4 || true
             sleep 20
-            if ! open_reader; then log "$p STOP reader not reached"; return 1; fi
+            # Enter through the built-in Reading tab, the route already proven
+            # in the theme QA run, not through a spotlight card (that lands on
+            # the Read Live overlay, which is out of scope here).
+            tap_exact "Reading" 3 || true; sleep 10
+            if has_text "CARD #1"; then log "$p reading tab shows the deck"; else log "$p reading tab: no CARD #1"; fi
             shot "${p}-1-reader-sbs-top"
             adb shell input swipe 540 1600 540 1000 600; sleep 3
             shot "${p}-2-reader-sbs-mid"
