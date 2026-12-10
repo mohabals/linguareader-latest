@@ -1,0 +1,165 @@
+name: Explore QA v3
+
+on:
+  push:
+    branches: [explore-qa3]
+  workflow_dispatch:
+
+jobs:
+  qa3:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace || gradle assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write QA v3 script
+        run: |
+          cat > qa3.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          ACT=$PKG/com.example.MainActivity
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          titles() { dump "$1"; grep -o 'text="[^"]\{10,\}"' "shots/$1.xml" | head -4 | tr '\n' '|' >> shots/notes.log; echo "" >> shots/notes.log; }
+          center_of() {
+            local b nums
+            b=$(grep -F "text=\"$1\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+            [ -z "$b" ] && return 1
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' ')
+            set -- $nums
+            echo $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+          }
+          tap_exact() {
+            local want="$1" tries="${2:-1}" i=0 c
+            while [ "$i" -lt "$tries" ]; do
+              dump ui-tmp
+              if c=$(center_of "$want"); then adb shell input tap $c; log "tap '$want' at $c"; return 0; fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO ELEMENT: $want"; return 1
+          }
+          tap_any() { local w; for w in "$@"; do tap_exact "$w" 1 && return 0; done; return 1; }
+          dismiss() { dump dlg; if grep -q "isn.t responding" shots/dlg.xml; then tap_any "Wait" "Close app" "OK" && sleep 2; fi; }
+          open_explore() {
+            adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
+            adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 10
+            dismiss; tap_exact "Explore" 3 && sleep 7 && dismiss
+          }
+          set_learning_language() {
+            tap_exact "Settings" 3 && sleep 5 && dismiss
+            for i in 1 2 3; do adb shell input swipe 540 1800 540 900 300; sleep 1; done
+            tap_exact "I want to learn" 3 && sleep 4
+            tap_exact "$1" 3 && sleep 6
+            log "set target language $1"
+          }
+          scroll2() { adb shell input swipe 540 1900 540 800 300; sleep 2; adb shell input swipe 540 1900 540 800 300; sleep 2; }
+
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "commit=${GITHUB_SHA}"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"; sleep 10; dismiss
+
+          # L1: Arabic article content through the feed language
+          set_learning_language "Arabic"
+          open_explore
+          shot l1-ar-feed-top
+          titles l1-ar-feed-top
+          scroll2
+          shot l1-ar-feed-pill
+          adb shell input tap 540 700; sleep 5
+          shot l1-ar-article
+          dump l1-ar-article
+          log "L1 tapped a card in the Arabic feed"
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+
+          # L2: Russian article content
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 10; dismiss
+          set_learning_language "Russian"
+          open_explore
+          shot l2-ru-feed-top
+          titles l2-ru-feed-top
+          scroll2
+          shot l2-ru-feed-pill
+          adb shell input tap 540 700; sleep 5
+          shot l2-ru-article
+          dump l2-ru-article
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+
+          # back to Spanish for the rest
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 10; dismiss
+          set_learning_language "Spanish"
+
+          # R1: refresh from the top, and where the position ends up
+          open_explore
+          titles r1-before
+          tap_exact "For you" 1
+          adb shell input tap 1000 590
+          sleep 1
+          shot r1-refreshing
+          sleep 8
+          shot r1-after
+          titles r1-after
+          log "R1 tapped the refresh control in the heading row"
+
+          # T1: a long search query in the pill (ellipsis)
+          open_explore
+          scroll2
+          adb shell input tap 540 240; sleep 3
+          adb shell input text "this is a very long search query to check the pill ellipsis"
+          sleep 2
+          shot t1-long-query
+          adb shell input keyevent 4; sleep 2
+          adb shell input keyevent 4; sleep 2
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+
+          # G: frame timing, same steps as the main baseline
+          open_explore
+          adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1
+          for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1900 540 800 300; sleep 1; done
+          adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt 2>&1
+          grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile" shots/gfxinfo.txt | head -6 >> shots/notes.log
+          log done
+          EOS
+          chmod +x qa3.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            bash qa3.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b qa-shots-explore-qa3
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "QA v3 shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shots-explore-qa3
