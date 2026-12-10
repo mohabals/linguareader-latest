@@ -1614,6 +1614,17 @@ reader_header() {
     else
       echo "HEADER tag stripped" >> shots/notes.log
     fi
+    # The same imported title on the Home story list, so both screens are
+    # reviewed together.
+    ensure_app; nav_home; sleep 4
+    shot home-imported-title
+    if grep -q "WP:" shots/home-imported-title.xml; then
+      echo "HOME list still shows the WP language tag" >> shots/notes.log
+    elif grep -qi "Espacial" shots/home-imported-title.xml; then
+      echo "HOME list shows the imported title with the tag stripped" >> shots/notes.log
+    else
+      echo "HOME list: imported story not on screen, tag check inconclusive" >> shots/notes.log
+    fi
   else
     echo "NO ELEMENT: Import on the Wikipedia results (header capture)" >> shots/notes.log
   fi
