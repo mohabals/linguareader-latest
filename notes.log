@@ -1,0 +1,21 @@
+commit=a8135860d38a8945e6e2aa046cb8388c6eb4a994
+Performing Streamed Install
+Success
+tap 'Browse as guest'
+tap 'Explore'
+shot 1-explore-online
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Microsoft Office"|text="Microsoft Office fue una suite ofimática de aplicaciones para computadoras de escritorio, servidores y servicios en línea los sistemas operativos Microsoft Windows, Mac OS X, iOS, Android y Linux. La última versión es Microsoft Office 2024 y el programa de suscripción es Microsoft 365."|text="Like"|text="Download"|text="Save"|text="Global Voices"|
+tap 'Download'
+shot 2-after-read
+after read: text="READING: MICROSOFT OFFICE"|text="Microsoft Office"|text="CARD #1"|text="Last stopped here"|text="Microsoft"|text="Office"|text="suite"|text="ofimática"|text="aplicaciones"|text="para"|text="computadoras"|text="escritorio,"|
+shot 3-back-in-feed
+feed after caching: text="Thu, Dec 10"|text="Gmail"|text="Photos"|text="YouTube"|text="Phone"|text="Messages"|text="Chrome"|text="Bilingual Reader"|
+total 32
+drwxrwx--x 3 u0_a192 u0_a192 4096 2026-12-10 22:12 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-10 22:12 ..
+drwx------ 2 u0_a192 u0_a192 4096 2026-12-10 22:12 datastore
+-rw------- 1 u0_a192 u0_a192   24 2026-12-10 22:12 profileInstalled
+cache json files: 0
+NO CACHE FILES: stopping before the network test, nothing was cached
+shot 3b-no-cache
+done
