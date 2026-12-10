@@ -2,7 +2,6 @@
 # Sheet capture re-run 2: no functional change, re-triggers the run that 34991cf never got.
 # Sheet capture re-run: no functional change, re-triggers the screenshot run.
 # EXPLORE_MODE=full captures the whole tour; set it to "explore" to capture only the Explore screen.
-# HEADER_MODE=header
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
 shot() { timeout 25 adb exec-out screencap -p > "shots/$1.png"; timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
@@ -1727,7 +1726,82 @@ if ! grep -q 'Discover Content' shots/navbar-explore-restored.xml; then
 fi
 # Selected-icon states, so the selected and unselected sizes can be compared.
 nav_home; sleep 1; shot navbar-icon-home
-nav_saved; sleep 1; shot navbar-iconheader
+nav_saved; sleep 1; shot navbar-icon-words
+# --- Interests save (branch interests-fix): picking interests and saving must
+# show articles for those topics straight away, not an empty feed. The app is
+# reset first so the "Pick your interests" prompt is the one a new user sees.
+wait_needle() { # $1 = needle, $2 = tries (2s apart)
+  for i in $(seq 1 ${2:-15}); do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "$1" /tmp/ui.xml; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+# Lowest matching node: the interests sheet's Save sits under the feed cards,
+# whose own "Save" buttons are still in the dump, so the first match is wrong.
+tap_text_bottom() { # $1 = needle, $2 = settle seconds
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  xy=$(python3 - "$1" <<'PYB'
+import re,sys
+t=sys.argv[1].lower(); x=open('/tmp/ui.xml',encoding='utf8').read()
+best=None
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    txt=(re.search(r' text="([^"]*)"',n) or [0,''])[1].lower()
+    cd=(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1].lower()
+    if t not in txt and t not in cd: continue
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if not b: continue
+    a=list(map(int,b.groups())); cy=(a[1]+a[3])//2
+    if best is None or cy>best[1]: best=((a[0]+a[2])//2,cy)
+print(("%d %d" % best) if best else "")
+PYB
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep ${2:-3}; return 0; fi
+  echo "NO ELEMENT (bottom): $1" >> shots/notes.log; return 1
+}
+interests_save() {
+  adb shell pm clear $PKG >/dev/null 2>&1; sleep 3
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
+  tap_text "Wait" 2 || true
+  tap_text "Browse as guest" 12 || tap 540 2160 12
+  if ! wait_needle "Search Wikipedia" 12; then
+    echo "INTERESTS: never reached Discover after the reset" >> shots/notes.log
+    return 0
+  fi
+  if ! wait_needle "Pick your interests" 12; then
+    echo "NO ELEMENT: Pick your interests prompt (interests capture)" >> shots/notes.log
+    shot interests-no-prompt
+    return 0
+  fi
+  shot interests-before
+  tap_text "Pick your interests" 4
+  sleep 3
+  for t in Sports History Science Astronomy; do tap_exact "$t" 2 || true; done
+  sleep 2
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  echo "INTERESTS selected nodes in the sheet: $(grep -o 'selected="true"' /tmp/ui.xml | wc -l)" >> shots/notes.log
+  shot interests-selected
+  if tap_text_bottom "Save" 4; then
+    sleep 2; shot interests-after-save-2s
+    sleep 10; shot interests-after-save-12s
+    adb logcat -d -s FeedDebug:D > shots/feed-debug.txt 2>/dev/null || true
+    if grep -q "No articles yet" shots/interests-after-save-12s.xml; then
+      echo "INTERESTS: feed still empty 12s after Save" >> shots/notes.log
+    else
+      echo "INTERESTS: feed has articles 12s after Save" >> shots/notes.log
+    fi
+    grep "FeedDebug" shots/feed-debug.txt >> shots/notes.log 2>/dev/null || true
+  else
+    echo "NO ELEMENT: Save in the interests sheet" >> shots/notes.log
+  fi
+}
+interests_save
+
 # Launcher icon: the app info page draws the app icon with the system mask, so
 # this shot shows the adaptive icon, and on Android 13+ the monochrome layer.
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null 2>&1
