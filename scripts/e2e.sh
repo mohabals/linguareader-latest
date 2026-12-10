@@ -141,6 +141,66 @@ if grep -q '^# EXPLORE_MODE=explore' "$0"; then
   exit 0
 fi
 
+# --- Settings crash repro (branch settings-crash-repro) ---
+# The header-fix capture crashed once with
+#   java.lang.IllegalArgumentException: maxWidth(-242) must be >= than minWidth(0)
+# inside Compose's ListItem measurement. ListItem is only used on the settings
+# screen, and -242 is exactly that ListItem's own fixed insets at this density
+# (44dp leading + 16dp start padding + 16dp gap + 16dp end padding = 241.5px),
+# so it was measured at width 0: a zero-width pass during a configuration
+# change. This run forces those changes one at a time and dumps crash.log
+# after each, so the step that crashes is named. The app is started by activity
+# name, not by monkey: in a debug build monkey's LAUNCHER intent can resolve to
+# LeakCanary's screen instead of the app.
+crashcheck() { # $1 = label
+  adb logcat -d -s AndroidRuntime:E > "shots/crash-$1.log" 2>/dev/null || true
+  n=$(grep -c 'FATAL EXCEPTION' "shots/crash-$1.log" 2>/dev/null || echo 0)
+  echo "REPRO $1: $n fatal" >> shots/notes.log
+  if [ "$n" != "0" ]; then
+    grep -m1 -A8 'FATAL EXCEPTION' "shots/crash-$1.log" >> shots/notes.log
+  fi
+}
+settings_repro() {
+  adb shell pm clear $PKG >/dev/null 2>&1; sleep 2
+  adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1; sleep 14
+  tap_text "Wait" 2 || true
+  tap_text "Browse as guest" 12 || tap 540 2160 12
+  sleep 4
+  nav_settings; sleep 5
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi 'Application Control\|System Settings' /tmp/ui.xml; then
+    echo "REPRO: settings screen on screen" >> shots/notes.log
+  else
+    echo "REPRO: settings screen NOT on screen, repro is inconclusive" >> shots/notes.log
+  fi
+  crashcheck baseline
+  adb shell cmd uimode night yes; sleep 6; crashcheck night-on-1
+  adb shell cmd uimode night no;  sleep 6; crashcheck night-off-1
+  adb shell cmd uimode night yes; sleep 6; crashcheck night-on-2
+  adb shell cmd uimode night no;  sleep 6; crashcheck night-off-2
+  adb shell settings put system font_scale 1.3; sleep 9; crashcheck font-1.3
+  adb shell settings put system font_scale 2.0; sleep 9; crashcheck font-2.0
+  adb shell settings put system font_scale 1.0; sleep 9; crashcheck font-1.0
+  for k in 1 2 3 4 5 6; do adb shell input swipe 540 1600 540 700 300; sleep 1; done
+  sleep 2; crashcheck scrolled
+  shot repro-settings-bottom
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell settings put system user_rotation 1 >/dev/null 2>&1; sleep 9; crashcheck rotated
+  adb shell settings put system user_rotation 0 >/dev/null 2>&1; sleep 9; crashcheck unrotated
+  adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1
+  adb shell cmd uimode night no >/dev/null 2>&1
+  sleep 3; shot repro-settings-final
+  adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
+  echo "REPRO total fatal: $(grep -c 'FATAL EXCEPTION' shots/crash.log 2>/dev/null || echo 0)" >> shots/notes.log
+}
+settings_repro
+exit 0
+
+settings_repro
+exit 0
+
 # Auth entry (new stock-M3 SignInScreen): the app opens on sign-in.
 # Shot it (light), prove the Google button is wired to the real
 # Credential Manager flow, visit sign-up, then enter as guest.
