@@ -78,15 +78,15 @@ import kotlinx.coroutines.flow.collect
 // The design system applies to this screen only, so each screen can move over
 // on its own turn without restyling the whole app at once.
 @Composable
-fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: Modifier = Modifier) {
+fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, onBottomBarHidden: (Boolean) -> Unit = {}, modifier: Modifier = Modifier) {
     DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
-        ForYouFeedContent(viewModel = viewModel, onOpenArticle = onOpenArticle, modifier = modifier)
+        ForYouFeedContent(viewModel = viewModel, onOpenArticle = onOpenArticle, onBottomBarHidden = onBottomBarHidden, modifier = modifier)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, modifier: Modifier = Modifier) {
+private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, onBottomBarHidden: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val feedArticles by viewModel.feedArticles.collectAsStateWithLifecycle()
     val feedSelectedTopic by viewModel.feedSelectedTopic.collectAsStateWithLifecycle()
     val feedIsLoading by viewModel.feedIsLoading.collectAsStateWithLifecycle()
@@ -127,6 +127,9 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
     }
 
     val listState = rememberLazyListState()
+    // The dock follows the main Explore feed the same way it follows search
+    // results, so both lists behave identically.
+    HideBottomBarOnScroll(listState, onBottomBarHidden)
 
     LaunchedEffect(translateArticleTitles, feedArticles) {
         if (translateArticleTitles && feedArticles.isNotEmpty()) {

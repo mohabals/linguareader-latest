@@ -208,6 +208,27 @@ shot 02-discover; cp shots/02-discover.png shots/ds-discover.png
 nav_home; sleep 2; shot 02b-home-empty; cp shots/02b-home-empty.png shots/ds-states.png; nav_discover
 # DS PR 5: ds-states.png is the Home empty-state sanity-check shot.
 tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15; shot 04-results
+
+# --- Bottom bar mockup (branch nav-bar-mockup): the dock follows the list ---
+# Captured here, right after the Cairo search, because the full tour now runs
+# close to the 60-minute job limit and a capture at the end never gets reached.
+# The search results are a populated list on the same tab, so they scroll.
+shot navbar-results-visible
+adb shell input swipe 540 1500 540 700 300; sleep 1
+adb shell input swipe 540 1500 540 700 300; sleep 1
+shot navbar-results-hidden
+if grep -q 'Discover Content' shots/navbar-results-hidden.xml; then
+  echo "NAVBAR STILL VISIBLE AFTER SCROLLING DOWN ON RESULTS" >> shots/notes.log
+fi
+adb shell input swipe 540 700 540 1500 300; sleep 1
+shot navbar-results-restored
+if ! grep -q 'Discover Content' shots/navbar-results-restored.xml; then
+  echo "NAVBAR DID NOT RETURN AFTER SCROLLING UP ON RESULTS" >> shots/notes.log
+fi
+# Selected-icon states, so the selected and unselected sizes can be compared.
+nav_home; sleep 1; shot navbar-icon-home
+nav_saved; sleep 1; shot navbar-icon-words
+nav_discover; sleep 1
 adb shell input keyevent 111; sleep 1
 # `cmd uimode night`; app theme via the Settings theme picker (exact-match
 # taps, so the "System Settings" header is never hit by mistake).
@@ -1483,6 +1504,35 @@ ds19_no_results() {
   grep -qi "No articles found" /tmp/ui.xml || echo "DS19 EMPTY STATE NOT FOUND" >> shots/notes.log
 }
 ds19_no_results
+# --- Bottom bar mockup (branch nav-bar-mockup): the dock follows the list ---
+# ds19 leaves a search running on Explore, and the For You feed is the long list
+# that can scroll, so clear the query first and wait for the feed.
+ensure_app; nav_discover; sleep 2
+tap 849 234 2
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "For you" /tmp/ui.xml; then break; fi
+  sleep 2
+done
+sleep 1
+shot navbar-explore-visible
+# Scroll down: the dock should slide away.
+adb shell input swipe 540 1500 540 700 300; sleep 1
+adb shell input swipe 540 1500 540 700 300; sleep 1
+shot navbar-explore-hidden
+if grep -q 'Discover Content' shots/navbar-explore-hidden.xml; then
+  echo "NAVBAR STILL VISIBLE AFTER SCROLLING DOWN ON EXPLORE" >> shots/notes.log
+fi
+# Scroll back up: it should come back.
+adb shell input swipe 540 700 540 1500 300; sleep 1
+shot navbar-explore-restored
+if ! grep -q 'Discover Content' shots/navbar-explore-restored.xml; then
+  echo "NAVBAR DID NOT RETURN AFTER SCROLLING UP ON EXPLORE" >> shots/notes.log
+fi
+# Selected-icon states, so the selected and unselected sizes can be compared.
+nav_home; sleep 1; shot navbar-icon-home
+nav_saved; sleep 1; shot navbar-icon-words
 # Launcher icon: the app info page draws the app icon with the system mask, so
 # this shot shows the adaptive icon, and on Android 13+ the monochrome layer.
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null 2>&1
@@ -1494,3 +1544,4 @@ adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
 
 # DS PR 11: no-op re-trigger — PR-run publish step hit a ci-artifacts push race; no functional change.
+# re-run marker: 1
