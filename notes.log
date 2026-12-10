@@ -1,0 +1,43 @@
+App not in foreground, relaunching
+NO ELEMENT: Wait
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+SETTINGS capture: account section on screen
+apk=
+Performing Streamed Install
+adb: filename doesn't end .apk or .apex: 
+Performing Streamed Install
+adb: filename doesn't end .apk or .apex: 
+shot 01-reader-top
+shot 02-reader-scroll1
+shot 03-reader-scroll2
+shot 04-reader-scroll3
+shot 05-reader-halfway
+shot 06-reader-halfway2
+done
+total 1896
+drwxr-xr-x  2 runner runner   4096 Dec 10 23:48 .
+drwxr-xr-x 11 runner runner   4096 Dec 10 23:43 ..
+-rw-r--r--  1 runner runner 249599 Dec 10 23:47 01-reader-top.png
+-rw-r--r--  1 runner runner  20348 Dec 10 23:47 01-reader-top.xml
+-rw-r--r--  1 runner runner 206761 Dec 10 23:47 02-reader-scroll1.png
+-rw-r--r--  1 runner runner 223548 Dec 10 23:47 03-reader-scroll2.png
+-rw-r--r--  1 runner runner 211492 Dec 10 23:47 04-reader-scroll3.png
+-rw-r--r--  1 runner runner  23854 Dec 10 23:47 04-reader-scroll3.xml
+-rw-r--r--  1 runner runner 221144 Dec 10 23:48 05-reader-halfway.png
+-rw-r--r--  1 runner runner 220423 Dec 10 23:48 06-reader-halfway2.png
+-rw-r--r--  1 runner runner      0 Dec 10 23:47 crash.log
+-rw-r--r--  1 runner runner    426 Dec 10 23:48 notes.log
+-rw-r--r--  1 runner runner 249599 Dec 10 23:47 settings-rows-scrolled.png
+-rw-r--r--  1 runner runner  20236 Dec 10 23:47 settings-rows-scrolled.xml
+-rw-r--r--  1 runner runner 253195 Dec 10 23:47 settings-rows.png
+-rw-r--r--  1 runner runner  20170 Dec 10 23:47 settings-rows.xml
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+SCROLL: no guest entry
+SCROLL capture: explore-top, explore-scrolled and explore-deep written
+READER: the first feed card did not open a story
+NO ELEMENT: Library
+NO ELEMENT: Secrets of the Alhambra
+READER: never reached the story cards
+READER capture: reader-top, reader-scrolled and reader-deep written
