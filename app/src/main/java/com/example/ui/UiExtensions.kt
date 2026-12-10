@@ -26,10 +26,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 // DS PR 9 (ds-9-stock-m3) removed this effect to keep the reader on stock M3.
-// Restored on Dec 10 at Mohab's request, from his recording of the older build:
-// the card at the top of the list is the focused one at full size and full
-// opacity, the cards above and below it sit at 0.97 scale and 0.7 alpha, and
-// the focus crossfades from one card to the next as the list scrolls.
+// Restored on Dec 10 at Mohab's request, with the numbers from the June build
+// (docs/design/glassy-design-system.md, section 6): the card at the top of the
+// list is the focused one, reaching 1.06 scale and full opacity, the cards
+// around it sit at 0.94 scale and 0.45 alpha, and the focus crossfades from one
+// card to the next over the top card's scroll fraction.
 fun Modifier.centerFocusEffect(
     itemIndex: Int,
     listState: LazyListState
@@ -51,16 +52,16 @@ fun Modifier.centerFocusEffect(
             }
 
             when {
-                itemIndex < firstVisibleIndex -> Pair(0.97f, 0.7f)
+                itemIndex < firstVisibleIndex -> Pair(0.94f, 0.45f)
                 itemIndex == firstVisibleIndex -> {
                     val progress = 1f - fraction
-                    Pair(0.97f + progress * 0.03f, 0.7f + progress * 0.3f)
+                    Pair(0.94f + progress * 0.12f, 0.45f + progress * 0.55f)
                 }
                 itemIndex == firstVisibleIndex + 1 -> {
                     val progress = fraction
-                    Pair(0.97f + progress * 0.03f, 0.7f + progress * 0.3f)
+                    Pair(0.94f + progress * 0.12f, 0.45f + progress * 0.55f)
                 }
-                else -> Pair(0.97f, 0.7f)
+                else -> Pair(0.94f, 0.45f)
             }
         }
     }
