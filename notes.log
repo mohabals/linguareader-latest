@@ -1,0 +1,41 @@
+commit=c6d770f035ee2cf116f5fccb5bd1de381f7d9d1a
+Performing Streamed Install
+Success
+tap 'Browse as guest'
+tap 'Explore'
+shot 1-explore-online
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Copa Intercontinental de la FIFA"|text="La Copa Intercontinental de la FIFA (en inglés: FIFA Intercontinental Cup) es la máxima competición anual entre clubes de fútbol del planeta.​ Es organizada por la Federación Internacional de Fútbol Asociación (FIFA), el organismo rector mundial del deporte. La primera edición se disputó entre septiembre y diciembre de 2024."|text="Like"|text="Download"|text="Save"|text="Global Voices"|
+tap 'Download'
+shot 2-after-read
+after read: text="READING: COPA INTERCONTINENTAL DE LA FIFA"|text="Copa Intercontinental de la FIFA"|text="CARD #1"|text="Last stopped here"|text="Copa"|text="Intercontinental"|text="FIFA"|text="inglés"|text="CARD #2"|text="FIFA"|text="Intercontinental"|text="máxima"|
+wait 0 cache json files: 0
+wait 1 cache json files: 0
+wait 2 cache json files: 0
+wait 3 cache json files: 0
+wait 4 cache json files: 0
+wait 5 cache json files: 0
+wait 6 cache json files: 0
+wait 7 cache json files: 0
+wait 8 cache json files: 0
+wait 9 cache json files: 0
+wait 10 cache json files: 0
+wait 11 cache json files: 0
+wait 12 cache json files: 0
+wait 13 cache json files: 0
+wait 14 cache json files: 0
+wait 15 cache json files: 0
+wait 16 cache json files: 0
+wait 17 cache json files: 0
+shot 2b-after-wait
+after wait: text="READING: COPA INTERCONTINENTAL DE LA FIFA"|text="Copa Intercontinental de la FIFA"|text="CARD #1"|text="Last stopped here"|text="Copa"|text="Intercontinental"|text="FIFA"|text="inglés"|text="CARD #2"|text="FIFA"|text="Intercontinental"|text="máxima"|
+shot 3-back-in-feed
+feed after caching: text="Thu, Dec 10"|text="Gmail"|text="Photos"|text="YouTube"|text="Phone"|text="Messages"|text="Chrome"|text="Bilingual Reader"|
+total 32
+drwxrwx--x 3 u0_a192 u0_a192 4096 2026-12-10 22:28 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-10 22:28 ..
+drwx------ 2 u0_a192 u0_a192 4096 2026-12-10 22:28 datastore
+-rw------- 1 u0_a192 u0_a192   24 2026-12-10 22:28 profileInstalled
+cache json files: 0
+NO CACHE FILES: stopping before the network test, nothing was cached
+shot 3b-no-cache
+done
