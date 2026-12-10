@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Sheet capture re-run 2: no functional change, re-triggers the run that 34991cf never got.
 # Sheet capture re-run: no functional change, re-triggers the screenshot run.
 # EXPLORE_MODE=full captures the whole tour; set it to "explore" to capture only the Explore screen.
 PKG=com.aistudio.storyreader.fklpwq
