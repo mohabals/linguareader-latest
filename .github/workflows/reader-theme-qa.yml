@@ -1,0 +1,137 @@
+name: Reader theme QA
+
+on:
+  push:
+    branches: [reader-focus]
+  workflow_dispatch:
+
+jobs:
+  theme:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write theme QA script
+        run: |
+          cat > theme.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          tap_exact() {
+            local want="$1" tries="${2:-1}" i=0
+            while [ "$i" -lt "$tries" ]; do
+              dump ui-tmp
+              local line bounds nums
+              line=$(grep -F "text=\"$want\"" shots/ui-tmp.xml | head -1)
+              bounds=$(printf '%s' "$line" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+              if [ -n "$bounds" ]; then
+                nums=$(printf '%s' "$bounds" | grep -o '[0-9]*' | tr '\n' ' ')
+                set -- $nums
+                adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+                log "tap '$want' at $(( ($1 + $3) / 2 )),$(( ($2 + $4) / 2 ))"
+                return 0
+              fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO ELEMENT: $want"; return 1
+          }
+          has_text() { dump probe; grep -qF "text=\"$1\"" shots/probe.xml; }
+          launch_app() {
+            adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
+            adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1; sleep 10
+            tap_exact "Wait" 1 || true
+          }
+          # Opens the reader by tapping clickable cards from Home and Reading
+          # until the reader's own CARD # marker shows up.
+          open_reader() {
+            local tab cx cy cands
+            for tab in Home Reading; do
+              tap_exact "$tab" 2 || true
+              sleep 4
+              dump list-$tab
+              cands=$(grep 'clickable="true"' shots/list-$tab.xml | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | awk -F'[][,]' '{w=$5-$2; h=$6-$3; if (h>250 && w>700 && $3>300 && $6<2100) print int(($2+$5)/2), int(($3+$6)/2)}')
+              log "candidates $tab: $(echo $cands | tr '\n' ';')"
+              echo "$cands" | head -4 | while read cx cy; do
+                [ -z "$cx" ] && continue
+                has_text "CARD #" && break
+                adb shell input tap "$cx" "$cy"; log "tap card $cx,$cy"; sleep 7
+                has_text "CARD #" || { adb shell input keyevent KEYCODE_BACK; sleep 3; }
+              done
+              has_text "CARD #" && break
+            done
+            has_text "CARD #" && log "reader reached" || log "reader NOT reached"
+          }
+          # Sets the app theme from its own Settings control, then walks every screen.
+          walk() {
+            local p="$1" theme="$2"
+            launch_app
+            tap_exact "Browse as guest" 4 || true
+            sleep 8
+            tap_exact "Settings" 3 || true
+            sleep 4
+            tap_exact "$theme" 3 || true
+            sleep 4
+            shot "${p}-settings"
+            tap_exact "Home" 3 || true; sleep 4; shot "${p}-home"
+            tap_exact "Reading" 3 || true; sleep 4; shot "${p}-reading"
+            tap_exact "Words" 3 || true; sleep 4; shot "${p}-words"
+            open_reader
+            shot "${p}-reader-top"
+            adb shell input swipe 540 1600 540 1000 600; sleep 3
+            shot "${p}-reader-mid"
+          }
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "commit=${GITHUB_SHA}"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell settings put global hide_error_dialogs 1
+          walk light "Light"
+          walk dark "Dark"
+          log done
+          EOS
+          chmod +x theme.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell settings put global anr_show_background 0
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            bash theme.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b qa-shots-reader-theme
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Theme shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shots-reader-theme
