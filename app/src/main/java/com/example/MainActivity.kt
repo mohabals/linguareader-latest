@@ -324,10 +324,17 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     }
                 }
             }
+            val readerBarView = androidx.compose.ui.platform.LocalView.current
+            SideEffect {
+                val w = (readerBarView.context as android.app.Activity).window
+                androidx.core.view.WindowCompat.getInsetsController(w, readerBarView)
+                    .isAppearanceLightStatusBars = currentScreen != ReaderScreenType.FEED
+            }
             if (currentScreen != ReaderScreenType.DISCOVER) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFF0E0E11) else androidx.compose.ui.graphics.Color.Transparent)
                         .statusBarsPadding()
                         // Full-screen reading: on the FEED
                         // the title row sits right under the status bar with
@@ -345,7 +352,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = "Go Home",
-                                tint = MaterialTheme.colorScheme.onBackground
+                                tint = (if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFFE6E1E5) else MaterialTheme.colorScheme.onBackground)
                             )
                         }
                     }
@@ -381,7 +388,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = (if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFFE6E1E5) else MaterialTheme.colorScheme.onBackground),
                             // A long article title must never take most of the
                             // screen: two lines, then an ellipsis.
                             maxLines = 2,
@@ -401,7 +408,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 Icon(
                                     imageVector = Icons.Default.MoreVert,
                                     contentDescription = "Reading options",
-                                    tint = MaterialTheme.colorScheme.onBackground
+                                    tint = (if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFFE6E1E5) else MaterialTheme.colorScheme.onBackground)
                                 )
                             }
                         }
