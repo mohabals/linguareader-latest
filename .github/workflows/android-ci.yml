@@ -100,6 +100,8 @@ jobs:
         run: cp scripts/e2e.sh e2e.sh && chmod +x e2e.sh && mkdir -p shots
       - name: Prepare reader capture script
         run: cp scripts/reader_capture.sh reader_capture.sh && chmod +x reader_capture.sh
+      - name: Prepare the Explore scroll capture script
+        run: cp scripts/explore_scroll_capture.sh explore_scroll_capture.sh && chmod +x explore_scroll_capture.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -116,19 +118,24 @@ jobs:
             adb shell settings put global anr_show_background 0
             bash e2e.sh
             bash reader_capture.sh || true
+            # Explore at rest, then after real scrolls, so the adaptive header
+            # can be compared across branches with one script.
+            bash explore_scroll_capture.sh || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: emulator-screenshots
           path: shots
-      - name: Publish screenshots to branch ci-artifacts-reader-focus (viewable on GitHub)
+      # One publish branch per source branch, so a capture run on a feature
+      # branch can never overwrite the shots another run just produced.
+      - name: Publish screenshots to branch ci-artifacts-${GITHUB_REF_NAME} (viewable on GitHub)
         if: always()
         run: |
           cd shots
           rm -f run.mp4
-          git init -q -b ci-artifacts-reader-focus
+          git init -q -b ci-artifacts-${GITHUB_REF_NAME}
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -q -m "Emulator screenshots for ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-artifacts-reader-focus
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-artifacts-${GITHUB_REF_NAME}
