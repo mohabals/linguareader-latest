@@ -1,0 +1,18 @@
+apk=app/build/outputs/apk/debug/app-debug.apk
+Performing Streamed Install
+Success
+shot 01-login
+NO ELEMENT: Browse as guest
+tap 'Continue as Guest' at 441,2117
+shot 02-after-guest
+NO ELEMENT: Home
+NO ELEMENT: Explore
+shot 05-explore-scrolled
+NO ELEMENT: Active Read
+NO ELEMENT: Reading
+NO ELEMENT: Feed
+shot 06-reader
+shot 07-reader-scroll1
+shot 08-reader-scroll2
+shot 09-reader-halfway
+done
