@@ -1,0 +1,55 @@
+commit=bc6be699a6f276c53a0a07897098571e854cc3bf
+Performing Streamed Install
+Success
+tap 'Browse as guest' at 540 2295
+tap 'Explore' at 100 2274
+shot d2-before
+shot d2-after-340
+D2 340 did not open search
+D2 340 no other screen
+tap 'Explore' at 100 2274
+shot d3-after-400
+D3 400 did not open search
+D3 400 no other screen
+tap 'Explore' at 100 2274
+F2 start=off
+F2 fwd1=off
+F2 back1=off
+F2 fwd2=off
+F2 back2=off
+F2 fwd3=off
+F2 back3=off
+F2 fwd4=off
+F2 back4=off
+F2 fwd5=off
+F2 back5=off
+F2 fwd6=off
+F2 back6=off
+F2 fwd7=off
+F2 back7=off
+F2 fwd8=off
+F2 back8=off
+F2 fwd9=off
+F2 back9=off
+F2 fwd10=off
+F2 back10=off
+shot f2-threshold
+F2 toggles=0 over 20 moves
+tap 'Explore' at 100 2274
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|
+tap desc 'Refresh feed'
+shot r2-refreshing
+shot r2-after
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|
+R2 refresh tapped
+tap 'Settings' at 980 2274
+L2 found learning row=1
+tap 'I want to learn' at 287 1788
+tap 'Russian' at 591 1959
+L2 switched to Russian
+tap 'Explore' at 100 2274
+shot l2-ru-feed
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|
+tap 'Explore' at 100 2274
+shot t2-long-query
+done
