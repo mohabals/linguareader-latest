@@ -182,7 +182,11 @@ reader_header() {
     return 0
   fi
   tap_text "Clear" 2 || true
-  tap 443 233 2
+  # Tap the search field by its own hint: the hardcoded 443,233 lands on the
+  # reader's top bar when the app opens straight into a story, and then the
+  # query text goes nowhere and nothing is ever imported.
+  tap_exact "Search Wikipedia" 3 || tap_text "Search Wikipedia" 3 || tap 443 233 2
+  sleep 2
   adb shell input text "Guerra%sde%sla%sIndependencia"
   adb shell input keyevent 66
   if ! wait_needle "Import" 15; then
