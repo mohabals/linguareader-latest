@@ -309,7 +309,14 @@ deck_explore() {
     fi
   else
     echo "DECK capture skipped: never got to the Explore feed" >> shots/notes.log
+    # Still write something, so a failed attempt leaves evidence of what was
+    # actually on screen instead of an empty artifact nobody can diagnose.
+    shot deck-explore-miss
   fi
+  echo "DECK-NOTES-BEGIN"
+  cat shots/notes.log 2>/dev/null || true
+  echo "DECK-NOTES-END"
+  ls -la shots 2>/dev/null || true
 }
 
 # The deck capture needs a story in the device cache: import one, let the
