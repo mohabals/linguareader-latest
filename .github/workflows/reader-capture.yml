@@ -36,7 +36,6 @@ jobs:
           set -uo pipefail
           mkdir -p shots
           PKG=com.aistudio.storyreader.fklpwq
-          ACT=$PKG/com.example.MainActivity
           log() { echo "$*" >> shots/notes.log; }
           shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
           dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
@@ -60,41 +59,37 @@ jobs:
             log "NO ELEMENT: $want"
             return 1
           }
-          tap_any() { local w; for w in "$@"; do tap_exact "$w" 1 && return 0; done; return 1; }
-          dismiss() {
-            dump dlg
-            if grep -q "isn.t responding" shots/dlg.xml; then
-              tap_any "Wait" "Close app" "OK" && { log "dismissed ANR"; sleep 2; }
-            fi
-          }
+          has_text() { dump probe; grep -qF "text=\"$1\"" shots/probe.xml; }
           APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
-          log "apk=$APK"
           adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
-          adb shell am start -n "$ACT" >/dev/null 2>&1
-          sleep 10
-          dismiss
-          sleep 4
-          shot 01-login
-          dump 01-login
-          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Instant Demo Account" "Guest"
-          sleep 10
-          dismiss
-          shot 02-after-guest
-          dump 02-after-guest
-          tap_exact "Home" 2 && sleep 5 && dismiss && shot 03-home && dump 03-home
-          tap_exact "Explore" 2 && sleep 6 && dismiss && shot 04-explore && dump 04-explore
-          adb shell input swipe 540 1900 540 800 300; sleep 2
-          adb shell input swipe 540 1900 540 800 300; sleep 3
-          shot 05-explore-scrolled
-          tap_any "Active Read" "Reading" "Feed" && sleep 6 && dismiss
-          shot 06-reader
-          dump 06-reader
-          adb shell input swipe 540 1700 540 900 500; sleep 4
-          shot 07-reader-scroll1
-          adb shell input swipe 540 1700 540 900 500; sleep 4
-          shot 08-reader-scroll2
-          adb shell input swipe 540 1500 540 1150 800; sleep 4
-          shot 09-reader-halfway
+          adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1
+          sleep 12
+          tap_exact "Wait" 2 || true
+          tap_exact "Browse as guest" 6 || true
+          sleep 8
+          tap_exact "Explore" 4 || true
+          sleep 6
+          shot 01-explore
+          adb shell input tap 540 900
+          sleep 7
+          if ! has_text "CARD #"; then
+            log "the feed card did not open a story, trying Home"
+            tap_exact "Home" 3 || true
+            sleep 4
+            adb shell input tap 540 700
+            sleep 7
+          fi
+          has_text "CARD #" && log "reader reached" || log "reader NOT reached"
+          shot 02-reader-top
+          dump 02-reader-top
+          adb shell input swipe 540 1600 540 1000 600; sleep 3
+          shot 03-reader-scrolled
+          adb shell input swipe 540 1600 540 1000 600; sleep 3
+          shot 04-reader-halfway
+          adb shell input swipe 540 1600 540 1000 600; sleep 3
+          shot 05-reader-halfway2
+          adb shell input swipe 540 1600 540 1000 600; sleep 3
+          shot 06-reader-deep
           log done
           EOS
           chmod +x capture.sh
