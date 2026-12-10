@@ -118,14 +118,14 @@ jobs:
         with:
           name: emulator-screenshots
           path: shots
-      - name: Publish screenshots to branch ci-artifacts (viewable on GitHub)
+      - name: Publish screenshots to branch ci-artifacts-settings-redesign (viewable on GitHub)
         if: always()
         run: |
           cd shots
           rm -f run.mp4
-          git init -q -b ci-artifacts
+          git init -q -b ci-artifacts-settings-redesign
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -q -m "Emulator screenshots for ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-artifacts
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-artifacts-settings-redesign

@@ -20,8 +20,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import com.example.util.DisplayTitle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -162,10 +165,12 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
     val wikiProgress by viewModel.wikiTranslationProgress.collectAsStateWithLifecycle()
     val wikiMsg by viewModel.wikiMessage.collectAsStateWithLifecycle()
 
-    var isScrolling by remember { mutableStateOf(false) }
-    // The dock hides while scrolling in Feed/Saved; reset it on every tab
-    // change so it never stays hidden on a tab that never scrolls.
-    LaunchedEffect(currentScreen) { isScrolling = false }
+    // The dock follows the list: it slides away when the reader scrolls down
+    // through Explore or Words and comes back as soon as they scroll up.
+    // Reset it on every tab change so it never stays hidden on a tab that
+    // has not been scrolled yet.
+    var hideBottomBar by remember { mutableStateOf(false) }
+    LaunchedEffect(currentScreen) { hideBottomBar = false }
 
     // A Wikipedia import navigates to the feed on success even if the user
     // switched tabs mid-import (fix-back). DiscoverScreen used to own this
@@ -189,7 +194,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
         bottomBar = {
             if (currentScreen != ReaderScreenType.FEED) {
                 AnimatedVisibility(
-                    visible = !isScrolling,
+                    visible = !hideBottomBar,
                     enter = slideInVertically(
                         initialOffsetY = { it },
                         animationSpec = tween(durationMillis = 250)
@@ -204,9 +209,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             selected = currentScreen == ReaderScreenType.DISCOVER,
                             onClick = { currentScreen = ReaderScreenType.DISCOVER },
                             icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Explore,
-                                    contentDescription = "Discover Content"
+                                AnimatedNavIcon(
+                                    selected = currentScreen == ReaderScreenType.DISCOVER,
+                                    icon = Icons.Default.Explore,
+                                    description = "Discover Content"
                                 )
                             },
                             label = { Text("Explore", maxLines = 1, softWrap = false) }
@@ -215,9 +221,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             selected = currentScreen == ReaderScreenType.LIBRARY,
                             onClick = { currentScreen = ReaderScreenType.LIBRARY },
                             icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Home,
-                                    contentDescription = "Home"
+                                AnimatedNavIcon(
+                                    selected = currentScreen == ReaderScreenType.LIBRARY,
+                                    icon = Icons.Default.Home,
+                                    description = "Home"
                                 )
                             },
                             label = { Text("Home", maxLines = 1, softWrap = false) }
@@ -226,9 +233,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             selected = currentScreen == ReaderScreenType.FEED,
                             onClick = { currentScreen = ReaderScreenType.FEED },
                             icon = {
-                                Icon(
-                                    imageVector = Icons.Default.MenuBook,
-                                    contentDescription = "Reading Feed"
+                                AnimatedNavIcon(
+                                    selected = currentScreen == ReaderScreenType.FEED,
+                                    icon = Icons.Default.MenuBook,
+                                    description = "Reading Feed"
                                 )
                             },
                             label = { Text("Reading", maxLines = 1, softWrap = false) }
@@ -237,9 +245,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             selected = currentScreen == ReaderScreenType.SAVED,
                             onClick = { currentScreen = ReaderScreenType.SAVED },
                             icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Bookmark,
-                                    contentDescription = "Words"
+                                AnimatedNavIcon(
+                                    selected = currentScreen == ReaderScreenType.SAVED,
+                                    icon = Icons.Default.Bookmark,
+                                    description = "Words"
                                 )
                             },
                             label = { Text("Words", maxLines = 1, softWrap = false) }
@@ -248,9 +257,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             selected = currentScreen == ReaderScreenType.SETTINGS,
                             onClick = { currentScreen = ReaderScreenType.SETTINGS },
                             icon = {
-                                Icon(
-                                    imageVector = Icons.Default.Settings,
-                                    contentDescription = "Settings"
+                                AnimatedNavIcon(
+                                    selected = currentScreen == ReaderScreenType.SETTINGS,
+                                    icon = Icons.Default.Settings,
+                                    description = "Settings"
                                 )
                             },
                             label = { Text("Settings", maxLines = 1, softWrap = false) }
@@ -344,7 +354,9 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             text = when (currentScreen) {
                                 ReaderScreenType.DISCOVER -> ""
                                 ReaderScreenType.LIBRARY -> "MY STORIES HOME"
-                                ReaderScreenType.FEED -> activeStory?.let { "READING: ${it.title.uppercase()}" } ?: "BILINGUAL STORY FEED"
+                                // The imported title carries a "[WP:RU->AR]" tag that
+                                // belongs in the database, not on screen.
+                                ReaderScreenType.FEED -> activeStory?.let { "READING: ${DisplayTitle.clean(it.title).uppercase()}" } ?: "BILINGUAL STORY FEED"
                                 ReaderScreenType.SAVED -> "STARRED VOCABULARY REVIEWS"
                                 ReaderScreenType.SETTINGS -> "APPLICATION CONTROL PANEL"
                             },
@@ -353,21 +365,27 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = when (currentScreen) {
                                 ReaderScreenType.DISCOVER -> ""
                                 ReaderScreenType.LIBRARY -> "Collections Deck"
-                                ReaderScreenType.FEED -> activeStory?.title ?: "No story selected"
+                                ReaderScreenType.FEED -> DisplayTitle.clean(activeStory?.title).ifBlank { "No story selected" }
                                 ReaderScreenType.SAVED -> "Vocabulary"
                                 ReaderScreenType.SETTINGS -> "System Settings"
                             },
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            // A long article title must never take most of the
+                            // screen: two lines, then an ellipsis.
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     // Full-screen reading: menu icon in the top bar.
@@ -463,11 +481,12 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     ReaderScreenType.DISCOVER -> com.example.ui.DiscoverScreen(
                         viewModel = viewModel,
                         onOpenArticle = { currentScreen = ReaderScreenType.FEED },
+                        onBottomBarHidden = { hideBottomBar = it },
                         modifier = Modifier.fillMaxSize()
                     )
                     ReaderScreenType.LIBRARY -> LibraryScreen(viewModel = viewModel, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, modifier = Modifier.fillMaxSize())
-                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, readViewMode = readViewMode, onReadViewModeChange = { readViewMode = it }, modifier = Modifier.fillMaxSize())
-                    ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { isScrolling = it }, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.FEED -> ReaderScreen(viewModel = viewModel, onScrollStateChanged = { hideBottomBar = it }, onNavigateToLibrary = { currentScreen = ReaderScreenType.LIBRARY }, onNavigateToDiscover = { currentScreen = ReaderScreenType.DISCOVER }, readViewMode = readViewMode, onReadViewModeChange = { readViewMode = it }, modifier = Modifier.fillMaxSize())
+                    ReaderScreenType.SAVED -> SavedScreen(viewModel = viewModel, onScrollStateChanged = { hideBottomBar = it }, onNavigateToFeed = { currentScreen = ReaderScreenType.FEED }, modifier = Modifier.fillMaxSize())
                     ReaderScreenType.SETTINGS -> SettingsScreen(viewModel = viewModel, onOpenDesignSystem = { showDesignSpecimen = true }, modifier = Modifier.fillMaxSize())
                 }
             }
@@ -492,4 +511,34 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
 
         // --- Celebration & Shield Protection Popups Removed ---
     }
+}
+
+/**
+ * The selected destination's icon grows into place with a short spring and the
+ * unselected ones sit slightly smaller, so the current tab reads at a glance
+ * and the change is visible the moment it happens. Material 3 keeps the pill
+ * indicator; this only moves the icon itself.
+ */
+@Composable
+private fun AnimatedNavIcon(
+    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String
+) {
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.84f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "nav-icon-scale"
+    )
+    Icon(
+        imageVector = icon,
+        contentDescription = description,
+        modifier = Modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+    )
 }

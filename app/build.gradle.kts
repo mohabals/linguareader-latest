@@ -145,3 +145,10 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
 }
+
+// Print the whole exception for a failing unit test, not just "FAILED": the
+// settings zero-width test is here to show the exact Compose constraint error,
+// and the CI log only carries what Gradle prints.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}

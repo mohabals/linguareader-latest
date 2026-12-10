@@ -45,6 +45,7 @@ import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import com.example.R
+import com.example.util.DisplayTitle
 import com.example.model.Story
 import com.example.model.StoryGroup
 import com.example.viewmodel.ReaderViewModel
@@ -499,7 +500,7 @@ private fun LibraryScreenContent(
                                                             )
                                                             .clickable {
                                                                 viewModel.selectStory(story)
-                                                                Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
+                                                                Toast.makeText(context, "Opening story: ${DisplayTitle.clean(story.title)}", Toast.LENGTH_SHORT).show()
                                                                 onNavigateToFeed()
                                                             }
                                                             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -527,7 +528,7 @@ private fun LibraryScreenContent(
                                                         Spacer(modifier = Modifier.width(8.dp))
 
                                                         Text(
-                                                            text = story.title,
+                                                            text = DisplayTitle.clean(story.title),
                                                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                                             color = MaterialTheme.colorScheme.onSurface,
                                                             maxLines = 1,
@@ -883,7 +884,7 @@ private fun LibraryScreenContent(
                                                 .background(MaterialTheme.colorScheme.surface)
                                                 .clickable {
                                                     viewModel.selectStory(story)
-                                                    Toast.makeText(context, "Opening story: ${story.title}", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, "Opening story: ${DisplayTitle.clean(story.title)}", Toast.LENGTH_SHORT).show()
                                                     onNavigateToFeed()
                                                     showStoriesDialog = false
                                                 }
@@ -892,7 +893,7 @@ private fun LibraryScreenContent(
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(story.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                Text(DisplayTitle.clean(story.title), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 Text(grp?.name ?: "No Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                             Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -945,7 +946,7 @@ private fun LibraryScreenContent(
                                                 .background(MaterialTheme.colorScheme.surface)
                                                 .clickable {
                                                     viewModel.selectStory(story)
-                                                    Toast.makeText(context, "Resuming story: ${story.title}", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, "Resuming story: ${DisplayTitle.clean(story.title)}", Toast.LENGTH_SHORT).show()
                                                     onNavigateToFeed()
                                                     showBookmarksDialog = false
                                                 }
@@ -954,7 +955,7 @@ private fun LibraryScreenContent(
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(story.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                Text(DisplayTitle.clean(story.title), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                                     Text(grp?.name ?: "No Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                     Text(" • ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1064,7 +1065,7 @@ private fun LibraryScreenContent(
             Column(Modifier.padding(24.dp)) {
                 Text("Delete story?")
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("“${story.title}” and its sentences will be permanently deleted.")
+                Text("“${DisplayTitle.clean(story.title)}” and its sentences will be permanently deleted.")
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { storyPendingDelete = null }) { Text("Cancel") }

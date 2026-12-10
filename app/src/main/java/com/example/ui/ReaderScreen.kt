@@ -40,6 +40,7 @@ import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import com.example.util.DisplayTitle
 import com.example.viewmodel.ReaderViewModel
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -190,7 +191,7 @@ fun ReaderScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = activeStory?.title ?: "Empty Story",
+                            text = DisplayTitle.clean(activeStory?.title).ifBlank { "Empty Story" },
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -329,7 +330,7 @@ fun ReaderScreen(
                         .padding(24.dp)
                 ) {
                     Text(
-                        text = "Import to: ${activeStory?.title}",
+                        text = "Import to: ${DisplayTitle.clean(activeStory?.title)}",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -462,7 +463,7 @@ fun ReaderScreen(
             Column(Modifier.padding(24.dp)) {
                 Text("Clear Current Story?")
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Are you sure you want to permanently clear all sentences for '${activeStory?.title}'? Saved starred reviews inside this story will be deleted.")
+                Text("Are you sure you want to permanently clear all sentences for '${DisplayTitle.clean(activeStory?.title)}'? Saved starred reviews inside this story will be deleted.")
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
