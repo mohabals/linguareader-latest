@@ -81,7 +81,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    timeout-minutes: 60
+    # The full screenshot tour runs about 55 minutes on its own. The extra
+    # capture steps on feature branches push it past the old 60-minute wall,
+    # and a job killed at the limit never reaches the publish step.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Sheet capture re-run 2: no functional change, re-triggers the run that 34991cf never got.
+# Sheet capture re-run: no functional change, re-triggers the screenshot run.
 # EXPLORE_MODE=full captures the whole tour; set it to "explore" to capture only the Explore screen.
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
@@ -359,6 +361,37 @@ for i in $(seq 1 20); do
   sleep 15
 done
 shot 13-feed; cp shots/13-feed.png shots/reading-fullscreen.png; cp shots/13-feed.png shots/ds-reading.png; cp shots/13-feed.png shots/ds9-reading.png; cp shots/13-feed.png shots/ds11-reading.png
+# --- Word sheet translation (branch word-sheet-translation) ---
+# Tap a word inside a card on the Reading tab and capture the sheet with the
+# plain translation filled in. Retries until the sheet's Dismiss button shows.
+# The tour's state drifts between runs: an earlier attempt shot LeakCanary
+# because the app had been pushed to the background. Force the app to the
+# foreground on the Reading tab each attempt, and write the PNG only once the
+# sheet's own Dismiss button is on screen, so a wrong screen can never be
+# published as if it were the sheet.
+sheet_ok=1
+for attempt in 1 2 3; do
+  ensure_app
+  nav_feed; sleep 3
+  tap_first_word || tap 300 900 3
+  sleep 4
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "Dismiss" /tmp/ui.xml; then sheet_ok=0; break; fi
+done
+if [ $sheet_ok -eq 0 ]; then
+  sleep 3
+  shot wordsheet-translation
+  if grep -qi "Translating" /tmp/ui.xml; then
+    echo "WORD SHEET still showed Translating at capture time" >> shots/notes.log
+  fi
+  if grep -qi "Gemini" /tmp/ui.xml; then
+    echo "WORD SHEET still shows a Gemini button" >> shots/notes.log
+  fi
+else
+  echo "WORD SHEET did not open after 3 attempts - no wordsheet-translation.png written" >> shots/notes.log
+fi
+adb shell input keyevent 4; sleep 2
 # DS PR 9: ds9-reading.png is the stock-M3 Reading (Feed) sanity-check shot.
 # DS PR 3: ds-reading.png is the Reading (Feed) sanity-check shot; ds-home.png is retaken below for the category-card fix.
 # Preserve the earlier mockups (ci-artifacts bf20f5aa) so this run's force-push does not wipe them.
