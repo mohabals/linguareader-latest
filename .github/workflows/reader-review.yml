@@ -1,6 +1,10 @@
 name: Reader review split and both paths
 
 on:
+  push:
+    branches: [reader-focus]
+    paths:
+      - '.github/workflows/reader-review.yml'
   workflow_dispatch:
 
 jobs:
