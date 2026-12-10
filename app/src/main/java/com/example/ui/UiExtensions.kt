@@ -20,21 +20,30 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 data class CardFocusSource(
-    val firstVisibleIndex: Int,
-    val scrolledFraction: Float
+    val focusIndex: Int,
+    val focusFraction: Float
 ) {
     fun focusOf(itemIndex: Int): Float = when (itemIndex) {
-        firstVisibleIndex -> 1f - scrolledFraction
-        firstVisibleIndex + 1 -> scrolledFraction
+        focusIndex -> 1f - focusFraction
+        focusIndex + 1 -> focusFraction
         else -> 0f
     }
 }
+
+/**
+ * How far below the top of the list the focus line sits. Roughly one card, so
+ * the focused card is the second one at rest instead of the card directly
+ * under the reader header.
+ */
+private val ReaderFocusLine: Dp = 170.dp
 
 /**
  * One scroll-derived focus source per list, shared by every card in it.
@@ -45,26 +54,37 @@ data class CardFocusSource(
  * scroll fraction out once and each card derives its focus from that value.
  */
 @Composable
-fun rememberCardFocusSource(listState: LazyListState): State<CardFocusSource> =
-    remember(listState) {
+fun rememberCardFocusSource(
+    listState: LazyListState,
+    focusLine: Dp = ReaderFocusLine
+): State<CardFocusSource> {
+    val linePx = with(LocalDensity.current) { focusLine.toPx() }
+    return remember(listState, linePx) {
         derivedStateOf {
-            val firstIndex = listState.firstVisibleItemIndex
-            val firstVisibleItem = listState.layoutInfo.visibleItemsInfo
-                .firstOrNull { it.index == firstIndex }
-            val firstVisibleSize = firstVisibleItem?.size ?: 1
-            val scrolled = if (firstVisibleSize > 0) {
-                (listState.firstVisibleItemScrollOffset.toFloat() / firstVisibleSize)
-                    .coerceIn(0f, 1f)
+            val visible = listState.layoutInfo.visibleItemsInfo
+            // The card that covers the focus line is the focused one. The line
+            // sits a little way down from the top of the list so the focused
+            // card is not pressed against the header: at rest the second card
+            // is the raised one (Mohab, Dec 11).
+            val atLine = visible.firstOrNull { it.offset <= linePx && it.offset + it.size > linePx }
+                ?: visible.firstOrNull()
+            if (atLine == null) {
+                CardFocusSource(0, 0f)
             } else {
-                0f
+                val fraction = if (atLine.size > 0) {
+                    ((linePx - atLine.offset).toFloat() / atLine.size).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                CardFocusSource(atLine.index, fraction)
             }
-            CardFocusSource(firstIndex, scrolled)
         }
     }
+}
 
 /**
  * How focused a card is, from 0 (one of the dimmed neighbours) to 1 (the card
- * at the top of the list). The reader uses it for depth: the focused card sits
+ * on the focus line). The reader uses it for depth: the focused card sits
  * raised, its neighbours sit flat, and the two crossfade over the same scroll
  * fraction the scale/alpha effect uses.
  */
@@ -78,10 +98,10 @@ fun rememberCardFocusFraction(source: State<CardFocusSource>, itemIndex: Int): F
 
 // DS PR 9 (ds-9-stock-m3) removed this effect to keep the reader on stock M3.
 // Restored on Dec 10 at Mohab's request, with the numbers from the June build
-// (docs/design/glassy-design-system.md, section 6): the card at the top of the
-// list is the focused one, reaching 1.06 scale and full opacity, the cards
+// (docs/design/glassy-design-system.md, section 6): the card on the focus line
+// is the focused one, reaching 1.06 scale and full opacity, the cards
 // around it sit at 0.94 scale and 0.45 alpha, and the focus crossfades from one
-// card to the next over the top card's scroll fraction.
+// card to the next over the focused card's scroll fraction.
 //
 // The fraction is read inside the layer block, in the draw phase, so scrolling
 // updates scale and alpha without recomposing the card.
