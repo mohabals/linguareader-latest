@@ -359,7 +359,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 targetLanguage = targetLang
             )
             repository.insertUserProgress(newProgress)
-            refreshFeed()
+            // Pass the list that was just saved: the interests StateFlow is
+            // filled by a collector, so reading it here can still see the old
+            // (usually empty) value and build the feed from trending instead.
+            refreshFeed(newInterests)
         }
     }
 
@@ -571,9 +574,13 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private fun queryFor(label: String, lang: String): String =
         com.example.util.InterestQueries.queryFor(label, lang)
 
-    private fun rebuildFeedSources(topic: String, shuffle: Boolean = false) {
+    private fun rebuildFeedSources(
+        topic: String,
+        shuffle: Boolean = false,
+        interestsOverride: List<String>? = null
+    ) {
         val sources = if (topic == "All") {
-            interests.value + "__trending__"
+            (interestsOverride ?: interests.value) + "__trending__"
         } else {
             listOf("__trending__", topic)
         }
@@ -594,7 +601,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             description = s.description
         )
 
-    private suspend fun fetchFeedInitialBatch(lang: String, topic: String): List<com.example.model.FeedArticle> {
+    private suspend fun fetchFeedInitialBatch(
+        lang: String,
+        topic: String,
+        interestsOverride: List<String>? = null
+    ): List<com.example.model.FeedArticle> {
         val wiki: List<com.example.model.FeedArticle>
         val gv: List<com.example.model.FeedArticle>
         val ws: List<com.example.model.FeedArticle>
@@ -608,7 +619,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 if (e is CancellationException) throw e
                 // One failing source must not break the feed.
             }
-            val interestsList = interests.value
+            val interestsList = interestsOverride ?: interests.value
             if (interestsList.isEmpty()) {
                 try {
                     // No interests: a second trending page (offset forward,
@@ -702,6 +713,14 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         // Only mark the articles actually shown as seen, so the rest stay
         // available for a later load-more pass over the same source.
         batch.forEach { feedSeenIds.add(it.id) }
+        // What this batch was built from. Logged so a screenshot run can show
+        // the topics a save actually produced, instead of guessing.
+        android.util.Log.d(
+            "FeedDebug",
+            "feed lang=$lang topic=$topic interests=" +
+                (interestsOverride ?: interests.value).joinToString(",") +
+                " -> " + batch.size + " articles"
+        )
         return batch
     }
 
@@ -868,21 +887,36 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun refreshFeed() {
+    /**
+     * Rebuild the feed from scratch. [interestsOverride] lets a caller pass the
+     * interests it just saved instead of waiting for the profile flow to catch up.
+     *
+     * The articles already on screen stay there until the new batch lands: the
+     * feed used to be cleared first, so every refresh (and every interests save)
+     * flashed "No articles yet" for as long as the network took.
+     */
+    fun refreshFeed(interestsOverride: List<String>? = null) {
         val lang = resolveFeedLanguage()
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
+        val previous = feedArticles.value
         val targetLang = profileTargetIso()
         feedIsRefreshing.value = true
+        feedError.value = null
+        if (previous.isEmpty()) feedIsLoading.value = true
         feedSeenIds.clear()
         feedOffsets.clear()
         feedLoadedTopic = null
         feedLoadedLang = null
-        rebuildFeedSources(topic, shuffle = true)
+        rebuildFeedSources(topic, shuffle = true, interestsOverride = interestsOverride)
         viewModelScope.launch {
             try {
-                val batch = fetchFeedInitialBatch(lang, topic)
-                feedArticles.value = mergeFeed(batch, targetLang)
+                val batch = fetchFeedInitialBatch(lang, topic, interestsOverride)
+                // Only replace what is on screen when there is something to
+                // replace it with: a topic that returns nothing must not wipe
+                // the other topics' articles. What does land is merged with the
+                // cached deck so a refresh cannot drop the offline cards.
+                if (batch.isNotEmpty()) feedArticles.value = mergeFeed(batch, targetLang)
                 feedHasMore.value = true
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
@@ -905,6 +939,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } finally {
                 feedIsRefreshing.value = false
+                feedIsLoading.value = false
             }
         }
     }
@@ -1317,6 +1352,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         if (wikiImportJob?.isActive == true) {
             wikiImportJob?.cancel()
         }
+        // Clear the flag before the new job owns it. A cancelled import leaves
+        // isWikiLoading alone on purpose (the newer job takes over), so if this
+        // call returns before starting a job of its own the flag would stay
+        // true and Explore would sit on its loading state forever.
+        isWikiLoading.value = false
         wikiImportJob = viewModelScope.launch {
             val isoSource = com.example.util.LanguageUtils.toIsoCode(profileTargetIso())
             val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
