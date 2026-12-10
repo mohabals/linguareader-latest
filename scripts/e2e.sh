@@ -1887,3 +1887,4 @@ sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
 # re-run marker: 1
 
 # rerun: clean window after the main and PR runs published
+# rerun 3: queue drained, deck run is the only publisher
