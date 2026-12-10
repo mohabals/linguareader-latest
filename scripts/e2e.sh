@@ -263,6 +263,40 @@ fi
 # "Clear Current Story?" sheet on top. Nothing that follows works from that
 # screen, so get to the feed first: dismiss any modal, then BACK until the
 # Explore search field is actually in the dump.
+# Tap the first node whose text is exactly $1, by reading its bounds out of the
+# dump. tap_text misses here because a feed card carries several Download nodes
+# and the needle matcher gives up on the ambiguity.
+tap_first_text() {
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  xy=$(python3 /tmp/tap_center.py /tmp/ui.xml "$1" 2>/dev/null)
+  if [ -n "$xy" ]; then
+    adb shell input tap $xy
+    return 0
+  fi
+  return 1
+}
+
+write_tap_helper() {
+  cat > /tmp/tap_center.py <<'PYEOF'
+import sys, re, xml.etree.ElementTree as ET
+path, want = sys.argv[1], sys.argv[2]
+try:
+    root = ET.parse(path).getroot()
+except Exception:
+    print('')
+    raise SystemExit
+for n in root.iter('node'):
+    if n.get('text') == want:
+        m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds', ''))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            print('%d %d' % ((x1 + x2) // 2, (y1 + y2) // 2))
+            raise SystemExit
+print('')
+PYEOF
+}
+
 to_feed() {
   for b in 1 2 3 4 5 6; do
     timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -295,7 +329,8 @@ deck_explore() {
   # import through the reader does not always write one. Download the first
   # card on the feed, which is the path the deck is built on, and wait for the
   # background translation to land before looking for the badge.
-  tap_text "Download" 4 || true
+  write_tap_helper
+  tap_first_text "Download" || echo "NO ELEMENT: Download node" >> shots/notes.log
   echo "tapped Download on the first feed card" >> shots/notes.log
   for i in $(seq 1 8); do
     timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
