@@ -115,22 +115,46 @@ jobs:
           if grep -q 'content-desc="Go Home"' shots/t2-tap-under-pill.xml; then log "T2 a card opened (reader/article screen)"; else log "T2 no article screen detected"; fi
           adb shell input keyevent 4; sleep 3
 
-          # T3: card action while the pill is up. Like the card under the pill.
-          tap_exact "Explore" 1; sleep 3
+          # T3: card action while the pill is up. The earlier attempt dumped the
+          # launcher, so relaunch and prove the app is on Explore before looking
+          # for the Like node. Find the node by description, then by text,
+          # scrolling until it is on screen; never fall through to a blind tap.
+          adb shell am force-stop "$PKG"; sleep 2
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"
+          sleep 8
+          tap_exact "Explore" 2 && sleep 6 && dismiss
           scroll_two
-          dump t3-before
-          LIKE_BEFORE=$(grep -c 'content-desc="Like"' shots/t3-before.xml)
-          log "T3 Like nodes before=$LIKE_BEFORE"
-          if tap_desc_like=$(grep -F 'content-desc="Like"' shots/t3-before.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"'); then
-            nums=$(printf '%s' "$tap_desc_like" | grep -o '[0-9]*' | tr '\n' ' ')
-            set -- $nums
-            adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-            log "T3 tapped Like at $(( ($1 + $3) / 2 )),$(( ($2 + $4) / 2 ))"
+          if pill_present; then log "T3 pill up before like=yes"; else log "T3 pill up before like=no"; fi
+          LIKE_B=""; tries=0
+          while [ "$tries" -lt 6 ]; do
+            dump t3-before
+            LIKE_B=$(grep -F 'content-desc="Like"' shots/t3-before.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+            [ -z "$LIKE_B" ] && LIKE_B=$(grep -F 'text="Like"' shots/t3-before.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+            [ -n "$LIKE_B" ] && break
+            adb shell input swipe 540 1600 540 1200 400; sleep 2
+            tries=$((tries+1))
+          done
+          log "T3 Like node=$LIKE_B after $tries scrolls (desc nodes=$(grep -c 'content-desc="Like"' shots/t3-before.xml) text nodes=$(grep -c 'text="Like"' shots/t3-before.xml))"
+          shot t3-before-like
+          if [ -z "$LIKE_B" ]; then
+            log "T3 ABORT: no Like node found, like-while-pill-up not tested"
+          else
+            nums=$(printf '%s' "$LIKE_B" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
+            LCX=$(( ($1 + $3) / 2 )); LCY=$(( ($2 + $4) / 2 ))
+            adb shell input tap $LCX $LCY
+            log "T3 tapped Like at $LCX,$LCY"
             sleep 3
+            shot t3-after-like
+            dump t3-after-like
+            if pill_present; then log "T3 pill up after like=yes"; else log "T3 pill up after like=no"; fi
+            if grep -qi 'content-desc="Unlike"\|content-desc="Liked"\|text="Unlike"' shots/t3-after-like.xml; then
+              log "T3 like registered: state changed in the dump"
+            else
+              log "T3 like state not in the dump: compare t3-before-like.png with t3-after-like.png"
+            fi
           fi
-          shot t3-after-like
-          dump t3-after-like
-          if grep -qi 'content-desc="Unlike"\|content-desc="Liked"' shots/t3-after-like.xml; then log "T3 like registered"; else log "T3 like state not detected"; fi
 
           # T4: flicker around the threshold. Relaunch first so the cycles start
           # from a clean Explore; the earlier taps can leave the app on another
@@ -159,6 +183,48 @@ jobs:
           done
           shot t4-after-flicker
           log "T4 pill toggles across cycles=$toggles"
+
+          # T5: walk the threshold in small steps from a pill-up state. Steps are
+          # 20px, not 10px: Android's touch slop is about 8-16px, so a 10px drag
+          # lands as a tap on whatever card is under the finger. Each step checks
+          # that no card opened before trusting the pill reading.
+          adb shell am force-stop "$PKG"; sleep 2
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"
+          sleep 8
+          tap_exact "Explore" 2 && sleep 6 && dismiss
+          up=""
+          for i in 1 2 3 4 5 6; do
+            adb shell input swipe 540 1900 540 1300 400; sleep 2
+            if pill_present; then up="yes"; break; fi
+          done
+          if [ -z "$up" ]; then
+            log "T5 ABORT: pill never appeared"
+          else
+            log "T5 start pill=on"
+            hid=""
+            for i in $(seq 1 40); do
+              adb shell input swipe 540 1200 540 1180 250; sleep 1
+              dump t5-probe
+              if grep -q 'text="CARD #1"' shots/t5-probe.xml || grep -q 'content-desc="Go Home"' shots/t5-probe.xml; then
+                log "T5 ABORT: a card opened at down step $i"; hid="abort"; break
+              fi
+              if pill_present; then cur="on"; else cur="off"; fi
+              log "T5 down step $i (20px) pill=$cur"
+              if [ "$cur" = "off" ]; then hid="$i"; break; fi
+            done
+            log "T5 pill hid after down steps=$hid"
+            if [ -n "$hid" ] && [ "$hid" != "abort" ]; then
+              for i in $(seq 1 40); do
+                adb shell input swipe 540 1180 540 1200 250; sleep 1
+                if pill_present; then cur="on"; else cur="off"; fi
+                log "T5 up step $i (20px) pill=$cur"
+                [ "$cur" = "on" ] && break
+              done
+            fi
+            shot t5-threshold
+          fi
           log done
           EOS
           chmod +x touch.sh
@@ -176,9 +242,9 @@ jobs:
         if: always()
         run: |
           cd shots || exit 0
-          git init -q -b qa-shots-explore-touch
+          git init -q -b "qa-shots-explore-touch-${GITHUB_SHA:0:7}"
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -q -m "Touch shots ${GITHUB_SHA}" || true
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shots-explore-touch
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "qa-shots-explore-touch-${GITHUB_SHA:0:7}"
