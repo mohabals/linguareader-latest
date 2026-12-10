@@ -42,6 +42,7 @@ wait_needle() {
   return 1
 }
 swipe_up() { adb shell input swipe 540 1700 540 600 400; sleep 1.5; }
+tap() { adb shell input tap $1 $2; sleep ${3:-3}; }
 
 adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1
 sleep 20
@@ -79,4 +80,24 @@ swipe_up; swipe_up; swipe_up
 sleep 2
 shot explore-deep
 notes "SCROLL capture: explore-top, explore-scrolled and explore-deep written"
+
+# Reader focus capture: the story cards at rest and after real scrolls. The
+# focused-card treatment is what Mohab's recording shows, so the same three
+# shots on both branches is the comparison.
+tap 540 900 5
+if ! wait_needle "CARD #" 15; then
+  notes "READER: the first feed card did not open a story"
+  tap_text "Library" 5 || true
+  tap_text "Secrets of the Alhambra" 8 || true
+  wait_needle "CARD #" 15 || notes "READER: never reached the story cards"
+fi
+sleep 3
+shot reader-top
+swipe_up
+sleep 2
+shot reader-scrolled
+swipe_up; swipe_up
+sleep 2
+shot reader-deep
+notes "READER capture: reader-top, reader-scrolled and reader-deep written"
 adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
