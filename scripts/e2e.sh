@@ -1614,6 +1614,19 @@ reader_header() {
     else
       echo "HEADER tag stripped" >> shots/notes.log
     fi
+    # The import panel names the same story, so it gets the same treatment.
+    if tap_text "Post / Paste" 3; then
+      sleep 2
+      shot import-panel
+      if grep -q "Import to:" shots/import-panel.xml && ! grep -q "WP:" shots/import-panel.xml; then
+        echo "IMPORT PANEL title clean" >> shots/notes.log
+      else
+        echo "IMPORT PANEL: no Import-to header, or the tag is still there" >> shots/notes.log
+      fi
+      adb shell input keyevent 4; sleep 2
+    else
+      echo "NO ELEMENT: import FAB (import panel capture)" >> shots/notes.log
+    fi
     # The same imported title on the Home story list, so both screens are
     # reviewed together.
     ensure_app; nav_home; sleep 4
