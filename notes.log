@@ -1,0 +1,15 @@
+commit=9dad9726d50d229e1590e5067d1593a84eaf060b
+Performing Streamed Install
+Success
+tap 'Browse as guest'
+tap 'Explore'
+start: text="" mInputShown=false
+tap field at bounds="[42,202][1038,349]"
+focused: text="" mInputShown=true
+shot 1-focused
+after a: text="a" mInputShown=true
+shot 2-after-a
+after b: text="ab" mInputShown=true
+after c: text="abc" mInputShown=true
+shot 3-after-c
+done
