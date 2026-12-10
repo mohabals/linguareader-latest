@@ -1,0 +1,52 @@
+commit=18ad4bcb83407c11d2baa9785a22b6940e41f6a8
+Performing Streamed Install
+Success
+tap 'Browse as guest' at 540 2295
+tap 'Explore' at 100 2274
+shot t0-pill-shown
+pill bounds=bounds="[147,184][455,230]"
+pill x=147..455 y=184..230
+shot t1-tap-pill-center
+T1 pill tap returned to top (search path)
+T1 keyboard/field focused
+shot t2-tap-under-pill
+T2 tap under pill did not go to search
+T2 no article screen detected
+NO ELEMENT: Browse as guest
+NO ELEMENT: Continue as Guest
+NO ELEMENT: Continue as guest
+NO ELEMENT: Guest
+tap 'Explore' at 100 2274
+T3 pill up before like=yes
+T3 Like node=bounds="[110,547][157,594]" after 0 scrolls (desc nodes=4 text nodes=4)
+shot t3-before-like
+T3 tapped Like at 133,570
+shot t3-after-like
+T3 pill up after like=yes
+T3 like state not in the dump: compare t3-before-like.png with t3-after-like.png
+tap 'Explore' at 100 2274
+T4 pill up after 1 scrolls
+T4 cycle 1 after down 60 pill=on
+T4 cycle 1 after up 60 pill=on
+T4 cycle 2 after down 60 pill=on
+T4 cycle 2 after up 60 pill=on
+T4 cycle 3 after down 60 pill=on
+T4 cycle 3 after up 60 pill=on
+T4 cycle 4 after down 60 pill=on
+T4 cycle 4 after up 60 pill=on
+T4 cycle 5 after down 60 pill=on
+T4 cycle 5 after up 60 pill=on
+T4 cycle 6 after down 60 pill=on
+T4 cycle 6 after up 60 pill=on
+shot t4-after-flicker
+T4 pill toggles across cycles=0
+NO ELEMENT: Browse as guest
+NO ELEMENT: Continue as Guest
+NO ELEMENT: Continue as guest
+NO ELEMENT: Guest
+tap 'Explore' at 100 2274
+T5 start pill=on
+T5 ABORT: a card opened at down step 1
+T5 pill hid after down steps=abort
+shot t5-threshold
+done
