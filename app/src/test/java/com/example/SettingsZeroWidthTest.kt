@@ -8,6 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import org.junit.Before
 import com.example.ui.SettingsScreen
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.MyApplicationTheme
@@ -37,6 +40,27 @@ import org.robolectric.annotation.GraphicsMode
 class SettingsZeroWidthTest {
 
   @get:Rule val composeTestRule = createComposeRule()
+
+  @Before
+  fun initFirebase() {
+    // The settings screen reads the signed-in user, and that flow goes through
+    // Firebase. A unit test has no google-services default app, so give it one;
+    // nothing here talks to the network, the test only needs the object.
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    if (FirebaseApp.getApps(app).isEmpty()) {
+      val made = FirebaseApp.initializeApp(app)
+      if (made == null) {
+        FirebaseApp.initializeApp(
+          app,
+          FirebaseOptions.Builder()
+            .setApplicationId("1:000000000000:android:0000000000000000")
+            .setApiKey("unit-test-key")
+            .setProjectId("unit-test")
+            .build()
+        )
+      }
+    }
+  }
 
   @Test
   fun settings_lays_out_at_zero_width() {
