@@ -13,6 +13,8 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
@@ -465,6 +467,90 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedOffsets[key] = feedOffset(key) + by
     }
 
+    // --- Offline deck (Stage 1) ---
+    // Cached articles are shown the moment Explore opens, so the feed never
+    // starts on skeletons and a running download is never mistaken for an
+    // empty feed. The network batch lands behind the deck and is appended.
+    val deckReadyCount = MutableStateFlow(0)
+
+    private val deckSeenPrefs by lazy {
+        getApplication<Application>()
+            .getSharedPreferences("deck_seen_v1", android.content.Context.MODE_PRIVATE)
+    }
+
+    private fun deckSeen(): Set<String> =
+        deckSeenPrefs.getStringSet("seen", emptySet())?.toSet() ?: emptySet()
+
+    private fun markDeckSeen(keys: Collection<String>) {
+        if (keys.isEmpty()) return
+        val next = deckSeen().toMutableSet()
+        next.addAll(keys)
+        // Bounded, so the set cannot grow without limit on a long-lived install.
+        val trimmed = if (next.size > 2000) next.toList().takeLast(2000).toSet() else next
+        deckSeenPrefs.edit().putStringSet("seen", trimmed).apply()
+    }
+
+    /** Identity of a cached article: the same title under two target
+     *  languages is two different decks, so the target language is part of it.
+     *  It is both the card id and the dedupe/seen key. */
+    private fun deckKey(targetLang: String, lang: String, title: String): String =
+        targetLang.lowercase() + ":" + lang.lowercase() + ":" + title.lowercase()
+
+    /** Cached articles for [lang] as feed cards: unread ones first, shuffled,
+     *  so Explore opens on a different order each time. The index read and the
+     *  file checks happen on the IO dispatcher, never on the main thread. */
+    private suspend fun localDeck(lang: String, targetLang: String): List<com.example.model.FeedArticle> =
+        withContext(Dispatchers.IO) {
+            val context = getApplication<Application>()
+            val cached = try {
+                com.example.api.WikipediaCacheManager.getCachedArticlesIndex(context)
+            } catch (e: Exception) {
+                Log.e("ReaderViewModel", "offline deck index failed", e)
+                return@withContext emptyList()
+            }
+            val forLang = cached.filter {
+                com.example.util.LanguageUtils.toIsoCode(it.lang).equals(lang, ignoreCase = true) &&
+                    com.example.util.LanguageUtils.toIsoCode(it.targetLang).equals(targetLang, ignoreCase = true) &&
+                    // Only rows whose article file is really there can be read
+                    // offline; anything else would be an empty card.
+                    com.example.api.WikipediaCacheManager
+                        .articleFile(context, it.lang, it.targetLang, it.title).exists()
+            }
+            if (forLang.isEmpty()) return@withContext emptyList()
+            val seen = deckSeen()
+            val unread = forLang.filter { deckKey(targetLang, it.lang, it.title) !in seen }
+            val pool = if (unread.isNotEmpty()) unread else forLang
+            pool.shuffled().take(20).map { info ->
+                com.example.model.FeedArticle(
+                    id = "cache:" + deckKey(targetLang, info.lang, info.title),
+                    title = info.title,
+                    excerpt = info.excerpt,
+                    source = com.example.model.FeedSource.WIKIPEDIA,
+                    sourceLabel = "Offline",
+                    language = lang,
+                    imageUrl = info.imageUrl
+                )
+            }
+        }
+
+    /** Deck first, network behind it: what is on screen stays, and only
+     *  articles not already shown are added. A cached card and its network
+     *  twin carry different ids, so the same title in the same language
+     *  counts as a duplicate too. */
+    private fun mergeFeed(
+        batch: List<com.example.model.FeedArticle>,
+        targetLang: String
+    ): List<com.example.model.FeedArticle> {
+        val current = feedArticles.value
+        if (current.isEmpty()) return batch
+        val ids = current.mapTo(mutableSetOf()) { it.id }
+        val titles = current.mapTo(mutableSetOf()) { deckKey(targetLang, it.language, it.title) }
+        val added = batch.filter {
+            it.id !in ids && deckKey(targetLang, it.language, it.title) !in titles
+        }
+        return current + added
+    }
+
     /** Article (source) language from the profile: the language the user is learning. */
     fun profileTargetIso(): String =
         com.example.util.LanguageUtils.toIsoCode(currentUserFlow.value?.targetLanguage).ifBlank { "es" }
@@ -643,18 +729,37 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
         if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
-        feedIsLoading.value = true
         feedError.value = null
+        val targetLang = profileTargetIso()
+        // Show what is already on the device first: no skeletons, no waiting.
+        // The index read runs on the IO dispatcher; the network batch is
+        // appended behind the deck when it lands.
+        feedIsLoading.value = feedArticles.value.isEmpty()
+        viewModelScope.launch {
+            val deck = if (topic == "All") localDeck(lang, targetLang) else emptyList()
+            deckReadyCount.value = deck.size
+            if (deck.isNotEmpty() && feedArticles.value.isEmpty()) {
+                feedArticles.value = deck
+                feedIsLoading.value = false
+                markDeckSeen(deck.map { deckKey(targetLang, it.language, it.title) })
+            }
+        }
         viewModelScope.launch {
             try {
                 val batch = fetchFeedInitialBatch(lang, topic)
-                feedArticles.value = batch
+                feedArticles.value = mergeFeed(batch, targetLang)
                 feedHasMore.value = true
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
+                // Seen tracks the deck only: a card counts as seen when it is
+                // shown as a deck card, not when a network refresh lands.
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                feedError.value = "Failed to load feed. Pull to refresh or try again."
+                // A failed refresh keeps the deck on screen; the error only
+                // shows when there is nothing at all to read.
+                if (feedArticles.value.isEmpty()) {
+                    feedError.value = "Failed to load feed. Pull to refresh or try again."
+                }
             } finally {
                 feedIsLoading.value = false
             }
@@ -795,6 +900,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
         val previous = feedArticles.value
+        val targetLang = profileTargetIso()
         feedIsRefreshing.value = true
         feedError.value = null
         if (previous.isEmpty()) feedIsLoading.value = true
@@ -808,15 +914,28 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val batch = fetchFeedInitialBatch(lang, topic, interestsOverride)
                 // Only replace what is on screen when there is something to
                 // replace it with: a topic that returns nothing must not wipe
-                // the other topics' articles.
-                if (batch.isNotEmpty()) feedArticles.value = batch
+                // the other topics' articles. What does land is merged with the
+                // cached deck so a refresh cannot drop the offline cards.
+                if (batch.isNotEmpty()) feedArticles.value = mergeFeed(batch, targetLang)
                 feedHasMore.value = true
                 feedLoadedTopic = topic
                 feedLoadedLang = lang
+                // Seen tracks the deck only: a card counts as seen when it is
+                // shown as a deck card, not when a network refresh lands.
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                if (previous.isEmpty()) {
-                    feedError.value = "Failed to load feed. Pull to refresh or try again."
+                // A refresh on a bad connection must not wipe the deck. Fall
+                // back to what is cached, and report the error only when there
+                // is nothing at all to read.
+                if (feedArticles.value.isEmpty()) {
+                    val deck = if (topic == "All") localDeck(lang, targetLang) else emptyList()
+                    deckReadyCount.value = deck.size
+                    if (deck.isNotEmpty()) {
+                        feedArticles.value = deck
+                        markDeckSeen(deck.map { deckKey(targetLang, it.language, it.title) })
+                    } else {
+                        feedError.value = "Failed to load feed. Pull to refresh or try again."
+                    }
                 }
             } finally {
                 feedIsRefreshing.value = false
@@ -1005,7 +1124,16 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val hasUnavailable = elements.any { it.metaValue == "translation_unavailable" }
                 if (hasRealTranslation && !hasUnavailable) {
                     val fullyTranslated = article.copy(elements = elements.toList())
-                    com.example.api.WikipediaCacheManager.saveArticleToCache(context, fullyTranslated)
+                    // The card that opened this article carries the image, and
+                    // the deck shows it from the cache, so it is stored too.
+                    val cardImage = feedArticles.value
+                        .firstOrNull {
+                            it.source == com.example.model.FeedSource.WIKIPEDIA &&
+                                it.title.equals(fullyTranslated.title, ignoreCase = true)
+                        }
+                        ?.imageUrl
+                    com.example.api.WikipediaCacheManager
+                        .saveArticleToCache(context, fullyTranslated, cardImage)
                     loadOfflineArticlesIndex()
                 }
             } catch (e: Exception) {

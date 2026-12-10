@@ -18,6 +18,18 @@ import java.util.concurrent.TimeUnit
 
 object WikipediaCacheManager {
     private const val TAG = "WikiCacheManager"
+
+    /** Cache format this build writes. Older files are deleted on sight. */
+    private const val CACHE_VERSION = 3
+
+    /** Total size the cache may take on disk before the oldest files go. */
+    private const val MAX_CACHE_BYTES = 100L * 1024L * 1024L
+
+    /** How many articles the index keeps; the deck reads no more than this. */
+    private const val MAX_INDEX_ENTRIES = 40
+
+    /** Longest excerpt kept for a deck card. */
+    private const val EXCERPT_CHARS = 160
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
@@ -86,19 +98,30 @@ object WikipediaCacheManager {
         }
     }
 
-    suspend fun saveArticleToCache(context: Context, article: WikipediaArticle) = withContext(Dispatchers.IO) {
+    suspend fun saveArticleToCache(
+        context: Context,
+        article: WikipediaArticle,
+        imageUrl: String? = null
+    ) = withContext(Dispatchers.IO) {
         val isoSource = LanguageUtils.toIsoCode(article.lang)
         val isoTarget = LanguageUtils.toIsoCode(article.targetLang)
         val file = File(context.filesDir, getSafeFileName(isoSource, isoTarget, article.title))
         try {
+            val excerpt = article.elements
+                .firstOrNull { it.type == WikiElementType.PARAGRAPH && it.originalText.isNotBlank() }
+                ?.originalText
+                ?.trim()
+                ?.take(EXCERPT_CHARS)
+                ?: ""
             val json = JSONObject().apply {
-                put("cacheVersion", 3)
+                put("cacheVersion", CACHE_VERSION)
                 put("title", article.title)
                 put("pageId", article.pageId)
                 put("revId", article.revId)
                 put("lang", isoSource)
                 put("targetLang", isoTarget)
                 put("timestamp", article.timestamp)
+                if (!imageUrl.isNullOrBlank()) put("imageUrl", imageUrl)
 
                 val elementsArr = JSONArray()
                 for (elem in article.elements) {
@@ -119,8 +142,11 @@ object WikipediaCacheManager {
                 title = article.title,
                 lang = isoSource,
                 targetLang = isoTarget,
-                revId = article.revId
+                revId = article.revId,
+                imageUrl = imageUrl,
+                excerpt = excerpt
             )
+            enforceSizeLimit(context)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save article to cache file", e)
         }
@@ -166,8 +192,14 @@ object WikipediaCacheManager {
         return "wiki_cache_${lang.lowercase()}_${safeTitle}.json"
     }
 
+    /** The file a cached article lives in. Public so callers can check that a
+     *  cached row still has its article before showing it. */
+    fun articleFile(context: Context, lang: String, targetLang: String, title: String): File =
+        File(context.filesDir, getSafeFileName(lang, targetLang, title))
+
     @Synchronized
     fun getCachedArticlesIndex(context: Context): List<CachedArticleInfo> {
+        sweepStaleCacheFilesOnce(context)
         val prefs = context.getSharedPreferences("wiki_cached_index", Context.MODE_PRIVATE)
         val listJson = prefs.getString("articles_list", "[]") ?: "[]"
         val results = mutableListOf<CachedArticleInfo>()
@@ -175,15 +207,20 @@ object WikipediaCacheManager {
             val arr = JSONArray(listJson)
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
-                results.add(
-                    CachedArticleInfo(
-                        title = obj.getString("title"),
-                        lang = obj.getString("lang"),
-                        targetLang = obj.getString("targetLang"),
-                        revId = obj.getLong("revId"),
-                        timestamp = obj.getLong("timestamp")
-                    )
+                val info = CachedArticleInfo(
+                    title = obj.getString("title"),
+                    lang = obj.getString("lang"),
+                    targetLang = obj.getString("targetLang"),
+                    revId = obj.getLong("revId"),
+                    timestamp = obj.getLong("timestamp"),
+                    imageUrl = obj.optString("imageUrl", "").ifBlank { null },
+                    excerpt = obj.optString("excerpt", "")
                 )
+                // An index row whose file is gone is not readable offline, so
+                // it must not be counted in the badge or shown as a card.
+                if (articleFile(context, info.lang, info.targetLang, info.title).exists()) {
+                    results.add(info)
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed parse index", e)
@@ -197,7 +234,9 @@ object WikipediaCacheManager {
         title: String,
         lang: String,
         targetLang: String,
-        revId: Long
+        revId: Long,
+        imageUrl: String? = null,
+        excerpt: String = ""
     ) {
         val prefs = context.getSharedPreferences("wiki_cached_index", Context.MODE_PRIVATE)
         val currentList = getCachedArticlesIndex(context).toMutableList()
@@ -215,19 +254,29 @@ object WikipediaCacheManager {
                 lang = lang,
                 targetLang = targetLang,
                 revId = revId,
-                timestamp = System.currentTimeMillis()
+                timestamp = System.currentTimeMillis(),
+                imageUrl = imageUrl?.ifBlank { null },
+                excerpt = excerpt
             )
         )
 
+        // Entries that fall out of the window lose their file too, otherwise
+        // every article past the cap stays on disk forever.
+        for (dropped in currentList.drop(MAX_INDEX_ENTRIES)) {
+            articleFile(context, dropped.lang, dropped.targetLang, dropped.title).delete()
+        }
+
         try {
             val arr = JSONArray()
-            for (info in currentList.take(40)) {
+            for (info in currentList.take(MAX_INDEX_ENTRIES)) {
                 arr.put(JSONObject().apply {
                     put("title", info.title)
                     put("lang", info.lang)
                     put("targetLang", info.targetLang)
                     put("revId", info.revId)
                     put("timestamp", info.timestamp)
+                    if (!info.imageUrl.isNullOrBlank()) put("imageUrl", info.imageUrl)
+                    put("excerpt", info.excerpt)
                 })
             }
             prefs.edit().putString("articles_list", arr.toString()).apply()
@@ -241,6 +290,75 @@ object WikipediaCacheManager {
         val lang: String,
         val targetLang: String,
         val revId: Long,
-        val timestamp: Long
+        val timestamp: Long,
+        val imageUrl: String? = null,
+        val excerpt: String = ""
     )
+
+    /** Files written by an older cache format can never be read again, so they
+     *  are deleted once instead of sitting on disk for the life of the install. */
+    @Synchronized
+    private fun sweepStaleCacheFilesOnce(context: Context) {
+        val prefs = context.getSharedPreferences("wiki_cached_index", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("swept_v$CACHE_VERSION", false)) return
+        try {
+            context.filesDir.listFiles()?.forEach { file ->
+                if (!file.isFile || !file.name.startsWith("wiki_cache_")) return@forEach
+                val version = try {
+                    JSONObject(file.readText()).optInt("cacheVersion", 1)
+                } catch (e: Exception) {
+                    1
+                }
+                if (version < CACHE_VERSION) file.delete()
+            }
+            prefs.edit().putBoolean("swept_v$CACHE_VERSION", true).apply()
+        } catch (e: Exception) {
+            Log.e(TAG, "Stale cache sweep failed", e)
+        }
+    }
+
+    /** Keeps the cache under [MAX_CACHE_BYTES] by deleting the least recently
+     *  written articles first, and dropping them from the index so the deck
+     *  never offers a card whose file has just gone. */
+    @Synchronized
+    private fun enforceSizeLimit(context: Context) {
+        try {
+            val files = context.filesDir.listFiles()
+                ?.filter { it.isFile && it.name.startsWith("wiki_cache_") }
+                ?: return
+            var total = files.sumOf { it.length() }
+            if (total <= MAX_CACHE_BYTES) return
+            val oldestFirst = files.sortedBy { it.lastModified() }
+            val removedNames = mutableSetOf<String>()
+            for (file in oldestFirst) {
+                if (total <= MAX_CACHE_BYTES) break
+                val size = file.length()
+                if (file.delete()) {
+                    total -= size
+                    removedNames.add(file.name)
+                }
+            }
+            if (removedNames.isNotEmpty()) {
+                val prefs = context.getSharedPreferences("wiki_cached_index", Context.MODE_PRIVATE)
+                val kept = getCachedArticlesIndex(context).filter { info ->
+                    articleFile(context, info.lang, info.targetLang, info.title).name !in removedNames
+                }
+                val arr = JSONArray()
+                for (info in kept) {
+                    arr.put(JSONObject().apply {
+                        put("title", info.title)
+                        put("lang", info.lang)
+                        put("targetLang", info.targetLang)
+                        put("revId", info.revId)
+                        put("timestamp", info.timestamp)
+                        if (!info.imageUrl.isNullOrBlank()) put("imageUrl", info.imageUrl)
+                        put("excerpt", info.excerpt)
+                    })
+                }
+                prefs.edit().putString("articles_list", arr.toString()).apply()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Cache size limit failed", e)
+        }
+    }
 }
