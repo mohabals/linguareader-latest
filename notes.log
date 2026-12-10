@@ -1,0 +1,59 @@
+commit=18ad4bcb83407c11d2baa9785a22b6940e41f6a8
+Performing Streamed Install
+Success
+tap 'Browse as guest' at 540 2295
+tap 'Explore' at 100 2274
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Como 1907 es un club del fútbol italiano de la ciudad de Como, en la región de Lombardía, Italia.  Fue fundado originalmente bajo el nombre de Como Foot-ball Club el 25 de mayo de 1907, refundado como Calcio Como en 2005 y posteriormente Como 1907 en 2017."|
+tap 'Saved' at 333 601
+shot a1-saved
+text="Search Wikipedia"|text="Nothing saved yet"|text="Tap Save on any article and it lands here."|text="Browse the feed"|
+tap 'All' at 105 601
+shot a2-all
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Como 1907 es un club del fútbol italiano de la ciudad de Como, en la región de Lombardía, Italia.  Fue fundado originalmente bajo el nombre de Como Foot-ball Club el 25 de mayo de 1907, refundado como Calcio Como en 2005 y posteriormente Como 1907 en 2017."|
+tap 'Explore' at 100 2274
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Guillermo Rolando"|
+tap desc 'Save'
+shot b1-save
+B save state not detected
+tap desc 'Like'
+shot b2-like
+B like state not detected
+tap 'Explore' at 100 2274
+text="Historia de la Ciudad de Guatemala de Domingo Juarros metadatos. Descargar como Historia de la Ciudad de GuatemalaHistoria de la Ciudad de GuatemalaDomingo"|text="Microsoft Office"|text="Microsoft Office fue una suite ofimática de aplicaciones para computadoras de escritorio, servidores y servicios en línea los sistemas operativos Microsoft Windows, Mac OS X, iOS, Android y Linux. La última versión es Microsoft Office 2024 y el programa de suscripción es Microsoft 365."|text="Por qué las medidas de Japón contra el odio se no están a la altura"|
+shot c2-deep
+text="Historia general de la medicina en Chile (1904) de Pedro Lautaro Ferrer Dedicatoria Historia general de la medicina en Chile/Informe → DedicatoriaDedicatoria1904Pedro"|text="Florence Cassez"|text="Florence Marie Louise Cassez Crépin (Lille, Francia, 17 de noviembre de 1974), conocida como Florence Cassez, es una ciudadana francesa que fue acusada y condenada en 2007 por tribunales mexicanos a 60 años de prisión,​ debido a la presunción de la comisión de los delitos de secuestro, delincuencia organizada y posesión ilegal de armas de fuego de uso exclusivo del ejército mexicano. Permaneció recluida desde entonces en diversos centros de readaptación, entre ellos el Femenil de Tepepan, en la zona sur de la Ciudad de México, hasta el 23 de enero de 2013, cuando fue liberada tras un fallo de la Suprema Corte de Justicia de la Nación, después de habérsele concedido un amparo liso y llano por votación mayoritaria en la Primera Sala de ese tribunal superior.​&#10;Su condena y la posibilidad de extradición a su país de origen crearon un severo conflicto diplomático entre México y Francia, lo que provocó el cierre, por decisión del gobierno mexicano, de las actividades culturales denominadas «El Año de México en Francia».​​​​​&#10;Después de seis meses de haber sido liberada, el 20 de junio de 2013 se casó con Fausto, un franco-mexicano que la visitaba en Tepepan."|text="Una victoria contra la impunidad: la Corte indonesia ordena la reforma de la Ley de Justicia Militar"|
+C stayed scrolled
+tap 'Explore' at 100 2274
+D pill bounds=bounds="[147,184][455,230]"
+D tapping at 301,260 (pill bottom 230)
+shot d1-tap-under-pill
+D pill still visible
+D went to search/top
+tap 'Explore' at 100 2274
+E Like nodes with pill up=3
+tap desc 'Like'
+shot e1-like
+E like under pill not detected
+tap 'Explore' at 100 2274
+F sample 1 pill=off
+F sample 2 pill=off
+F sample 3 pill=off
+F sample 4 pill=off
+F sample 5 pill=off
+F sample 6 pill=off
+F sample 7 pill=off
+F sample 8 pill=off
+shot f1-flicker
+F toggles=0 over 8 samples
+tap 'Explore' at 100 2274
+Total frames rendered: 94
+Janky frames: 80 (85.11%)
+Janky frames (legacy): 93 (98.94%)
+50th percentile: 77ms
+90th percentile: 150ms
+95th percentile: 150ms
+tap 'Explore' at 66 1184
+shot h0-small-top
+shot h1-small-scrolled
+H small pill present
+done
