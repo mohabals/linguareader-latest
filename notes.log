@@ -1,0 +1,36 @@
+commit=a0a02ea7c68d1dae6a2b37cc992a3ddc0336bc4a
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 1-explore-online
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Eder Pacheco"|text="Eder Pacheco (Dois Vizinhos, Brasil, 23 de julio de 1977-León de Los Aldama, 9 de diciembre de 2026)​​ fue un futbolista brasileño naturalizado mexicano​ que jugaba en la posición de delantero."|text="Like"|text="Download"|
+tap 'Download' bounds="[353,1270][517,1310]"
+shot 2-after-download
+after download: text="READING: EDER PACHECO"|text="Eder Pacheco"|text="CARD #1"|text="Last stopped here"|text="Eder"|text="Pacheco"|text="Dois"|text="Vizinhos,"|text="Brasil,"|text="julio"|
+download wait 0 cache json files: 1
+total 44
+drwxrwx--x 3 u0_a192 u0_a192 4096 2026-12-10 23:33 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-10 23:32 ..
+drwx------ 2 u0_a192 u0_a192 4096 2026-12-10 23:32 datastore
+-rw------- 1 u0_a192 u0_a192   24 2026-12-10 23:32 profileInstalled
+-rw------- 1 u0_a192 u0_a192 6308 2026-12-10 23:33 wiki_cache_es_to_en_Eder_Pacheco_d2ec8f27.json
+cache json files after download: 1
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+offline list NOT found after 30 swipes
+shot 3-offline-list-missing
+offline list: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikisource"|text="Historia (DEIE)/Escollos que se deben evitar al leer la historia de los romanos"|text="Instrucción y Enseñanza1848Pío Zuazua HISTORIA : ESCOLLOS QUE SE DEBEN EVITAR AL LEER LA HISTORIA DE LOS ROMANOS Jamás historia alguna presentó un espectáculo"|text="Like"|text="Download"|
+NO ELEMENT: Wait
+shot 4-offline-launch
+offline launch: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="No articles yet."|text="Try another topic or pull to refresh."|text="Retry"|text="Explore"|text="Home"|
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 5-offline-explore
+offline explore: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="No articles yet."|text="Try another topic or pull to refresh."|text="Retry"|text="Explore"|text="Home"|
+offline list NOT found after 30 swipes
+shot 6-offline-list-missing
+offline list missing with no network: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="No articles yet."|text="Try another topic or pull to refresh."|text="Retry"|text="Explore"|text="Home"|
+done
