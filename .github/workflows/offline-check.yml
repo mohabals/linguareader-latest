@@ -61,8 +61,8 @@ jobs:
           sleep 8
           shot 1-explore-online
           log "online feed: $(texts)"
-          # Cache something: the feed's own action imports and translates the article.
-          tap_text "Read Live" || tap_text "Import" || true
+          # Cache something: the card's own Download action saves it for offline.
+          tap_text "Download" || true
           sleep 12
           shot 2-after-read
           log "after read: $(texts)"
@@ -70,8 +70,18 @@ jobs:
           adb shell input keyevent KEYCODE_BACK; sleep 4
           shot 3-back-in-feed
           log "feed after caching: $(texts)"
-          # What is on disk right now.
-          adb shell run-as "$PKG" ls -R /data/data/$PKG/files 2>/dev/null | head -40 >> shots/notes.log
+          # What is on disk right now: the cache files are the evidence that
+          # anything can be read offline, so the network only goes off if they
+          # are really there.
+          adb shell run-as "$PKG" ls -la /data/data/$PKG/files 2>/dev/null | head -40 >> shots/notes.log
+          CACHED=$(adb shell run-as "$PKG" ls /data/data/$PKG/files 2>/dev/null | grep -c '\.json' | tr -d '\r')
+          log "cache json files: ${CACHED:-0}"
+          if [ "${CACHED:-0}" = "0" ]; then
+            log "NO CACHE FILES: stopping before the network test, nothing was cached"
+            shot 3b-no-cache
+            log done
+            exit 0
+          fi
           # Now with no network at all.
           adb shell svc wifi disable; adb shell svc data disable; sleep 3
           adb shell settings put global airplane_mode_on 1
@@ -84,9 +94,12 @@ jobs:
           tap_text "Explore" || true; sleep 8
           shot 5-offline-explore
           log "offline explore: $(texts)"
-          tap_text "Saved offline" || true; sleep 5
+          tap_text "Saved" || true; sleep 5
           shot 6-offline-section
           log "offline section: $(texts)"
+          tap_text "Downloaded" || tap_text "Offline" || true; sleep 5
+          shot 7-offline-list
+          log "offline list: $(texts)"
           log done
           EOS
           chmod +x offline.sh
@@ -104,9 +117,9 @@ jobs:
         if: always()
         run: |
           cd shots || exit 0
-          git init -q -b qa-shots-offline
+          git init -q -b "qa-shots-offline-${GITHUB_SHA:0:7}"
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -q -m "Offline check shots ${GITHUB_SHA}" || true
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shots-offline
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "qa-shots-offline-${GITHUB_SHA:0:7}"
