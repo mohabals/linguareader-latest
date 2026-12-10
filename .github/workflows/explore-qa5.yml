@@ -1,8 +1,8 @@
 name: Explore QA v5
 
 on:
-  push:
-    branches: [explore-qa2]
+  # Started by hand: every push to the QA branch used to re-run this, which
+  # wasted a full emulator run per commit.
   workflow_dispatch:
 
 jobs:
@@ -166,17 +166,18 @@ jobs:
           shot d-below-pill
           log "D where field now: $(where_field)"
 
-          # ---- F: hover across the threshold with small moves ----
-          for i in 1 2 3 4 5 6; do adb shell input swipe 540 1200 540 1900 250; sleep 1; done
-          prev=$(where_field); log "F start=$prev"; toggles=0
-          for i in $(seq 1 14); do
-            adb shell input swipe 540 1500 540 1440 300; sleep 1
-            cur=$(where_field); log "F down$i=$cur"; [ "$prev" != "$cur" ] && toggles=$((toggles+1)); prev=$cur
-            adb shell input swipe 540 1440 540 1500 300; sleep 1
+          # ---- F: hover across the threshold, starting from the pill ----
+          scroll_deep 5
+          log "F start=$(where_field)"
+          prev=$(where_field); toggles=0
+          for i in $(seq 1 16); do
+            adb shell input swipe 540 1300 540 1340 250; sleep 1
             cur=$(where_field); log "F up$i=$cur"; [ "$prev" != "$cur" ] && toggles=$((toggles+1)); prev=$cur
+            adb shell input swipe 540 1340 540 1300 250; sleep 1
+            cur=$(where_field); log "F down$i=$cur"; [ "$prev" != "$cur" ] && toggles=$((toggles+1)); prev=$cur
           done
           shot f-threshold
-          log "F toggles=$toggles over 28 moves"
+          log "F toggles=$toggles over 32 moves"
 
           # ---- R: refresh with content on screen ----
           for i in 1 2 3 4 5 6; do adb shell input swipe 540 900 540 1900 200; sleep 1; done
