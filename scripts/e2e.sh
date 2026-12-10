@@ -362,20 +362,32 @@ shot 13-feed; cp shots/13-feed.png shots/reading-fullscreen.png; cp shots/13-fee
 # --- Word sheet translation (branch word-sheet-translation) ---
 # Tap a word inside a card on the Reading tab and capture the sheet with the
 # plain translation filled in. Retries until the sheet's Dismiss button shows.
-for i in 1 2 3; do
+# The tour's state drifts between runs: an earlier attempt shot LeakCanary
+# because the app had been pushed to the background. Force the app to the
+# foreground on the Reading tab each attempt, and write the PNG only once the
+# sheet's own Dismiss button is on screen, so a wrong screen can never be
+# published as if it were the sheet.
+sheet_ok=1
+for attempt in 1 2 3; do
+  ensure_app
+  nav_feed; sleep 3
   tap_first_word || tap 300 900 3
-  sleep 3
+  sleep 4
   timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if grep -qi "Dismiss" /tmp/ui.xml; then break; fi
+  if grep -qi "Dismiss" /tmp/ui.xml; then sheet_ok=0; break; fi
 done
-sleep 4
-shot wordsheet-translation
-if ! grep -qi "Dismiss" /tmp/ui.xml; then
-  echo "WORD SHEET did not open on the Reading tab" >> shots/notes.log
-fi
-if grep -qi "Translating" /tmp/ui.xml; then
-  echo "WORD SHEET still showed Translating at capture time" >> shots/notes.log
+if [ $sheet_ok -eq 0 ]; then
+  sleep 3
+  shot wordsheet-translation
+  if grep -qi "Translating" /tmp/ui.xml; then
+    echo "WORD SHEET still showed Translating at capture time" >> shots/notes.log
+  fi
+  if grep -qi "Gemini" /tmp/ui.xml; then
+    echo "WORD SHEET still shows a Gemini button" >> shots/notes.log
+  fi
+else
+  echo "WORD SHEET did not open after 3 attempts - no wordsheet-translation.png written" >> shots/notes.log
 fi
 adb shell input keyevent 4; sleep 2
 # DS PR 9: ds9-reading.png is the stock-M3 Reading (Feed) sanity-check shot.
