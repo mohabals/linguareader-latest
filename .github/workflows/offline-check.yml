@@ -50,6 +50,7 @@ jobs:
             adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
             log "tap '$want'"
           }
+          count_cache() { adb shell run-as "$PKG" ls /data/data/$PKG/files 2>/dev/null | grep -c '\.json' | tr -d '\r'; }
           APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
           log "commit=${GITHUB_SHA}"
           adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
@@ -70,15 +71,47 @@ jobs:
           # translating, so wait for it to appear instead of leaving the reader
           # early and calling an empty filesDir a failure.
           i=0
-          while [ "$i" -lt 18 ]; do
-            N=$(adb shell run-as "$PKG" ls /data/data/$PKG/files 2>/dev/null | grep -c '\.json' | tr -d '\r')
-            log "wait $i cache json files: ${N:-0}"
+          while [ "$i" -lt 6 ]; do
+            N=$(count_cache)
+            log "A download route wait $i cache json files: ${N:-0}"
             [ "${N:-0}" != "0" ] && break
             sleep 10
             i=$((i+1))
           done
           shot 2b-after-wait
           log "after wait: $(texts)"
+          # Positive control: finish a whole article in the Read Live view, which
+          # is the only path that calls saveArticleToCache, then look for the file.
+          if [ "$(count_cache)" = "0" ]; then
+            log "no cache from Download; positive control through Read Live"
+            adb shell input keyevent KEYCODE_BACK; sleep 4
+            adb shell input keyevent KEYCODE_BACK; sleep 3
+            tap_text "Home" || true; sleep 8
+            dump pc0
+            B=$(grep -F 'text="WIKIPEDIA SPOTLIGHTS"' shots/pc0.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+            if [ -n "$B" ]; then
+              set -- $(printf '%s' "$B" | grep -o '[0-9]*' | tr '\n' ' ')
+              adb shell input tap $(( ($1 + $3) / 2 )) $(( $2 + 260 ))
+              log "tap spotlight card below $B"
+            else
+              log "no WIKIPEDIA SPOTLIGHTS heading"
+            fi
+            sleep 12
+            shot 2c-readlive
+            log "readlive: $(texts)"
+            i=0
+            while [ "$i" -lt 30 ]; do
+              T=$(texts)
+              N=$(count_cache)
+              log "PC wait $i cache=${N:-0} translating=$(printf '%s' "$T" | grep -c 'Translating')"
+              [ "${N:-0}" != "0" ] && break
+              sleep 10
+              i=$((i+1))
+            done
+            shot 2d-after-translate
+            log "after translate: $(texts)"
+            adb shell run-as "$PKG" ls -la /data/data/$PKG/files 2>/dev/null | head -40 >> shots/notes.log
+          fi
           adb shell input keyevent KEYCODE_BACK; sleep 4
           adb shell input keyevent KEYCODE_BACK; sleep 4
           shot 3-back-in-feed
@@ -87,7 +120,7 @@ jobs:
           # anything can be read offline, so the network only goes off if they
           # are really there.
           adb shell run-as "$PKG" ls -la /data/data/$PKG/files 2>/dev/null | head -40 >> shots/notes.log
-          CACHED=$(adb shell run-as "$PKG" ls /data/data/$PKG/files 2>/dev/null | grep -c '\.json' | tr -d '\r')
+          CACHED=$(count_cache)
           log "cache json files: ${CACHED:-0}"
           if [ "${CACHED:-0}" = "0" ]; then
             log "NO CACHE FILES: stopping before the network test, nothing was cached"
