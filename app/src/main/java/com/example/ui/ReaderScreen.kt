@@ -91,6 +91,8 @@ private fun ReaderScreenContent(
     // Scroll state is rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position when switching tabs and coming back.
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    // One scroll-derived focus source for the whole list, shared by every card.
+    val focusSource = rememberCardFocusSource(listState)
     val context = LocalContext.current
 
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
@@ -268,7 +270,7 @@ private fun ReaderScreenContent(
                         val isStoppedHere = activeStory?.lastReadIndex == index
                         // Focus drives both the scale/alpha effect and the
                         // depth: the focused card is the raised one.
-                        val cardFocus = rememberCardFocusFraction(index, listState)
+                        val cardFocus = rememberCardFocusFraction(focusSource, index)
                         SentenceItemView(
                             sentence = sentence,
                             index = index,
@@ -286,7 +288,7 @@ private fun ReaderScreenContent(
                             flatCard = true,
                             focusFraction = cardFocus,
                             modifier = Modifier
-                                .centerFocusEffect(index, listState)
+                                .centerFocusEffect(focusSource, index)
                                 .shadow(
                                     elevation = 2.dp + 8.dp * cardFocus,
                                     shape = RoundedCornerShape(20.dp),
