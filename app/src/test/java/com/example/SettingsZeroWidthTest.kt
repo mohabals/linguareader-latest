@@ -67,16 +67,25 @@ class SettingsZeroWidthTest {
     val app = ApplicationProvider.getApplicationContext<Application>()
     val viewModel = ReaderViewModel(app)
 
-    composeTestRule.setContent {
-      CompositionLocalProvider(LocalIsDarkTheme provides false) {
-        MyApplicationTheme(darkTheme = false) {
-          Box(Modifier.width(0.dp)) {
-            SettingsScreen(viewModel = viewModel)
+    try {
+      composeTestRule.setContent {
+        CompositionLocalProvider(LocalIsDarkTheme provides false) {
+          MyApplicationTheme(darkTheme = false) {
+            Box(Modifier.width(0.dp)) {
+              SettingsScreen(viewModel = viewModel)
+            }
           }
         }
       }
+      composeTestRule.waitForIdle()
+    } catch (t: Throwable) {
+      // One line, so the CI log keeps it: the CI publish step drops stack
+      // frames, and the frames are what name the row that measured itself at a
+      // negative width.
+      val frames = t.stackTrace.take(14).joinToString(" <- ") {
+        "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}"
+      }
+      throw AssertionError("zero-width render threw ${t.javaClass.name}: ${t.message} :: $frames", t)
     }
-
-    composeTestRule.waitForIdle()
   }
 }
