@@ -197,8 +197,9 @@ private fun DiscoverScreenContent(
                 .padding(top = 16.dp, start = 16.dp, end = 16.dp)
         ) {
             // Search-results mode keeps the field above the results list; in
-            // feed mode the same field is the first item of the feed list.
-            WikipediaSearchField(
+            // feed mode the same field is the first item of the feed list, so
+            // the pinned copy only exists once a search is running.
+            if (tWikiSearch.isNotEmpty()) WikipediaSearchField(
                 query = tWikiSearch,
                 onQueryChange = { q ->
                     tWikiSearch = q
