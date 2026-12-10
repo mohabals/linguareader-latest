@@ -1584,6 +1584,43 @@ fi
 # Selected-icon states, so the selected and unselected sizes can be compared.
 nav_home; sleep 1; shot navbar-icon-home
 nav_saved; sleep 1; shot navbar-icon-words
+# --- Reader header (branch header-fix): an imported Wikipedia title shows
+# without its "[WP:RU-AR]" language tag, and a long title is clamped to two
+# lines. Import runs the real import path, so the stored title still carries
+# the tag and only the header is different.
+reader_header() {
+  ensure_app; nav_discover; sleep 2
+  adb shell input keyevent 111; sleep 1
+  tap 849 234 2
+  tap 443 233 2
+  adb shell input text "International%sSpace%sStation"
+  adb shell input keyevent 66
+  sleep 20
+  if tap_text "Import" 5; then
+    for i in $(seq 1 30); do
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -q "READING:" /tmp/ui.xml; then break; fi
+      sleep 15
+    done
+    shot reader-header
+    if grep -q "READING:" shots/reader-header.xml; then
+      echo "HEADER captured in the reader" >> shots/notes.log
+    else
+      echo "HEADER capture is not the reader screen" >> shots/notes.log
+    fi
+    if grep -q "WP:" shots/reader-header.xml; then
+      echo "HEADER still shows the WP language tag" >> shots/notes.log
+    else
+      echo "HEADER tag stripped" >> shots/notes.log
+    fi
+  else
+    echo "NO ELEMENT: Import on the Wikipedia results (header capture)" >> shots/notes.log
+  fi
+  adb shell input keyevent 111; sleep 1
+  ensure_app
+}
+reader_header
 # Launcher icon: the app info page draws the app icon with the system mask, so
 # this shot shows the adaptive icon, and on Android 13+ the monochrome layer.
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null 2>&1
