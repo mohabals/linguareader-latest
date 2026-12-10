@@ -174,6 +174,7 @@ settings_repro() {
   else
     echo "REPRO: settings screen NOT on screen, repro is inconclusive" >> shots/notes.log
   fi
+  shot repro-settings-top
   crashcheck baseline
   adb shell cmd uimode night yes; sleep 6; crashcheck night-on-1
   adb shell cmd uimode night no;  sleep 6; crashcheck night-off-1
