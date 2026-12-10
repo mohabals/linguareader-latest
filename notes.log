@@ -1,0 +1,20 @@
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' at 540,2295
+tap 'Explore' at 100,2274
+shot 01-explore
+tap 'Home' at 320,2274
+shot 00-home
+tap 'Home' at 320,2274
+candidates Home: ;
+tap 'Reading' at 540,2274
+candidates Reading: 540 503 540 937 540 1371 540 1805;
+tap card 540,503
+reader NOT reached
+shot 02-reader-top
+shot 03-reader-scrolled
+shot 04-reader-halfway
+shot 05-reader-halfway2
+shot 06-reader-deep
+done
