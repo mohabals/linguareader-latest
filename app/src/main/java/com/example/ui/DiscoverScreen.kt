@@ -78,7 +78,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -166,6 +168,10 @@ private fun DiscoverScreenContent(
     // LazyListState offsets are pixels, so the collapse threshold is converted
     // from dp instead of comparing raw pixels, which differ per density.
     var typingInSearch by remember { mutableStateOf(false) }
+    // Where the caret sits. The field is rebuilt when the screen switches to
+    // results mode, and a rebuilt field starts with the caret at the front,
+    // which made typed characters land in front of the ones already there.
+    var searchSelection by remember { mutableStateOf(TextRange(0)) }
     val hasQuery = tWikiSearch.isNotEmpty()
     val collapseThresholdPx = with(LocalDensity.current) { 24.dp.roundToPx() }
 
@@ -186,6 +192,7 @@ private fun DiscoverScreenContent(
     // focus across the swap so typing continues in the field that is on screen.
     LaunchedEffect(hasQuery) {
         if (typingInSearch) {
+            searchSelection = TextRange(tWikiSearch.length)
             runCatching { searchFocusRequester.requestFocus() }
         }
     }
@@ -221,6 +228,8 @@ private fun DiscoverScreenContent(
             // the pinned copy only exists once a search is running.
             if (hasQuery) WikipediaSearchField(
                 query = tWikiSearch,
+                selection = searchSelection,
+                onSelectionChange = { searchSelection = it },
                 onQueryChange = { q ->
                     typingInSearch = true
                     tWikiSearch = q
@@ -382,6 +391,8 @@ private fun DiscoverScreenContent(
                     searchHeader = {
                         WikipediaSearchField(
                             query = tWikiSearch,
+                            selection = searchSelection,
+                            onSelectionChange = { searchSelection = it },
                             onQueryChange = { q ->
                                 typingInSearch = true
                                 tWikiSearch = q
@@ -592,11 +603,16 @@ private fun WikipediaSearchField(
     onClear: () -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    selection: TextRange = TextRange(query.length),
+    onSelectionChange: (TextRange) -> Unit = {}
 ) {
     OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                value = TextFieldValue(query, selection),
+                onValueChange = { typed ->
+                    onSelectionChange(typed.selection)
+                    onQueryChange(typed.text)
+                },
                 placeholder = { Text("Search Wikipedia") },
                 leadingIcon = {
                     Icon(
