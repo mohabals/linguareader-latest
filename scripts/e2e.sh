@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deck capture re-run: no functional change, re-triggers the screenshot run.
+# Deck capture: seed the offline badge by reloading Explore from the warm cache.
 # EXPLORE_MODE=full captures the whole tour; set it to "explore" to capture only the Explore screen.
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
@@ -355,7 +355,30 @@ deck_explore() {
     adb shell input keyevent 4; sleep 2
   done
   if [ $on_explore -eq 0 ]; then
-    sleep 4
+    # The badge only shows when loadFeed runs with a warm cache. Explore loaded
+    # its feed before the article was cached, so nudge it: switch topic and come
+    # back. If that still shows nothing, restart the app so Explore reloads from
+    # the cache. Poll the dump between tries instead of trusting a fixed sleep.
+    badge_visible() {
+      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      grep -qi "ready offline" /tmp/ui.xml
+    }
+    for w in $(seq 1 3); do badge_visible && break; sleep 10; done
+    if ! badge_visible; then
+      echo "DECK badge absent on first load, re-selecting the All topic" >> shots/notes.log
+      tap_exact "Saved" 4 || true
+      tap_exact "All" 4 || true
+      for w in $(seq 1 6); do badge_visible && break; sleep 10; done
+    fi
+    if ! badge_visible; then
+      echo "DECK badge still absent, restarting the app so Explore loads from cache" >> shots/notes.log
+      adb shell am force-stop $PKG; sleep 3
+      ensure_app
+      nav_discover; sleep 8
+      for w in $(seq 1 6); do badge_visible && break; sleep 10; done
+    fi
+    sleep 3
     shot deck-explore
     if grep -qi "ready offline" shots/deck-explore.xml; then
       echo "DECK badge visible on Explore" >> shots/notes.log
