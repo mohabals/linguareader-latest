@@ -1,0 +1,34 @@
+commit=ed1c4fcb5469253f63bcdceb036af56f7423857b
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Settings' bounds="[912,2253][1049,2295]"
+shot light-settings
+tap 'Home' bounds="[272,2253][369,2295]"
+shot light-home
+tap 'Reading' bounds="[474,2253][607,2295]"
+shot light-reading
+NO ELEMENT: Words
+shot light-words
+NO ELEMENT: Home
+reader reached
+shot light-reader-top
+shot light-reader-mid
+light theme row: 
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Settings' bounds="[912,2253][1049,2295]"
+shot dark-settings
+tap 'Home' bounds="[272,2253][369,2295]"
+shot dark-home
+tap 'Reading' bounds="[474,2253][607,2295]"
+shot dark-reading
+NO ELEMENT: Words
+shot dark-words
+NO ELEMENT: Home
+reader reached
+shot dark-reader-top
+shot dark-reader-mid
+dark theme row: 
+done
