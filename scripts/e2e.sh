@@ -330,7 +330,16 @@ deck_explore() {
   # card on the feed, which is the path the deck is built on, and wait for the
   # background translation to land before looking for the badge.
   write_tap_helper
-  tap_first_text "Download" || echo "NO ELEMENT: Download node" >> shots/notes.log
+  dl=0
+  for t in 1 2 3; do
+    if tap_first_text "Download"; then dl=1; break; fi
+    echo "download tap try $t missed (dump $(wc -c < /tmp/ui.xml 2>/dev/null) bytes, $(grep -c 'text="Download"' /tmp/ui.xml 2>/dev/null) hits, py: $(python3 /tmp/tap_center.py /tmp/ui.xml Download 2>&1 | head -1))" >> shots/notes.log
+    sleep 5
+  done
+  if [ $dl -eq 0 ]; then
+    adb shell input tap 435 1292
+    echo "download tapped by fallback coordinates" >> shots/notes.log
+  fi
   echo "tapped Download on the first feed card" >> shots/notes.log
   for i in $(seq 1 8); do
     timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
