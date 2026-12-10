@@ -1,0 +1,36 @@
+commit=5df5a58b1f5ea248332bc171dc5310d1bec695c7
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Reading' bounds="[474,2253][607,2295]"
+dark reading tab shows the deck
+shot dark-1-reader-sbs-top
+shot dark-2-reader-sbs-mid
+tap desc 'Reading options' bounds="[923,160][986,202]"
+shot dark-3-sheet
+tap 'Single Cards' bounds="[168,2052][437,2115]"
+dark cards still in reader
+shot dark-4-reader-cards-top
+shot dark-5-reader-cards-mid
+tap desc 'Reading options' bounds="[923,160][986,202]"
+tap 'Bilingual Feed' bounds="[168,1925][467,1988]"
+dark back in reader sbs
+shot dark-6-reader-sbs-back
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Reading' bounds="[474,2253][607,2295]"
+light reading tab shows the deck
+shot light-1-reader-sbs-top
+shot light-2-reader-sbs-mid
+tap desc 'Reading options' bounds="[923,160][986,209]"
+shot light-3-sheet
+tap 'Single Cards' bounds="[168,2052][437,2115]"
+light cards still in reader
+shot light-4-reader-cards-top
+shot light-5-reader-cards-mid
+tap desc 'Reading options' bounds="[923,160][986,202]"
+tap 'Bilingual Feed' bounds="[168,1925][467,1988]"
+light back in reader sbs
+shot light-6-reader-sbs-back
+done
