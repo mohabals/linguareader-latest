@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,7 +101,12 @@ fun SentenceItemView(
     showExternalTranslateButton: Boolean = true,
     translationUnavailable: Boolean = false,
     isTranslationLoading: Boolean = false,
-    selectedWord: String? = null
+    selectedWord: String? = null,
+    // Reader cards read as filled surfaces with depth instead of boxes drawn
+    // with a stroke: no border, a container tone that lifts with focus, and the
+    // caller supplies the shadow. Every other screen keeps the stroked card.
+    flatCard: Boolean = false,
+    focusFraction: Float = 0f
 ) {
     var isExpanded by remember(sentence.id) { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
@@ -136,14 +142,23 @@ fun SentenceItemView(
         label = "star_scale"
     )
 
-    // Opaque only: the card is surface in both states;
-    // expanded is distinguished by the accent border below.
-    val containerColor = MaterialTheme.colorScheme.surface
-
-    val borderStroke = if (isExpanded) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+    // Opaque only: the card is surface in both states; expanded is
+    // distinguished by the accent border below, except on the flat reader cards
+    // where there is no stroke at all and the tone carries the difference.
+    val containerColor = if (flatCard) {
+        lerp(
+            MaterialTheme.colorScheme.surfaceContainerLow,
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusFraction.coerceIn(0f, 1f)
+        )
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        MaterialTheme.colorScheme.surface
+    }
+
+    val borderStroke: BorderStroke? = when {
+        flatCard -> null
+        isExpanded -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     }
 
     Card(
@@ -533,5 +548,4 @@ fun SentenceItemView(
         }
     }
 }
-
 
