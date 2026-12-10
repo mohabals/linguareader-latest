@@ -291,6 +291,20 @@ deck_explore() {
     if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
     sleep 15
   done
+  # The offline badge counts stories that are actually in the cache, and an
+  # import through the reader does not always write one. Download the first
+  # card on the feed, which is the path the deck is built on, and wait for the
+  # background translation to land before looking for the badge.
+  tap_text "Download" 4 || true
+  echo "tapped Download on the first feed card" >> shots/notes.log
+  for i in $(seq 1 8); do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
+    sleep 15
+  done
+  echo "download wait finished" >> shots/notes.log
+
   # A blind nav tap landed in the system Files app on an earlier run and the
   # capture published that screen as if it were Explore. Only shoot once the
   # dump shows the feed itself, and write no image at all otherwise.
