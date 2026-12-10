@@ -300,14 +300,14 @@ fun WordParserHudOverlay(
             .fillMaxWidth()
             .heightIn(max = 480.dp)
             .verticalScroll(rememberScrollState())
-            // Keep the last row clear of the gesture bar: the navigation-bar
-            // inset, then the sheet's own 16dp gap.
-            .navigationBarsPadding()
+            // The sheet already sits inside the system navigation-bar inset;
+            // this is the extra gap so the last row never reads as flush with
+            // the gesture bar.
             .padding(
                 start = 16.dp,
                 top = 8.dp,
                 end = 16.dp,
-                bottom = 16.dp
+                bottom = 32.dp
             )
     ) {
         Spacer(modifier = Modifier.height(8.dp))
