@@ -1,8 +1,8 @@
 name: Explore QA v5
 
 on:
-  # Started by hand: every push to the QA branch used to re-run this, which
-  # wasted a full emulator run per commit.
+  push:
+    branches: [explore-qa2]
   workflow_dispatch:
 
 jobs:
