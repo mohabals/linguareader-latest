@@ -801,9 +801,8 @@ private fun FeedCard(
                     // is several times the pixels this 180dp box can show, and
                     // that decode happens on the frame the card scrolls in.
                     val density = LocalDensity.current
-                    val cardWidthPx = with(density) {
-                        LocalConfiguration.current.screenWidthDp.dp.roundToPx()
-                    }
+                    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+                    val cardWidthPx = with(density) { screenWidthDp.dp.roundToPx() }
                     val imageHeightPx = with(density) { 180.dp.roundToPx() }
                     val imageRequest = remember(imageUrl, cardWidthPx, imageHeightPx) {
                         ImageRequest.Builder(LocalContext.current)
