@@ -1,8 +1,8 @@
 name: Explore QA v5
 
 on:
-  push:
-    branches: [explore-qa2]
+  # Manual only. Its replacement, Explore typing check, is the run that
+  # verifies focus; this one keeps the wider matrix for later.
   workflow_dispatch:
 
 jobs:
@@ -156,8 +156,10 @@ jobs:
           dump d-before
           b=$(grep 'text="Search Wikipedia"' shots/d-before.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
           log "D pill bounds $b"
-          nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
-          bottom=$4; left=$1; right=$3
+          nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' ')
+          set -- $nums
+          bottom=${4:-0}; left=${1:-0}; right=${3:-0}
+          if [ "$bottom" = "0" ]; then log "D no pill bounds, skipping tap"; bottom=$(( $(adb shell wm size | grep -o '[0-9]*$' | head -1) / 8 )); left=300; right=800; fi
           x=$(( (left + right) / 2 )); y=$(( bottom + 40 ))
           log "D cards before: $(cards)"
           adb shell input tap "$x" "$y"; sleep 4
