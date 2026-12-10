@@ -2,7 +2,7 @@ name: Explore touch QA
 
 on:
   push:
-    branches: [explore-touch]
+    branches: [explore-touch, explore-qa2]
   workflow_dispatch:
 
 jobs:
@@ -132,15 +132,25 @@ jobs:
           dump t3-after-like
           if grep -qi 'content-desc="Unlike"\|content-desc="Liked"' shots/t3-after-like.xml; then log "T3 like registered"; else log "T3 like state not detected"; fi
 
-          # T4: flicker around the threshold. Small slow swipes near the heading.
+          # T4: flicker around the threshold. Start from a state where the pill
+          # is really up, otherwise every cycle reports "off" and proves nothing.
           back_to_top
-          adb shell input swipe 540 1900 540 1400 400; sleep 1
+          got=""
+          for i in 1 2 3 4 5 6 7 8; do
+            adb shell input swipe 540 1900 540 1300 400; sleep 2
+            if pill_present; then got="yes"; log "T4 pill up after $i scrolls"; break; fi
+          done
+          if [ -z "$got" ]; then log "T4 ABORT: pill never appeared, flicker not tested"; log done; exit 0; fi
           toggles=0; prev=""
           for i in 1 2 3 4 5 6; do
-            adb shell input swipe 540 1300 540 1200 500; sleep 1
-            adb shell input swipe 540 1200 540 1300 500; sleep 1
+            adb shell input swipe 540 1300 540 1240 600; sleep 1
             if pill_present; then cur="on"; else cur="off"; fi
-            log "T4 cycle $i pill=$cur"
+            log "T4 cycle $i after down 60 pill=$cur"
+            if [ -n "$prev" ] && [ "$prev" != "$cur" ]; then toggles=$((toggles+1)); fi
+            prev=$cur
+            adb shell input swipe 540 1240 540 1300 600; sleep 1
+            if pill_present; then cur="on"; else cur="off"; fi
+            log "T4 cycle $i after up 60 pill=$cur"
             if [ -n "$prev" ] && [ "$prev" != "$cur" ]; then toggles=$((toggles+1)); fi
             prev=$cur
           done
