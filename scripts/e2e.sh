@@ -339,15 +339,31 @@ deck_explore() {
     if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
     sleep 15
   done
-  ensure_app
-  nav_discover; sleep 3
-  tap 849 234 2      # clear any leftover search query so the feed itself shows
-  sleep 8
-  shot deck-explore
-  if grep -qi "ready offline" shots/deck-explore.xml; then
-    echo "DECK badge visible on Explore" >> shots/notes.log
+  # A blind nav tap landed in the system Files app on an earlier run and the
+  # capture published that screen as if it were Explore. Only shoot once the
+  # dump shows the feed itself, and write no image at all otherwise.
+  on_explore=1
+  for attempt in 1 2 3; do
+    ensure_app
+    nav_discover; sleep 4
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "For you" /tmp/ui.xml && grep -qi "Search Wikipedia" /tmp/ui.xml; then
+      on_explore=0
+      break
+    fi
+    adb shell input keyevent 4; sleep 2
+  done
+  if [ $on_explore -eq 0 ]; then
+    sleep 4
+    shot deck-explore
+    if grep -qi "ready offline" shots/deck-explore.xml; then
+      echo "DECK badge visible on Explore" >> shots/notes.log
+    else
+      echo "DECK badge NOT visible (nothing cached yet, or the deck did not seed)" >> shots/notes.log
+    fi
   else
-    echo "DECK badge NOT visible (nothing cached yet, or the deck did not seed)" >> shots/notes.log
+    echo "DECK capture skipped: never got to the Explore feed" >> shots/notes.log
   fi
 }
 deck_explore
