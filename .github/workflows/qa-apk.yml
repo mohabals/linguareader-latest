@@ -1,0 +1,48 @@
+name: QA APK (beta-signed, from a QA branch)
+
+# The bridge build exists for one reason: the app already on the phone was signed
+# with the beta debug key, so a lab-key build cannot install over it. This build
+# is signed with the beta key, installs over the existing app without an
+# uninstall, and carries the JSON export so the user can move their data.
+# The lab-key build (apk-<sha>) stays the real build.
+# v3: rebuild after the atomic restore fix, the debug backup self-test and the new e2e pass.
+
+on:
+  push:
+    branches: [qa-build-focus-explore]
+  workflow_dispatch:
+
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Restore the beta debug keystore
+        run: |
+          echo "${{ secrets.BETA_DEBUG_KEYSTORE_B64 }}" | base64 -d > debug.keystore
+          keytool -list -keystore debug.keystore -storepass android | grep -i 'SHA-256'
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
+      - name: Publish private release
+        env:
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+        run: |
+          SHA=$(git rev-parse HEAD)
+          SHORT=${SHA:0:7}
+          cp app/build/outputs/apk/debug/*.apk "BilingualReaderQA-${SHORT}.apk"
+          ls -l BilingualReaderQA-*.apk
+          if gh release view "qa-${SHORT}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "qa-${SHORT}" "BilingualReaderQA-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "qa-${SHORT}" "BilingualReaderQA-${SHORT}.apk" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Bilingual Reader QA APK ${SHORT} (beta key)" --notes "QA debug APK built from qa-build-focus-explore at $SHA: reader focus line (lowered) plus the Explore scroll fixes, signed with the beta debug key so it installs over the app already on the phone"
+          fi
