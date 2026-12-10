@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -40,112 +40,130 @@ jobs:
           log() { echo "$*" >> shots/notes.log; }
           shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
           dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
-          texts() { dump ui-tmp; grep -o 'text="[^"]\{4,\}"' shots/ui-tmp.xml | sed -n '1,12p' | tr '\n' '|'; echo ""; }
+          texts() { dump ui-tmp; grep -o 'text="[^"]\{4,\}"' shots/ui-tmp.xml | sed -n '1,10p' | tr '\n' '|'; echo ""; }
+          bounds_of_text() {
+            local want="$1" file="${2:-shots/ui-tmp.xml}"
+            grep -F "text=\"$want\"" "$file" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1
+          }
           tap_text() {
             local want="$1" b nums
             dump ui-tmp
-            b=$(grep -F "text=\"$want\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+            b=$(bounds_of_text "$want")
             [ -z "$b" ] && { log "NO ELEMENT: $want"; return 1; }
             nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
             adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-            log "tap '$want'"
+            log "tap '$want' $b"
           }
           count_cache() { adb shell run-as "$PKG" ls /data/data/$PKG/files 2>/dev/null | grep -c '\.json' | tr -d '\r'; }
+          launch() {
+            adb shell am force-stop "$PKG"; sleep 2
+            adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+            tap_text "Wait" || true
+          }
+          to_explore() {
+            tap_text "Browse as guest" || true; sleep 10
+            tap_text "Explore" || true; sleep 8
+          }
+          # The offline list is the "Saved offline" block inside the Explore feed,
+          # so scroll until it is on screen. Logs how many swipes it took.
+          find_offline_list() {
+            local i=0 b
+            while [ "$i" -lt 30 ]; do
+              dump scan
+              if b=$(bounds_of_text "Saved offline" shots/scan.xml); then
+                log "offline list found after $i swipes at $b"
+                return 0
+              fi
+              adb shell input swipe 540 1800 540 500 150; sleep 2
+              i=$((i+1))
+            done
+            log "offline list NOT found after $i swipes"
+            return 1
+          }
+          # First cached article title in the list: the next text element after
+          # the "Saved offline" heading in dump order.
+          first_offline_title() {
+            awk '/Saved offline/{f=1;next} f && /text="/{print;exit}' shots/scan.xml \
+              | grep -o 'text="[^"]*"' | head -1 | sed 's/^text="//;s/"$//'
+          }
           APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
           log "commit=${GITHUB_SHA}"
           adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
           adb shell settings put global hide_error_dialogs 1
-          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
-          tap_text "Browse as guest" || true
-          sleep 10
-          tap_text "Explore" || true
-          sleep 8
+          launch
+          to_explore
           shot 1-explore-online
           log "online feed: $(texts)"
-          # Cache something: the card's own Download action saves it for offline.
+          # Step 1: the card's Download action must put the article on disk.
           tap_text "Download" || true
           sleep 12
-          shot 2-after-read
-          log "after read: $(texts)"
-          # The cache file is written only when the whole article finishes
-          # translating, so wait for it to appear instead of leaving the reader
-          # early and calling an empty filesDir a failure.
+          shot 2-after-download
+          log "after download: $(texts)"
           i=0
-          while [ "$i" -lt 6 ]; do
+          while [ "$i" -lt 24 ]; do
             N=$(count_cache)
-            log "A download route wait $i cache json files: ${N:-0}"
+            log "download wait $i cache json files: ${N:-0}"
             [ "${N:-0}" != "0" ] && break
             sleep 10
             i=$((i+1))
           done
-          shot 2b-after-wait
-          log "after wait: $(texts)"
-          # Positive control: finish a whole article in the Read Live view, which
-          # is the only path that calls saveArticleToCache, then look for the file.
-          if [ "$(count_cache)" = "0" ]; then
-            log "no cache from Download; positive control through Read Live"
-            adb shell input keyevent KEYCODE_BACK; sleep 4
-            adb shell input keyevent KEYCODE_BACK; sleep 3
-            tap_text "Home" || true; sleep 8
-            dump pc0
-            B=$(grep -F 'text="WIKIPEDIA SPOTLIGHTS"' shots/pc0.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
-            if [ -n "$B" ]; then
-              set -- $(printf '%s' "$B" | grep -o '[0-9]*' | tr '\n' ' ')
-              adb shell input tap $(( ($1 + $3) / 2 )) $(( $2 + 260 ))
-              log "tap spotlight card below $B"
-            else
-              log "no WIKIPEDIA SPOTLIGHTS heading"
-            fi
-            sleep 12
-            shot 2c-readlive
-            log "readlive: $(texts)"
-            i=0
-            while [ "$i" -lt 30 ]; do
-              T=$(texts)
-              N=$(count_cache)
-              log "PC wait $i cache=${N:-0} translating=$(printf '%s' "$T" | grep -c 'Translating')"
-              [ "${N:-0}" != "0" ] && break
-              sleep 10
-              i=$((i+1))
-            done
-            shot 2d-after-translate
-            log "after translate: $(texts)"
-            adb shell run-as "$PKG" ls -la /data/data/$PKG/files 2>/dev/null | head -40 >> shots/notes.log
-          fi
-          adb shell input keyevent KEYCODE_BACK; sleep 4
-          adb shell input keyevent KEYCODE_BACK; sleep 4
-          shot 3-back-in-feed
-          log "feed after caching: $(texts)"
-          # What is on disk right now: the cache files are the evidence that
-          # anything can be read offline, so the network only goes off if they
-          # are really there.
           adb shell run-as "$PKG" ls -la /data/data/$PKG/files 2>/dev/null | head -40 >> shots/notes.log
           CACHED=$(count_cache)
-          log "cache json files: ${CACHED:-0}"
+          log "cache json files after download: ${CACHED:-0}"
           if [ "${CACHED:-0}" = "0" ]; then
-            log "NO CACHE FILES: stopping before the network test, nothing was cached"
-            shot 3b-no-cache
+            shot 2b-no-cache
+            log "NO CACHE FILES: Download still saves nothing, stopping"
             log done
             exit 0
           fi
-          # Now with no network at all.
+          # Step 2: the downloaded article has to show up in the offline list.
+          launch
+          to_explore
+          if find_offline_list; then
+            cp shots/scan.xml shots/3-offline-list.xml
+            TITLE=$(first_offline_title)
+            log "first offline article: '$TITLE'"
+            shot 3-offline-list
+            adb shell input swipe 540 1500 540 900 300; sleep 2
+            shot 3b-offline-list-below
+          else
+            shot 3-offline-list-missing
+            log "offline list: $(texts)"
+          fi
+          # Step 3: with no network at all, reopen the cached article and prove
+          # it renders. Force-stop first so nothing is left in memory.
           adb shell svc wifi disable; adb shell svc data disable; sleep 3
           adb shell settings put global airplane_mode_on 1
           adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1
           sleep 3
-          adb shell am force-stop "$PKG"; sleep 2
-          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          launch
           shot 4-offline-launch
           log "offline launch: $(texts)"
-          tap_text "Explore" || true; sleep 8
+          to_explore
           shot 5-offline-explore
           log "offline explore: $(texts)"
-          tap_text "Saved" || true; sleep 5
-          shot 6-offline-section
-          log "offline section: $(texts)"
-          tap_text "Downloaded" || tap_text "Offline" || true; sleep 5
-          shot 7-offline-list
-          log "offline list: $(texts)"
+          if find_offline_list; then
+            TITLE=$(first_offline_title)
+            log "offline reopen target: '$TITLE'"
+            tap_text "$TITLE" || true
+            sleep 15
+            shot 6-offline-article
+            log "offline article: $(texts)"
+            dump 6-offline-article
+            if grep -q 'text="CARD #1"' shots/6-offline-article.xml; then
+              log "OFFLINE ARTICLE RENDERED: CARD #1 present"
+            else
+              log "OFFLINE ARTICLE DID NOT RENDER: no CARD #1"
+            fi
+            adb shell input swipe 540 1600 540 1000 600; sleep 3
+            shot 6b-offline-article-mid
+          else
+            shot 6-offline-list-missing
+            log "offline list missing with no network: $(texts)"
+          fi
+          adb shell settings put global airplane_mode_on 0
+          adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1
+          adb shell svc wifi enable; adb shell svc data enable
           log done
           EOS
           chmod +x offline.sh
@@ -158,6 +176,10 @@ jobs:
           disable-animations: true
           script: |
             adb shell settings put global hide_error_dialogs 1
+            adb shell settings put global anr_show_background 0
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
             bash offline.sh
       - name: Publish shots
         if: always()
