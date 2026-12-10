@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,14 +14,93 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-// DS PR 9 (ds-9-stock-m3): the custom focus/scale effect is removed —
-// stock Material Design 3 only, no custom effect on reader cards.
+// DS PR 9 (ds-9-stock-m3) removed this effect to keep the reader on stock M3.
+// Restored on Dec 10 at Mohab's request, from his recording of the older build:
+// the card at the top of the list is the focused one at full size and full
+// opacity, the cards above and below it sit at 0.97 scale and 0.7 alpha, and
+// the focus crossfades from one card to the next as the list scrolls.
+fun Modifier.centerFocusEffect(
+    itemIndex: Int,
+    listState: LazyListState
+): Modifier = this.composed {
+    val scaleAndAlpha by remember(itemIndex, listState) {
+        derivedStateOf {
+            val firstVisibleIndex = listState.firstVisibleItemIndex
+            val firstVisibleOffset = listState.firstVisibleItemScrollOffset
+
+            val layoutInfo = listState.layoutInfo
+            val visibleItems = layoutInfo.visibleItemsInfo
+            val firstVisibleItem = visibleItems.find { it.index == firstVisibleIndex }
+            val firstVisibleSize = firstVisibleItem?.size ?: 1
+
+            val fraction = if (firstVisibleSize > 0) {
+                (firstVisibleOffset.toFloat() / firstVisibleSize).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+
+            when {
+                itemIndex < firstVisibleIndex -> Pair(0.97f, 0.7f)
+                itemIndex == firstVisibleIndex -> {
+                    val progress = 1f - fraction
+                    Pair(0.97f + progress * 0.03f, 0.7f + progress * 0.3f)
+                }
+                itemIndex == firstVisibleIndex + 1 -> {
+                    val progress = fraction
+                    Pair(0.97f + progress * 0.03f, 0.7f + progress * 0.3f)
+                }
+                else -> Pair(0.97f, 0.7f)
+            }
+        }
+    }
+
+    this.graphicsLayer {
+        scaleX = scaleAndAlpha.first
+        scaleY = scaleAndAlpha.first
+        alpha = scaleAndAlpha.second
+    }
+}
+
+/**
+ * How focused a card is, from 0 (one of the dimmed neighbours) to 1 (the card
+ * at the top of the list). The reader uses it for depth: the focused card sits
+ * raised, its neighbours sit flat, and the two crossfade over the same scroll
+ * fraction the scale/alpha effect uses.
+ */
+@Composable
+fun rememberCardFocusFraction(itemIndex: Int, listState: LazyListState): Float {
+    val fraction by remember(itemIndex, listState) {
+        derivedStateOf {
+            val firstVisibleIndex = listState.firstVisibleItemIndex
+            val firstVisibleOffset = listState.firstVisibleItemScrollOffset
+            val firstVisibleItem = listState.layoutInfo.visibleItemsInfo
+                .find { it.index == firstVisibleIndex }
+            val firstVisibleSize = firstVisibleItem?.size ?: 1
+            val scrolled = if (firstVisibleSize > 0) {
+                (firstVisibleOffset.toFloat() / firstVisibleSize).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            when (itemIndex) {
+                firstVisibleIndex -> 1f - scrolled
+                firstVisibleIndex + 1 -> scrolled
+                else -> 0f
+            }
+        }
+    }
+    return fraction
+}
 
 /**
  * Header shared by the auth screens: the app mark in a primary-container
