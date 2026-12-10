@@ -305,62 +305,59 @@ private fun SettingsScreenContent(
             val isGuest = user.email.contains("guest") || user.uid == "guest_user_uid" || user.uid.startsWith("simulated_")
             val isVerified = !isGuest && (user.isVerified || viewModel.authRepository.isEmailVerified())
 
-            ListItem(
-                headlineContent = {
+            // Plain Row + Column, not a Material ListItem: ListItem computes
+            // an intrinsic supporting width as (maxWidth - insets) with no
+            // clamp, so a transient ~0-width measure after activity
+            // recreation gives a negative width (maxWidth(-242)) and throws.
+            // A Row distributes the available width and never computes that
+            // number, so a zero-width render lays out instead of throwing.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AccountCircle,
+                        contentDescription = "Profile",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         user.name.ifEmpty { "Language Learner" },
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                },
-                supportingContent = {
-                    // Guard against maxWidth(-242): when this ListItem is
-                    // measured at ~0 width (transient first pass after
-                    // activity recreation), its intrinsic supporting width
-                    // goes negative (0 - 242px of avatar + gaps + padding).
-                    // fillMaxWidth() clamps that intrinsic width to >= 0, so
-                    // the Text/Row below are never measured with a negative
-                    // maxWidth. No visual change: the Column already spans
-                    // the ListItem text width and its content is left-aligned.
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(user.email, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isVerified) Icons.Default.Verified else Icons.Default.Shield,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = if (isGuest) "Guest mode, not synced" else if (isVerified) "Verified account" else "Email verification pending",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                },
-                leadingContent = {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
+                    Text(user.email, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.AccountCircle,
-                            contentDescription = "Profile",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(32.dp)
+                            imageVector = if (isVerified) Icons.Default.Verified else Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = if (isGuest) "Guest mode, not synced" else if (isVerified) "Verified account" else "Email verification pending",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
-                },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-            )
+                }
+            }
 
             if (!isVerified && !isGuest) {
                 SettingsDivider()
@@ -426,16 +423,20 @@ private fun SettingsScreenContent(
                 }
             )
         } else {
-            ListItem(
-                headlineContent = { Text("Not signed in", style = MaterialTheme.typography.titleMedium) },
-                supportingContent = {
-                    Text(
-                        "Sign in to keep your profile and story list in the cloud.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-            )
+            // Plain Column, not a ListItem (same reason as the account row
+            // above: ListItem's intrinsic supporting width goes negative at
+            // ~0 width and throws maxWidth(-84) for this row's 32dp insets).
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                Text("Not signed in", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Sign in to keep your profile and story list in the cloud.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
 
         // --------------------------------------------------------- Backup & restore
