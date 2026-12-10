@@ -1,0 +1,100 @@
+name: Explore baseline
+
+on:
+  push:
+    branches: [explore-base]
+  workflow_dispatch:
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write baseline script
+        run: |
+          cat > base.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          ACT=$PKG/com.example.MainActivity
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          center_of() {
+            local b nums
+            b=$(grep -F "text=\"$1\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+            [ -z "$b" ] && return 1
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' ')
+            set -- $nums
+            echo $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+          }
+          tap_exact() {
+            local want="$1" tries="${2:-1}" i=0 c
+            while [ "$i" -lt "$tries" ]; do
+              dump ui-tmp
+              if c=$(center_of "$want"); then adb shell input tap $c; log "tap '$want' at $c"; return 0; fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO ELEMENT: $want"; return 1
+          }
+          tap_any() { local w; for w in "$@"; do tap_exact "$w" 1 && return 0; done; return 1; }
+          dismiss() { dump dlg; if grep -q "isn.t responding" shots/dlg.xml; then tap_any "Wait" "Close app" "OK" && sleep 2; fi; }
+
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "commit=${GITHUB_SHA}"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"; sleep 10; dismiss
+          adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 10; dismiss
+          tap_exact "Explore" 3 && sleep 7 && dismiss
+          shot base-explore-top
+          adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1
+          for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1900 540 800 300; sleep 1; done
+          adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt 2>&1
+          grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile" shots/gfxinfo.txt | head -6 >> shots/notes.log
+          shot base-explore-scrolled
+          log done
+          EOS
+          chmod +x base.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            bash base.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b qa-shots-explore-base
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Baseline shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shots-explore-base
