@@ -1,0 +1,71 @@
+commit=345e49dd2378008af60a1f375696786bc7d9135f
+Performing Streamed Install
+Success
+tap 'Browse as guest'
+tap 'Explore'
+shot 1-explore-online
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Jenni Rivera"|text="Dolores Janney Rivera Saavedra (Long Beach, California, 2 de julio de 1969-Iturbide, Nuevo León, 9 de diciembre de 2012), conocida  como Jenni Rivera, fue una cantante estadounidense. En Estados Unidos y México se estima que vendió 25 millones de discos,​​ lo que la convierte en la intérprete de banda sinaloense con mayor éxito comercial.​​​ Varios medios de comunicación incluyendo CNN, Billboard, Fox News y el New York Times la etiquetaron como la figura femenina más importante y de mayor venta en el género de la música regional mexicana.​​​​ También llegó a ser nominada a cuatro Premios Grammy.​&#10;Jenni Rivera comenzó a grabar música en 1991."|text="Like"|text="Download"|text="Save"|text="Global Voices"|
+tap 'Download'
+shot 2-after-read
+after read: text="Search Wikipedia"|text="Translating sentence blocks into English..."|text="Explore"|text="Home"|text="Reading"|text="Words"|text="Settings"|
+A download route wait 0 cache json files: 0
+A download route wait 1 cache json files: 0
+A download route wait 2 cache json files: 0
+A download route wait 3 cache json files: 0
+A download route wait 4 cache json files: 0
+A download route wait 5 cache json files: 0
+shot 2b-after-wait
+after wait: text="Search Wikipedia"|text="Translating sentence blocks into English..."|text="Explore"|text="Home"|text="Reading"|text="Words"|text="Settings"|
+no cache from Download; positive control through Read Live
+NO ELEMENT: Home
+no WIKIPEDIA SPOTLIGHTS heading
+shot 2c-readlive
+readlive: text="Thu, Dec 10"|text="Gmail"|text="Photos"|text="YouTube"|text="Phone"|text="Messages"|text="Chrome"|text="Bilingual Reader"|
+PC wait 0 cache=0 translating=0
+PC wait 1 cache=0 translating=0
+PC wait 2 cache=0 translating=0
+PC wait 3 cache=0 translating=0
+PC wait 4 cache=0 translating=0
+PC wait 5 cache=0 translating=0
+PC wait 6 cache=0 translating=0
+PC wait 7 cache=0 translating=0
+PC wait 8 cache=0 translating=0
+PC wait 9 cache=0 translating=0
+PC wait 10 cache=0 translating=0
+PC wait 11 cache=0 translating=0
+PC wait 12 cache=0 translating=0
+PC wait 13 cache=0 translating=0
+PC wait 14 cache=0 translating=0
+PC wait 15 cache=0 translating=0
+PC wait 16 cache=0 translating=0
+PC wait 17 cache=0 translating=0
+PC wait 18 cache=0 translating=0
+PC wait 19 cache=0 translating=0
+PC wait 20 cache=0 translating=0
+PC wait 21 cache=0 translating=0
+PC wait 22 cache=0 translating=0
+PC wait 23 cache=0 translating=0
+PC wait 24 cache=0 translating=0
+PC wait 25 cache=0 translating=0
+PC wait 26 cache=0 translating=0
+PC wait 27 cache=0 translating=0
+PC wait 28 cache=0 translating=0
+PC wait 29 cache=0 translating=0
+shot 2d-after-translate
+after translate: text="Thu, Dec 10"|text="Gmail"|text="Photos"|text="YouTube"|text="Phone"|text="Messages"|text="Chrome"|text="Bilingual Reader"|
+total 32
+drwxrwx--x 3 u0_a192 u0_a192 4096 2026-12-10 23:33 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-10 23:32 ..
+drwx------ 2 u0_a192 u0_a192 4096 2026-12-10 23:32 datastore
+-rw------- 1 u0_a192 u0_a192   24 2026-12-10 23:33 profileInstalled
+shot 3-back-in-feed
+feed after caching: text="Thu, Dec 10"|text="Gmail"|text="Photos"|text="YouTube"|text="Phone"|text="Messages"|text="Chrome"|text="Bilingual Reader"|
+total 32
+drwxrwx--x 3 u0_a192 u0_a192 4096 2026-12-10 23:33 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-10 23:32 ..
+drwx------ 2 u0_a192 u0_a192 4096 2026-12-10 23:32 datastore
+-rw------- 1 u0_a192 u0_a192   24 2026-12-10 23:33 profileInstalled
+cache json files: 0
+NO CACHE FILES: stopping before the network test, nothing was cached
+shot 3b-no-cache
+done
