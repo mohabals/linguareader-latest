@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -64,27 +64,23 @@ jobs:
             tap_text "Browse as guest" || true; sleep 10
             tap_text "Explore" || true; sleep 8
           }
-          # The offline list is the "Saved offline" block inside the Explore feed,
-          # so scroll until it is on screen. Logs how many swipes it took.
-          find_offline_list() {
-            local i=0 b
-            while [ "$i" -lt 30 ]; do
-              dump scan
-              if b=$(bounds_of_text "Saved offline" shots/scan.xml); then
-                log "offline list found after $i swipes at $b"
-                return 0
-              fi
-              adb shell input swipe 540 1800 540 500 150; sleep 2
-              i=$((i+1))
-            done
-            log "offline list NOT found after $i swipes"
-            return 1
-          }
-          # First cached article title in the list: the next text element after
-          # the "Saved offline" heading in dump order.
+          # First cached article title: the next text element after the heading.
           first_offline_title() {
-            awk '/Saved offline/{f=1;next} f && /text="/{print;exit}' shots/scan.xml \
+            awk '/Saved offline/{f=1;next} f && /text="/{print;exit}' shots/ui-tmp.xml \
               | grep -o 'text="[^"]*"' | head -1 | sed 's/^text="//;s/"$//'
+          }
+          # The block must be on screen without any scrolling.
+          report_block() {
+            local tag="$1" b
+            dump "$tag"
+            if b=$(bounds_of_text "Saved offline" "shots/$tag.xml"); then
+              log "$tag Saved offline visible without scrolling at $b"
+              TITLE=$(first_offline_title)
+              log "$tag first cached article: '$TITLE'"
+              return 0
+            fi
+            log "$tag Saved offline NOT visible without scrolling"
+            return 1
           }
           APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
           log "commit=${GITHUB_SHA}"
@@ -92,13 +88,11 @@ jobs:
           adb shell settings put global hide_error_dialogs 1
           launch
           to_explore
-          shot 1-explore-online
+          shot 1-explore-online-before-download
           log "online feed: $(texts)"
-          # Step 1: the card's Download action must put the article on disk.
+          # Step 1: Download must put the article on disk.
           tap_text "Download" || true
           sleep 12
-          shot 2-after-download
-          log "after download: $(texts)"
           i=0
           while [ "$i" -lt 24 ]; do
             N=$(count_cache)
@@ -111,55 +105,47 @@ jobs:
           CACHED=$(count_cache)
           log "cache json files after download: ${CACHED:-0}"
           if [ "${CACHED:-0}" = "0" ]; then
-            shot 2b-no-cache
-            log "NO CACHE FILES: Download still saves nothing, stopping"
+            shot 2-no-cache
+            log "NO CACHE FILES: Download saves nothing, stopping"
             log done
             exit 0
           fi
-          # Step 2: the downloaded article has to show up in the offline list.
+          # Step 2: online, with a full feed, the block is on screen at the top.
           launch
           to_explore
-          if find_offline_list; then
-            cp shots/scan.xml shots/3-offline-list.xml
-            TITLE=$(first_offline_title)
-            log "first offline article: '$TITLE'"
-            shot 3-offline-list
-            adb shell input swipe 540 1500 540 900 300; sleep 2
-            shot 3b-offline-list-below
+          if report_block 3-online-block; then
+            shot 3-online-block
           else
-            shot 3-offline-list-missing
-            log "offline list: $(texts)"
+            shot 3-online-block-missing
+            log "online state: $(texts)"
           fi
-          # Step 3: with no network at all, reopen the cached article and prove
-          # it renders. Force-stop first so nothing is left in memory.
+          # Step 3: with no network the feed is empty, and the block must still
+          # be there so the article can be opened.
           adb shell svc wifi disable; adb shell svc data disable; sleep 3
           adb shell settings put global airplane_mode_on 1
           adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1
           sleep 3
           launch
-          shot 4-offline-launch
-          log "offline launch: $(texts)"
           to_explore
-          shot 5-offline-explore
+          shot 4-offline-explore
           log "offline explore: $(texts)"
-          if find_offline_list; then
-            TITLE=$(first_offline_title)
-            log "offline reopen target: '$TITLE'"
+          if report_block 4-offline-empty-block; then
+            shot 4-offline-empty-block
             tap_text "$TITLE" || true
             sleep 15
-            shot 6-offline-article
-            log "offline article: $(texts)"
-            dump 6-offline-article
-            if grep -q 'text="CARD #1"' shots/6-offline-article.xml; then
+            shot 5-offline-article
+            dump 5-offline-article
+            if grep -q 'text="CARD #1"' shots/5-offline-article.xml; then
               log "OFFLINE ARTICLE RENDERED: CARD #1 present"
             else
               log "OFFLINE ARTICLE DID NOT RENDER: no CARD #1"
             fi
+            log "offline article: $(texts)"
             adb shell input swipe 540 1600 540 1000 600; sleep 3
-            shot 6b-offline-article-mid
+            shot 5b-offline-article-mid
           else
-            shot 6-offline-list-missing
-            log "offline list missing with no network: $(texts)"
+            shot 4-offline-empty-block-missing
+            log "offline empty state: $(texts)"
           fi
           adb shell settings put global airplane_mode_on 0
           adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1
