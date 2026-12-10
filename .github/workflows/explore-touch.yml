@@ -1,0 +1,250 @@
+name: Explore touch QA
+
+on:
+  push:
+    branches: [explore-touch, explore-qa2]
+  workflow_dispatch:
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write touch script
+        run: |
+          cat > touch.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          ACT=$PKG/com.example.MainActivity
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          center_of() {
+            local b nums
+            b=$(grep -F "text=\"$1\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+            [ -z "$b" ] && return 1
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' ')
+            set -- $nums
+            echo $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+          }
+          tap_exact() {
+            local want="$1" tries="${2:-1}" i=0 c
+            while [ "$i" -lt "$tries" ]; do
+              dump ui-tmp
+              if c=$(center_of "$want"); then
+                adb shell input tap $c; log "tap '$want' at $c"; return 0
+              fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO ELEMENT: $want"; return 1
+          }
+          tap_any() { local w; for w in "$@"; do tap_exact "$w" 1 && return 0; done; return 1; }
+          dismiss() {
+            dump dlg
+            if grep -q "isn.t responding" shots/dlg.xml; then
+              tap_any "Wait" "Close app" "OK" && { log "dismissed ANR"; sleep 2; }
+            fi
+          }
+          pill_bounds() {
+            dump ui-tmp
+            grep -F 'text="Search Wikipedia"' shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1
+          }
+          pill_present() { pill_bounds >/dev/null && [ -n "$(pill_bounds)" ]; }
+          scroll_two() { adb shell input swipe 540 1900 540 800 300; sleep 2; adb shell input swipe 540 1900 540 800 300; sleep 2; }
+          back_to_top() { for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 800 540 1900 200; sleep 1; done; sleep 2; }
+
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "commit=${GITHUB_SHA}"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell am start -n "$ACT" >/dev/null 2>&1
+          sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"
+          sleep 10
+          dismiss
+          tap_exact "Explore" 2 && sleep 6 && dismiss
+          scroll_two
+          shot t0-pill-shown
+          dump t0-pill-shown
+
+          B=$(pill_bounds)
+          log "pill bounds=$B"
+          if [ -z "$B" ]; then log "ABORT: pill not found"; log done; exit 0; fi
+          nums=$(printf '%s' "$B" | grep -o '[0-9]*' | tr '\n' ' ')
+          set -- $nums
+          PX1=$1; PY1=$2; PX2=$3; PY2=$4
+          CX=$(( (PX1 + PX2) / 2 ))
+          log "pill x=$PX1..$PX2 y=$PY1..$PY2"
+
+          # T1: tap the middle of the pill band. Search should open.
+          adb shell input tap $CX $(( (PY1 + PY2) / 2 )); sleep 4
+          shot t1-tap-pill-center
+          dump t1-tap-pill-center
+          if grep -q 'text="For you"' shots/t1-tap-pill-center.xml; then log "T1 pill tap returned to top (search path)"; else log "T1 pill tap did NOT return to top"; fi
+          if grep -q 'focused="true"' shots/t1-tap-pill-center.xml; then log "T1 keyboard/field focused"; else log "T1 no focus"; fi
+          adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+
+          # T2: tap just under the pill (card body). A card should open, not search.
+          scroll_two
+          dump t2-before
+          adb shell input tap $CX $(( PY2 + 40 )); sleep 5
+          shot t2-tap-under-pill
+          dump t2-tap-under-pill
+          if grep -q 'text="For you"' shots/t2-tap-under-pill.xml; then log "T2 tap under pill went to SEARCH (missed card tap)"; else log "T2 tap under pill did not go to search"; fi
+          if grep -q 'content-desc="Go Home"' shots/t2-tap-under-pill.xml; then log "T2 a card opened (reader/article screen)"; else log "T2 no article screen detected"; fi
+          adb shell input keyevent 4; sleep 3
+
+          # T3: card action while the pill is up. The earlier attempt dumped the
+          # launcher, so relaunch and prove the app is on Explore before looking
+          # for the Like node. Find the node by description, then by text,
+          # scrolling until it is on screen; never fall through to a blind tap.
+          adb shell am force-stop "$PKG"; sleep 2
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"
+          sleep 8
+          tap_exact "Explore" 2 && sleep 6 && dismiss
+          scroll_two
+          if pill_present; then log "T3 pill up before like=yes"; else log "T3 pill up before like=no"; fi
+          LIKE_B=""; tries=0
+          while [ "$tries" -lt 6 ]; do
+            dump t3-before
+            LIKE_B=$(grep -F 'content-desc="Like"' shots/t3-before.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+            [ -z "$LIKE_B" ] && LIKE_B=$(grep -F 'text="Like"' shots/t3-before.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"')
+            [ -n "$LIKE_B" ] && break
+            adb shell input swipe 540 1600 540 1200 400; sleep 2
+            tries=$((tries+1))
+          done
+          log "T3 Like node=$LIKE_B after $tries scrolls (desc nodes=$(grep -c 'content-desc="Like"' shots/t3-before.xml) text nodes=$(grep -c 'text="Like"' shots/t3-before.xml))"
+          shot t3-before-like
+          if [ -z "$LIKE_B" ]; then
+            log "T3 ABORT: no Like node found, like-while-pill-up not tested"
+          else
+            nums=$(printf '%s' "$LIKE_B" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
+            LCX=$(( ($1 + $3) / 2 )); LCY=$(( ($2 + $4) / 2 ))
+            adb shell input tap $LCX $LCY
+            log "T3 tapped Like at $LCX,$LCY"
+            sleep 3
+            shot t3-after-like
+            dump t3-after-like
+            if pill_present; then log "T3 pill up after like=yes"; else log "T3 pill up after like=no"; fi
+            if grep -qi 'content-desc="Unlike"\|content-desc="Liked"\|text="Unlike"' shots/t3-after-like.xml; then
+              log "T3 like registered: state changed in the dump"
+            else
+              log "T3 like state not in the dump: compare t3-before-like.png with t3-after-like.png"
+            fi
+          fi
+
+          # T4: flicker around the threshold. Relaunch first so the cycles start
+          # from a clean Explore; the earlier taps can leave the app on another
+          # screen, and then "pill never appeared" says nothing about the pill.
+          adb shell am force-stop "$PKG"; sleep 2
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          tap_exact "Explore" 2 && sleep 8
+          got=""
+          for i in 1 2 3 4 5 6 7 8; do
+            adb shell input swipe 540 1900 540 1300 400; sleep 2
+            if pill_present; then got="yes"; log "T4 pill up after $i scrolls"; break; fi
+          done
+          if [ -z "$got" ]; then log "T4 ABORT: pill never appeared, flicker not tested"; log done; exit 0; fi
+          toggles=0; prev=""
+          for i in 1 2 3 4 5 6; do
+            adb shell input swipe 540 1300 540 1240 600; sleep 1
+            if pill_present; then cur="on"; else cur="off"; fi
+            log "T4 cycle $i after down 60 pill=$cur"
+            if [ -n "$prev" ] && [ "$prev" != "$cur" ]; then toggles=$((toggles+1)); fi
+            prev=$cur
+            adb shell input swipe 540 1240 540 1300 600; sleep 1
+            if pill_present; then cur="on"; else cur="off"; fi
+            log "T4 cycle $i after up 60 pill=$cur"
+            if [ -n "$prev" ] && [ "$prev" != "$cur" ]; then toggles=$((toggles+1)); fi
+            prev=$cur
+          done
+          shot t4-after-flicker
+          log "T4 pill toggles across cycles=$toggles"
+
+          # T5: walk the threshold in small steps from a pill-up state. Steps are
+          # 20px, not 10px: Android's touch slop is about 8-16px, so a 10px drag
+          # lands as a tap on whatever card is under the finger. Each step checks
+          # that no card opened before trusting the pill reading.
+          adb shell am force-stop "$PKG"; sleep 2
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"
+          sleep 8
+          tap_exact "Explore" 2 && sleep 6 && dismiss
+          up=""
+          for i in 1 2 3 4 5 6; do
+            adb shell input swipe 540 1900 540 1300 400; sleep 2
+            if pill_present; then up="yes"; break; fi
+          done
+          if [ -z "$up" ]; then
+            log "T5 ABORT: pill never appeared"
+          else
+            log "T5 start pill=on"
+            hid=""
+            for i in $(seq 1 40); do
+              adb shell input swipe 540 1200 540 1180 250; sleep 1
+              dump t5-probe
+              if grep -q 'text="CARD #1"' shots/t5-probe.xml || grep -q 'content-desc="Go Home"' shots/t5-probe.xml; then
+                log "T5 ABORT: a card opened at down step $i"; hid="abort"; break
+              fi
+              if pill_present; then cur="on"; else cur="off"; fi
+              log "T5 down step $i (20px) pill=$cur"
+              if [ "$cur" = "off" ]; then hid="$i"; break; fi
+            done
+            log "T5 pill hid after down steps=$hid"
+            if [ -n "$hid" ] && [ "$hid" != "abort" ]; then
+              for i in $(seq 1 40); do
+                adb shell input swipe 540 1180 540 1200 250; sleep 1
+                if pill_present; then cur="on"; else cur="off"; fi
+                log "T5 up step $i (20px) pill=$cur"
+                [ "$cur" = "on" ] && break
+              done
+            fi
+            shot t5-threshold
+          fi
+          log done
+          EOS
+          chmod +x touch.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            bash touch.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b "qa-shots-explore-touch-${GITHUB_SHA:0:7}"
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Touch shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "qa-shots-explore-touch-${GITHUB_SHA:0:7}"

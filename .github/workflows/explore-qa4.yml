@@ -1,0 +1,189 @@
+name: Explore QA v4
+
+on:
+  # Kept for the record only: its tests were replaced by Explore QA v5, which
+  # fixes the instrumentation this one got wrong.
+  workflow_dispatch:
+
+jobs:
+  qa4:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write QA v4 script
+        run: |
+          cat > qa4.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          ACT=$PKG/com.example.MainActivity
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          titles() { dump "$1"; grep -o 'text="[^"]\{10,\}"' "shots/$1.xml" | head -3 | tr '\n' '|' >> shots/notes.log; echo "" >> shots/notes.log; }
+          center_of() {
+            local b nums
+            b=$(grep -F "text=\"$1\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+            [ -z "$b" ] && return 1
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' ')
+            set -- $nums
+            echo $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+          }
+          tap_exact() {
+            local want="$1" tries="${2:-1}" i=0 c
+            while [ "$i" -lt "$tries" ]; do
+              dump ui-tmp
+              if c=$(center_of "$want"); then adb shell input tap $c; log "tap '$want' at $c"; return 0; fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO ELEMENT: $want"; return 1
+          }
+          tap_desc() {
+            local want="$1" i=0 line b nums
+            while [ "$i" -lt 3 ]; do
+              dump ui-tmp
+              line=$(grep -F "content-desc=\"$want\"" shots/ui-tmp.xml | head -1)
+              b=$(printf '%s' "$line" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+              if [ -n "$b" ]; then
+                nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' ')
+                set -- $nums
+                adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+                log "tap desc '$want'"
+                return 0
+              fi
+              i=$((i+1)); sleep 2
+            done
+            log "NO DESC: $want"; return 1
+          }
+          tap_any() { local w; for w in "$@"; do tap_exact "$w" 1 && return 0; done; return 1; }
+          dismiss() { dump dlg; if grep -q "isn.t responding" shots/dlg.xml; then tap_any "Wait" "Close app" "OK" && sleep 2; fi; }
+          open_explore() {
+            adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
+            adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 10
+            dismiss; tap_exact "Explore" 3 && sleep 7 && dismiss
+          }
+          scroll2() { adb shell input swipe 540 1900 540 800 300; sleep 2; adb shell input swipe 540 1900 540 800 300; sleep 2; }
+          pill_state() { dump ui-tmp; if grep -q 'text="Search Wikipedia"' shots/ui-tmp.xml; then echo on; else echo off; fi; }
+
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "commit=${GITHUB_SHA}"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"; sleep 10; dismiss
+
+          # D2: tap 340 (just below the 44dp pill) and D3: tap 400
+          open_explore
+          scroll2
+          shot d2-before
+          adb shell input tap 540 340; sleep 5
+          shot d2-after-340
+          dump d2-after-340
+          if grep -q 'text="For you"' shots/d2-after-340.xml; then log "D2 340 opened search"; else log "D2 340 did not open search"; fi
+          if grep -qE 'content-desc="(Go Home|Back|Navigate up)"' shots/d2-after-340.xml; then log "D2 340 opened another screen"; else log "D2 340 no other screen"; fi
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+
+          open_explore
+          scroll2
+          adb shell input tap 540 400; sleep 5
+          shot d3-after-400
+          dump d3-after-400
+          if grep -q 'text="For you"' shots/d3-after-400.xml; then log "D3 400 opened search"; else log "D3 400 did not open search"; fi
+          if grep -qE 'content-desc="(Go Home|Back|Navigate up)"' shots/d3-after-400.xml; then log "D3 400 opened another screen"; else log "D3 400 no other screen"; fi
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+
+          # F2: hover on the threshold with small moves
+          open_explore
+          adb shell input swipe 540 1500 540 1300 600; sleep 2
+          prev=$(pill_state); log "F2 start=$prev"; toggles=0
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            adb shell input swipe 540 1250 540 1215 350; sleep 1
+            cur=$(pill_state); log "F2 fwd$i=$cur"; [ "$prev" != "$cur" ] && toggles=$((toggles+1)); prev=$cur
+            adb shell input swipe 540 1215 540 1250 350; sleep 1
+            cur=$(pill_state); log "F2 back$i=$cur"; [ "$prev" != "$cur" ] && toggles=$((toggles+1)); prev=$cur
+          done
+          shot f2-threshold
+          log "F2 toggles=$toggles over 20 moves"
+
+          # R2: refresh from the top
+          open_explore
+          titles r2-before
+          if tap_desc "Refresh feed" 2; then sleep 2; shot r2-refreshing; sleep 8; fi
+          shot r2-after
+          titles r2-after
+          log "R2 refresh tapped"
+
+          # L2: Russian content, scrolling the settings list from the top
+          adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 10; dismiss
+          tap_exact "Settings" 3 && sleep 5 && dismiss
+          for i in 1 2 3 4; do adb shell input swipe 540 800 540 1900 200; sleep 1; done
+          found=0
+          for i in 1 2 3 4 5 6; do
+            dump l2-settings
+            if grep -q 'text="I want to learn"' shots/l2-settings.xml; then found=1; break; fi
+            adb shell input swipe 540 1800 540 1200 300; sleep 1
+          done
+          log "L2 found learning row=$found"
+          if [ "$found" = "1" ]; then
+            tap_exact "I want to learn" 2 && sleep 4
+            tap_exact "Russian" 3 && sleep 6
+            log "L2 switched to Russian"
+          fi
+          open_explore
+          shot l2-ru-feed
+          titles l2-ru-feed
+
+          # T2: long query inside the pill (spaces as %s)
+          open_explore
+          scroll2
+          adb shell input tap 540 240; sleep 3
+          adb shell input text "this%sis%sa%slong%ssearch%squery%sto%scheck%sthe%spill%sellipsis"
+          sleep 2
+          adb shell input keyevent 4; sleep 2
+          shot t2-long-query
+          dump t2-long-query
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+          log done
+          EOS
+          chmod +x qa4.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            bash qa4.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b qa-shots-explore-qa4
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "QA v4 shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shots-explore-qa4

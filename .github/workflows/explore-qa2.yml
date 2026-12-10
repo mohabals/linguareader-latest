@@ -1,0 +1,226 @@
+name: Explore QA v2
+
+on:
+  push:
+    branches: [explore-qa2]
+  workflow_dispatch:
+
+jobs:
+  qa2:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write QA v2 script
+        run: |
+          cat > qa2.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          ACT=$PKG/com.example.MainActivity
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          titles() { dump "$1"; grep -o 'text="[^"]\{14,\}"' "shots/$1.xml" | head -4 | tr '\n' '|' >> shots/notes.log; echo "" >> shots/notes.log; }
+          center_of() {
+            local b nums
+            b=$(grep -F "text=\"$1\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+            [ -z "$b" ] && return 1
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' ')
+            set -- $nums
+            echo $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+          }
+          tap_exact() {
+            local want="$1" tries="${2:-1}" i=0 c
+            while [ "$i" -lt "$tries" ]; do
+              dump ui-tmp
+              if c=$(center_of "$want"); then adb shell input tap $c; log "tap '$want' at $c"; return 0; fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO ELEMENT: $want"; return 1
+          }
+          tap_desc() {
+            local want="$1" i=0 line b nums
+            while [ "$i" -lt 3 ]; do
+              dump ui-tmp
+              line=$(grep -F "content-desc=\"$want\"" shots/ui-tmp.xml | head -1)
+              b=$(printf '%s' "$line" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+              if [ -n "$b" ]; then
+                nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' ')
+                set -- $nums
+                adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+                log "tap desc '$want'"
+                return 0
+              fi
+              i=$((i+1)); sleep 2
+            done
+            log "NO DESC: $want"; return 1
+          }
+          tap_any() { local w; for w in "$@"; do tap_exact "$w" 1 && return 0; done; return 1; }
+          dismiss() {
+            dump dlg
+            if grep -q "isn.t responding" shots/dlg.xml; then tap_any "Wait" "Close app" "OK" && sleep 2; fi
+          }
+          open_explore() {
+            adb shell am force-stop "$PKG" >/dev/null 2>&1
+            sleep 2
+            adb shell am start -n "$ACT" >/dev/null 2>&1
+            sleep 10
+            dismiss
+            tap_exact "Explore" 3 && sleep 6 && dismiss
+          }
+          pill_bounds() {
+            dump ui-tmp
+            grep -F 'text="Search Wikipedia"' shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1
+          }
+          scroll2() { adb shell input swipe 540 1900 540 800 300; sleep 2; adb shell input swipe 540 1900 540 800 300; sleep 2; }
+
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "commit=${GITHUB_SHA}"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell am start -n "$ACT" >/dev/null 2>&1
+          sleep 12
+          dismiss
+          tap_any "Browse as guest" "Continue as Guest" "Continue as guest" "Guest"
+          sleep 10
+          dismiss
+
+          # A: filters
+          open_explore
+          titles a0-before
+          tap_exact "Saved" 2 && sleep 6
+          shot a1-saved
+          titles a1-saved
+          tap_exact "All" 2 && sleep 6
+          shot a2-all
+          titles a2-all
+
+          # B: save and like
+          open_explore
+          titles b0-before
+          tap_desc "Save" 2 && sleep 4
+          shot b1-save
+          dump b1-save
+          if grep -qE 'content-desc="(Saved|Unsave|Remove from saved|Saved article)"' shots/b1-save.xml; then log "B save registered"; else log "B save state not detected"; fi
+          tap_desc "Like" 2 && sleep 4
+          shot b2-like
+          dump b2-like
+          if grep -qiE 'content-desc="(Unlike|Liked)"' shots/b2-like.xml; then log "B like registered"; else log "B like state not detected"; fi
+
+          # C: position through load more
+          open_explore
+          scroll2
+          titles c1-pos
+          for i in 1 2 3 4 5 6; do adb shell input swipe 540 1900 540 800 300; sleep 2; done
+          shot c2-deep
+          titles c2-deep
+          if grep -q 'text="For you"' shots/c2-deep.xml; then log "C jumped back to top"; else log "C stayed scrolled"; fi
+
+          # D: tap under the pill
+          open_explore
+          scroll2
+          B=$(pill_bounds)
+          log "D pill bounds=$B"
+          if [ -n "$B" ]; then
+            nums=$(printf '%s' "$B" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
+            CX=$(( ($1 + $3) / 2 )); TAPY=$(( $4 + 30 ))
+            log "D tapping at $CX,$TAPY (pill bottom $4)"
+            adb shell input tap $CX $TAPY; sleep 5
+            shot d1-tap-under-pill
+            dump d1-tap-under-pill
+            if grep -q 'text="Search Wikipedia"' shots/d1-tap-under-pill.xml; then log "D pill still visible"; else log "D pill gone after tap"; fi
+            if grep -q 'text="For you"' shots/d1-tap-under-pill.xml; then log "D went to search/top"; else log "D did not go to top"; fi
+            if grep -qE 'content-desc="(Go Home|Back|Navigate up)"' shots/d1-tap-under-pill.xml; then log "D an article/other screen opened"; fi
+          else
+            log "D pill missing, skipped"
+          fi
+
+          # E: like while the pill is up
+          open_explore
+          scroll2
+          dump e0-before
+          LIKES=$(grep -c 'content-desc="Like"' shots/e0-before.xml)
+          log "E Like nodes with pill up=$LIKES"
+          tap_desc "Like" 2 && sleep 4
+          shot e1-like
+          dump e1-like
+          if grep -qiE 'content-desc="(Unlike|Liked)"' shots/e1-like.xml; then log "E like under pill registered"; else log "E like under pill not detected"; fi
+
+          # F: flicker at the threshold
+          open_explore
+          adb shell input swipe 540 1500 540 1280 600; sleep 2
+          prev=""
+          toggles=0
+          for i in 1 2 3 4 5 6 7 8; do
+            if [ -n "$(pill_bounds)" ]; then cur="on"; else cur="off"; fi
+            log "F sample $i pill=$cur"
+            if [ -n "$prev" ] && [ "$prev" != "$cur" ]; then toggles=$((toggles+1)); fi
+            prev=$cur
+            adb shell input swipe 540 1250 540 1190 400; sleep 1
+            adb shell input swipe 540 1190 540 1250 400; sleep 1
+          done
+          shot f1-flicker
+          log "F toggles=$toggles over 8 samples"
+
+          # G: frame timing with the app in the foreground
+          open_explore
+          adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1
+          for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1900 540 800 300; sleep 1; done
+          adb shell dumpsys gfxinfo "$PKG" > shots/gfxinfo.txt 2>&1
+          grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile" shots/gfxinfo.txt | head -6 >> shots/notes.log
+
+          # H: small screen, scrolled
+          adb shell wm size 720x1280 >/dev/null 2>&1
+          adb shell wm density 320 >/dev/null 2>&1
+          sleep 4
+          open_explore
+          shot h0-small-top
+          adb shell input swipe 360 1050 360 350 300; sleep 2
+          adb shell input swipe 360 1050 360 350 300; sleep 3
+          shot h1-small-scrolled
+          dump h1-small-scrolled
+          if grep -q 'text="Search Wikipedia"' shots/h1-small-scrolled.xml; then log "H small pill present"; else log "H small pill missing"; fi
+          adb shell wm size reset >/dev/null 2>&1
+          adb shell wm density reset >/dev/null 2>&1
+          log done
+          EOS
+          chmod +x qa2.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            bash qa2.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b qa-shots-explore-qa2
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "QA v2 shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" qa-shots-explore-qa2
