@@ -223,6 +223,8 @@ private fun BilingualFeedComponentContent(
                         onScrollStateChanged(feedListState.isScrollInProgress)
                     }
 
+                    val focusSource = rememberCardFocusSource(feedListState)
+
                     // Single-column tap-to-expand bilingual cards
                     LazyColumn(
                         state = feedListState,
@@ -240,14 +242,14 @@ private fun BilingualFeedComponentContent(
                             contentType = { _, _ -> "sentence" }
                         ) { index, sentence ->
                             val isStoppedHere = activeStory?.lastReadIndex == index
-                            val cardFocus = rememberCardFocusFraction(index, feedListState)
+                            val cardFocus = rememberCardFocusFraction(focusSource, index)
                             SentenceItemView(
                                 sentence = sentence,
                                 index = index,
                                 flatCard = true,
                                 focusFraction = cardFocus,
                                 modifier = Modifier
-                                    .centerFocusEffect(index, feedListState)
+                                    .centerFocusEffect(focusSource, index)
                                     .shadow(
                                         elevation = 2.dp + 8.dp * cardFocus,
                                         shape = RoundedCornerShape(20.dp),
