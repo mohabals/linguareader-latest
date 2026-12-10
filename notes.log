@@ -1,0 +1,24 @@
+commit=ed1c4fcb5469253f63bcdceb036af56f7423857b
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Home' bounds="[272,2253][369,2295]"
+tap spotlight card below bounds="[110,1463][541,1503]"
+tap 'Home' bounds="[272,2253][369,2295]"
+tap spotlight card below bounds="[110,1647][541,1687]"
+tap 'Home' bounds="[272,2253][369,2295]"
+tap spotlight card below bounds="[110,1463][541,1503]"
+reader NOT reached
+dark STOP reader not reached
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Home' bounds="[272,2253][369,2295]"
+tap spotlight card below bounds="[110,1463][541,1503]"
+tap 'Home' bounds="[272,2253][369,2295]"
+tap spotlight card below bounds="[110,1463][541,1503]"
+tap 'Home' bounds="[272,2253][369,2295]"
+tap spotlight card below bounds="[110,1463][541,1503]"
+reader NOT reached
+light STOP reader not reached
+done
