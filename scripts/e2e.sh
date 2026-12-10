@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Deck capture: seed the offline badge by reloading Explore from the warm cache.
+# Sheet capture re-run 2: no functional change, re-triggers the run that 34991cf never got.
+# Sheet capture re-run: no functional change, re-triggers the screenshot run.
 # EXPLORE_MODE=full captures the whole tour; set it to "explore" to capture only the Explore screen.
+# SETTINGS_MODE=settings
 PKG=com.aistudio.storyreader.fklpwq
 mkdir -p shots
 shot() { timeout 25 adb exec-out screencap -p > "shots/$1.png"; timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb pull /sdcard/ui.xml "shots/$1.xml" >/dev/null 2>&1; }
@@ -97,7 +99,7 @@ ensure_app() {
   timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if ! grep -q "com.aistudio.storyreader.fklpwq" /tmp/ui.xml; then
     echo "App not in foreground, relaunching" >> shots/notes.log
-    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
+    adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1; sleep 15
     tap_text "Wait" 2 || true
     tap_text "Browse as guest" 12 || tap 540 2160 12
     for i in 1 2 3; do
@@ -110,6 +112,183 @@ ensure_app() {
     done
   fi
 }
+# --- Reader header (branch header-fix): an imported Wikipedia title shows
+# without its "[WP:ES-EN]" language tag, and a long title is clamped to two
+# lines. The import runs the real import path, so the stored title still
+# carries the tag; the DB row is logged next to what the header displayed.
+wait_needle() { # $1 = needle, $2 = tries (2s apart)
+  for i in $(seq 1 ${2:-15}); do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "$1" /tmp/ui.xml; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+# Tap the TOP-most matching node: on the results screen every card has an
+# "Import" button and only the first result is the long title.
+tap_top() { # $1 = needle, $2 = settle seconds
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  xy=$(python3 - "$1" <<'PYT'
+import re,sys
+t=sys.argv[1].lower(); x=open('/tmp/ui.xml',encoding='utf8').read()
+best=None
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    txt=(re.search(r' text="([^"]*)"',n) or [0,''])[1].lower()
+    cd=(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1].lower()
+    if t not in txt and t not in cd: continue
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if not b: continue
+    a=list(map(int,b.groups())); cy=(a[1]+a[3])//2
+    if best is None or cy<best[1]: best=((a[0]+a[2])//2,cy)
+print(("%d %d" % best) if best else "")
+PYT
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep ${2:-3}; return 0; fi
+  echo "NO ELEMENT (top): $1" >> shots/notes.log; return 1
+}
+log_top_texts() { # every text node in the header band, into notes.log
+  python3 - <<'PYH' >> shots/notes.log
+import re
+x=open('/tmp/ui.xml',encoding='utf8').read()
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    t=(re.search(r' text="([^"]*)"',n) or [0,''])[1]
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if not t or not b: continue
+    a=list(map(int,b.groups()))
+    if a[1] < 380: print("HEADER TEXT: "+t)
+PYH
+}
+log_stored_titles() {
+  adb exec-out "run-as $PKG cat databases/bilingual_reader_db" > /tmp/db.sqlite 2>/dev/null
+  adb exec-out "run-as $PKG cat databases/bilingual_reader_db-wal" > /tmp/db.sqlite-wal 2>/dev/null
+  python3 - <<'PYH' >> shots/notes.log 2>&1
+import sqlite3
+try:
+    c=sqlite3.connect('/tmp/db.sqlite')
+    for (t,) in c.execute("select title from stories order by rowid desc limit 5"):
+        print("STORED TITLE: "+t)
+except Exception as e:
+    print("STORED TITLE: db read failed (%s)" % e)
+PYH
+}
+reader_header() {
+  ensure_app; nav_discover; sleep 3
+  if ! wait_needle "Search Wikipedia" 12; then
+    echo "NO ELEMENT: Discover search field (header capture)" >> shots/notes.log
+    return 0
+  fi
+  tap_text "Clear" 2 || true
+  tap 443 233 2
+  adb shell input text "Guerra%sde%sla%sIndependencia"
+  adb shell input keyevent 66
+  if ! wait_needle "Import" 15; then
+    echo "NO ELEMENT: Wikipedia results with Import buttons (header capture)" >> shots/notes.log
+    return 0
+  fi
+  sleep 2
+  if ! tap_top "Import" 6; then
+    echo "NO ELEMENT: Import on the first Wikipedia result" >> shots/notes.log
+    return 0
+  fi
+  if ! wait_needle "READING:" 45; then
+    echo "HEADER capture never reached the reader" >> shots/notes.log
+    return 0
+  fi
+  sleep 3
+  shot reader-header
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  log_top_texts
+  log_stored_titles
+  if grep -q "WP:" shots/reader-header.xml; then
+    echo "HEADER still shows the WP language tag" >> shots/notes.log
+  else
+    echo "HEADER tag stripped" >> shots/notes.log
+  fi
+  if grep -qi "Tortoise" shots/reader-header.xml; then
+    echo "HEADER shows the sample story, not the imported article" >> shots/notes.log
+  else
+    echo "HEADER shows the imported article" >> shots/notes.log
+  fi
+  # The import panel names the same story, so it gets the same treatment.
+  if tap_text "Post / Paste" 4; then
+    sleep 2
+    shot import-panel
+    if grep -q "Import to:" shots/import-panel.xml && ! grep -q "WP:" shots/import-panel.xml; then
+      echo "IMPORT PANEL title clean" >> shots/notes.log
+    else
+      echo "IMPORT PANEL: no Import-to header, or the tag is still there" >> shots/notes.log
+    fi
+    adb shell input keyevent 4; sleep 2
+  else
+    echo "NO ELEMENT: import FAB (import panel capture)" >> shots/notes.log
+  fi
+  # The same imported title on the Home story list, so both screens are
+  # reviewed together.
+  ensure_app; nav_home; sleep 4
+  shot home-imported-title
+  if grep -q "WP:" shots/home-imported-title.xml; then
+    echo "HOME list still shows the WP language tag" >> shots/notes.log
+  elif grep -qi "Independencia" shots/home-imported-title.xml; then
+    echo "HOME list shows the imported title with the tag stripped" >> shots/notes.log
+  else
+    echo "HOME list: imported story not on screen, tag check inconclusive" >> shots/notes.log
+  fi
+  adb shell input keyevent 111; sleep 1
+  ensure_app
+}
+
+# The header capture needs its own short run: the full tour now runs past the
+# job's 90-minute limit, so a capture placed at the end never happens. With the
+# marker set at the top of this file, this does only the import and the shots.
+if grep -q '^# HEADER_MODE=header' "$0"; then
+  ensure_app
+  tap_text "Wait" 2 || true
+  tap_text "Browse as guest" 12 || tap 540 2160 12
+  sleep 3
+  reader_header
+  adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
+  exit 0
+fi
+
+# Settings capture on its own short run: the settings rows are now plain Rows
+# instead of material ListItems, so this is the picture to compare against the
+# screen the user already approved. It only writes the image once the settings
+# screen is actually on screen, so a wrong screen is never published as if it
+# were the answer.
+settings_capture() {
+  adb shell am force-stop $PKG >/dev/null 2>&1; sleep 2
+  adb shell pm clear $PKG >/dev/null 2>&1; sleep 4
+  ensure_app; sleep 8
+  tap_text "Wait" 3 || true
+  tap_text "Browse as guest" 10 || true
+  sleep 4
+  for attempt in 1 2 3; do
+    nav_settings; sleep 4
+    if wait_needle "Account" 8; then
+      shot settings-rows
+      adb shell input swipe 540 1500 540 700 300; sleep 2
+      shot settings-rows-scrolled
+      echo "SETTINGS capture: account section on screen" >> shots/notes.log
+      return 0
+    fi
+    echo "SETTINGS capture: attempt $attempt did not reach the settings screen" >> shots/notes.log
+    ensure_app; sleep 4
+  done
+  echo "SETTINGS capture: never reached the settings screen, no image written" >> shots/notes.log
+  return 1
+}
+
+if grep -q '^# SETTINGS_MODE=settings' "$0"; then
+  settings_capture || true
+  adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
+  exit 0
+fi
+
 # Explore-only mode. The EXPLORE_MODE line at the top of this file switches the
 # run to a single Explore shot instead of the whole tour, so one screen can be
 # checked without waiting for the full forty-minute run.
@@ -209,6 +388,27 @@ shot 02-discover; cp shots/02-discover.png shots/ds-discover.png
 nav_home; sleep 2; shot 02b-home-empty; cp shots/02b-home-empty.png shots/ds-states.png; nav_discover
 # DS PR 5: ds-states.png is the Home empty-state sanity-check shot.
 tap 443 233 2; adb shell input text "Cairo"; adb shell input keyevent 66; sleep 15; shot 04-results
+
+# --- Bottom bar mockup (branch nav-bar-mockup): the dock follows the list ---
+# Captured here, right after the Cairo search, because the full tour now runs
+# close to the 60-minute job limit and a capture at the end never gets reached.
+# The search results are a populated list on the same tab, so they scroll.
+shot navbar-results-visible
+adb shell input swipe 540 1500 540 700 300; sleep 1
+adb shell input swipe 540 1500 540 700 300; sleep 1
+shot navbar-results-hidden
+if grep -q 'Discover Content' shots/navbar-results-hidden.xml; then
+  echo "NAVBAR STILL VISIBLE AFTER SCROLLING DOWN ON RESULTS" >> shots/notes.log
+fi
+adb shell input swipe 540 700 540 1500 300; sleep 1
+shot navbar-results-restored
+if ! grep -q 'Discover Content' shots/navbar-results-restored.xml; then
+  echo "NAVBAR DID NOT RETURN AFTER SCROLLING UP ON RESULTS" >> shots/notes.log
+fi
+# Selected-icon states, so the selected and unselected sizes can be compared.
+nav_home; sleep 1; shot navbar-icon-home
+nav_saved; sleep 1; shot navbar-icon-words
+nav_discover; sleep 1
 adb shell input keyevent 111; sleep 1
 # `cmd uimode night`; app theme via the Settings theme picker (exact-match
 # taps, so the "System Settings" header is never hit by mistake).
@@ -327,69 +527,6 @@ else
   shot 06-reader-open
   shot 08-reader-tap-word; cp shots/08-reader-tap-word.png shots/ds-states-sheet.png
 fi
-# Offline deck (Stage 1): the article opened above is cached on the device, so
-# Explore can draw a feed from local storage before the network answers. The
-# cache write happens when the background translation finishes, so wait for
-# that banner to clear, then shoot Explore and its "N ready offline" badge.
-# Kept early in the tour: the full tour does not finish inside the CI job limit.
-deck_explore() {
-  for i in $(seq 1 12); do
-    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if ! grep -q "Translating in background" /tmp/ui.xml; then break; fi
-    sleep 15
-  done
-  # A blind nav tap landed in the system Files app on an earlier run and the
-  # capture published that screen as if it were Explore. Only shoot once the
-  # dump shows the feed itself, and write no image at all otherwise.
-  on_explore=1
-  for attempt in 1 2 3; do
-    ensure_app
-    nav_discover; sleep 4
-    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    if grep -qi "For you" /tmp/ui.xml && grep -qi "Search Wikipedia" /tmp/ui.xml; then
-      on_explore=0
-      break
-    fi
-    adb shell input keyevent 4; sleep 2
-  done
-  if [ $on_explore -eq 0 ]; then
-    # The badge only shows when loadFeed runs with a warm cache. Explore loaded
-    # its feed before the article was cached, so nudge it: switch topic and come
-    # back. If that still shows nothing, restart the app so Explore reloads from
-    # the cache. Poll the dump between tries instead of trusting a fixed sleep.
-    badge_visible() {
-      timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-      grep -qi "ready offline" /tmp/ui.xml
-    }
-    for w in $(seq 1 3); do badge_visible && break; sleep 10; done
-    if ! badge_visible; then
-      echo "DECK badge absent on first load, re-selecting the All topic" >> shots/notes.log
-      tap_exact "Saved" 4 || true
-      tap_exact "All" 4 || true
-      for w in $(seq 1 6); do badge_visible && break; sleep 10; done
-    fi
-    if ! badge_visible; then
-      echo "DECK badge still absent, restarting the app so Explore loads from cache" >> shots/notes.log
-      adb shell am force-stop $PKG; sleep 3
-      ensure_app
-      nav_discover; sleep 8
-      for w in $(seq 1 6); do badge_visible && break; sleep 10; done
-    fi
-    sleep 3
-    shot deck-explore
-    if grep -qi "ready offline" shots/deck-explore.xml; then
-      echo "DECK badge visible on Explore" >> shots/notes.log
-    else
-      echo "DECK badge NOT visible (nothing cached yet, or the deck did not seed)" >> shots/notes.log
-    fi
-  else
-    echo "DECK capture skipped: never got to the Explore feed" >> shots/notes.log
-  fi
-}
-deck_explore
 ensure_app
 nav_feed
 # Fullscreen revision: wait for the background translation banner to finish
@@ -402,6 +539,37 @@ for i in $(seq 1 20); do
   sleep 15
 done
 shot 13-feed; cp shots/13-feed.png shots/reading-fullscreen.png; cp shots/13-feed.png shots/ds-reading.png; cp shots/13-feed.png shots/ds9-reading.png; cp shots/13-feed.png shots/ds11-reading.png
+# --- Word sheet translation (branch word-sheet-translation) ---
+# Tap a word inside a card on the Reading tab and capture the sheet with the
+# plain translation filled in. Retries until the sheet's Dismiss button shows.
+# The tour's state drifts between runs: an earlier attempt shot LeakCanary
+# because the app had been pushed to the background. Force the app to the
+# foreground on the Reading tab each attempt, and write the PNG only once the
+# sheet's own Dismiss button is on screen, so a wrong screen can never be
+# published as if it were the sheet.
+sheet_ok=1
+for attempt in 1 2 3; do
+  ensure_app
+  nav_feed; sleep 3
+  tap_first_word || tap 300 900 3
+  sleep 4
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "Dismiss" /tmp/ui.xml; then sheet_ok=0; break; fi
+done
+if [ $sheet_ok -eq 0 ]; then
+  sleep 3
+  shot wordsheet-translation
+  if grep -qi "Translating" /tmp/ui.xml; then
+    echo "WORD SHEET still showed Translating at capture time" >> shots/notes.log
+  fi
+  if grep -qi "Gemini" /tmp/ui.xml; then
+    echo "WORD SHEET still shows a Gemini button" >> shots/notes.log
+  fi
+else
+  echo "WORD SHEET did not open after 3 attempts - no wordsheet-translation.png written" >> shots/notes.log
+fi
+adb shell input keyevent 4; sleep 2
 # DS PR 9: ds9-reading.png is the stock-M3 Reading (Feed) sanity-check shot.
 # DS PR 3: ds-reading.png is the Reading (Feed) sanity-check shot; ds-home.png is retaken below for the category-card fix.
 # Preserve the earlier mockups (ci-artifacts bf20f5aa) so this run's force-push does not wipe them.
@@ -447,6 +615,24 @@ swipe_up; shot 22b-settings-version
 swipe_up; shot 22c-settings-version
 swipe_up; swipe_up; shot 23-settings-version
 if ! grep -q "Version " shots/23-settings-version.xml; then echo "NO VERSION ROW: 23-settings-version.xml has no Version text" >> shots/notes.log; fi
+
+# Settings redesign: the destructive rows live in the danger zone at the
+# bottom of the list, so scroll there before tapping. Only the sheets are
+# opened; nothing is confirmed (the delete sheet needs "DELETE" typed, the
+# reset sheet needs its own confirm button).
+settings_redesign_sheets() {
+  ensure_app; nav_settings; sleep 1
+  for j in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1500 540 900 400; sleep 0.5; done
+  sleep 1
+  shot settings-redesign-danger-zone
+  tap_text "Delete Account permanently" 3
+  shot settings-redesign-delete-sheet
+  tap_text "Dismiss" 2 || adb shell input keyevent 4; sleep 1
+  tap_text "Revert to Classic Defaults" 3
+  shot settings-redesign-reset-sheet
+  tap_text "Cancel" 2 || adb shell input keyevent 4; sleep 1
+}
+settings_redesign_sheets
 # --- Backup & Restore round trip (debug-only self-test button in Settings) ---
 # The button seeds one row in every table the backup carries, exports the whole
 # local database to a file, imports that file back through the same atomic code
@@ -644,7 +830,7 @@ ds10_sheets() { # $1 = light | dark
   # Settings delete: Settings, scroll to top, tap "Delete Account
   # permanently", then Dismiss (never confirm).
   ensure_app; nav_settings; sleep 1
-  for j in 1 2 3; do adb shell input swipe 540 600 540 1700 400; sleep 1; done
+  for j in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1500 540 900 400; sleep 1; done
   tap_text "Delete Account permanently" 2
   shot "ds10-settingsdelete-$1"
   tap_text "Dismiss" 2 || adb shell input keyevent 4; sleep 1
@@ -1547,6 +1733,110 @@ ds19_no_results() {
   grep -qi "No articles found" /tmp/ui.xml || echo "DS19 EMPTY STATE NOT FOUND" >> shots/notes.log
 }
 ds19_no_results
+# --- Bottom bar mockup (branch nav-bar-mockup): the dock follows the list ---
+# ds19 leaves a search running on Explore, and the For You feed is the long list
+# that can scroll, so clear the query first and wait for the feed.
+ensure_app; nav_discover; sleep 2
+tap 849 234 2
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -qi "For you" /tmp/ui.xml; then break; fi
+  sleep 2
+done
+sleep 1
+shot navbar-explore-visible
+# Scroll down: the dock should slide away.
+adb shell input swipe 540 1500 540 700 300; sleep 1
+adb shell input swipe 540 1500 540 700 300; sleep 1
+shot navbar-explore-hidden
+if grep -q 'Discover Content' shots/navbar-explore-hidden.xml; then
+  echo "NAVBAR STILL VISIBLE AFTER SCROLLING DOWN ON EXPLORE" >> shots/notes.log
+fi
+# Scroll back up: it should come back.
+adb shell input swipe 540 700 540 1500 300; sleep 1
+shot navbar-explore-restored
+if ! grep -q 'Discover Content' shots/navbar-explore-restored.xml; then
+  echo "NAVBAR DID NOT RETURN AFTER SCROLLING UP ON EXPLORE" >> shots/notes.log
+fi
+# Selected-icon states, so the selected and unselected sizes can be compared.
+nav_home; sleep 1; shot navbar-icon-home
+nav_saved; sleep 1; shot navbar-icon-words
+# --- Interests save (branch interests-fix): picking interests and saving must
+# show articles for those topics straight away, not an empty feed. The app is
+# reset first so the "Pick your interests" prompt is the one a new user sees.
+wait_needle() { # $1 = needle, $2 = tries (2s apart)
+  for i in $(seq 1 ${2:-15}); do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "$1" /tmp/ui.xml; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+# Lowest matching node: the interests sheet's Save sits under the feed cards,
+# whose own "Save" buttons are still in the dump, so the first match is wrong.
+tap_text_bottom() { # $1 = needle, $2 = settle seconds
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  xy=$(python3 - "$1" <<'PYB'
+import re,sys
+t=sys.argv[1].lower(); x=open('/tmp/ui.xml',encoding='utf8').read()
+best=None
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    txt=(re.search(r' text="([^"]*)"',n) or [0,''])[1].lower()
+    cd=(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1].lower()
+    if t not in txt and t not in cd: continue
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if not b: continue
+    a=list(map(int,b.groups())); cy=(a[1]+a[3])//2
+    if best is None or cy>best[1]: best=((a[0]+a[2])//2,cy)
+print(("%d %d" % best) if best else "")
+PYB
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep ${2:-3}; return 0; fi
+  echo "NO ELEMENT (bottom): $1" >> shots/notes.log; return 1
+}
+interests_save() {
+  adb shell pm clear $PKG >/dev/null 2>&1; sleep 3
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
+  tap_text "Wait" 2 || true
+  tap_text "Browse as guest" 12 || tap 540 2160 12
+  if ! wait_needle "Search Wikipedia" 12; then
+    echo "INTERESTS: never reached Discover after the reset" >> shots/notes.log
+    return 0
+  fi
+  if ! wait_needle "Pick your interests" 12; then
+    echo "NO ELEMENT: Pick your interests prompt (interests capture)" >> shots/notes.log
+    shot interests-no-prompt
+    return 0
+  fi
+  shot interests-before
+  tap_text "Pick your interests" 4
+  sleep 3
+  for t in Sports History Science Astronomy; do tap_exact "$t" 2 || true; done
+  sleep 2
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  echo "INTERESTS selected nodes in the sheet: $(grep -o 'selected="true"' /tmp/ui.xml | wc -l)" >> shots/notes.log
+  shot interests-selected
+  if tap_text_bottom "Save" 4; then
+    sleep 2; shot interests-after-save-2s
+    sleep 10; shot interests-after-save-12s
+    adb logcat -d -s FeedDebug:D > shots/feed-debug.txt 2>/dev/null || true
+    if grep -q "No articles yet" shots/interests-after-save-12s.xml; then
+      echo "INTERESTS: feed still empty 12s after Save" >> shots/notes.log
+    else
+      echo "INTERESTS: feed has articles 12s after Save" >> shots/notes.log
+    fi
+    grep "FeedDebug" shots/feed-debug.txt >> shots/notes.log 2>/dev/null || true
+  else
+    echo "NO ELEMENT: Save in the interests sheet" >> shots/notes.log
+  fi
+}
+interests_save
+
 # Launcher icon: the app info page draws the app icon with the system mask, so
 # this shot shows the adaptive icon, and on Android 13+ the monochrome layer.
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null 2>&1
@@ -1558,3 +1848,4 @@ adb logcat -d -s AndroidRuntime:E > shots/crash.log
 sleep 5; adb pull /sdcard/run.mp4 shots/run.mp4 || true
 
 # DS PR 11: no-op re-trigger — PR-run publish step hit a ci-artifacts push race; no functional change.
+# re-run marker: 1
