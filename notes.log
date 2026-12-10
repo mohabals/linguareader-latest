@@ -1,0 +1,42 @@
+App not in foreground, relaunching
+NO ELEMENT: Wait
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+leaving the story screen (try 1)
+on the feed after 1 steps
+NO ELEMENT: Clear
+HEADER TEXT: READING: [WP:ES→EN] GUERRA DE INDEPENDENCIA TURCA
+HEADER TEXT: [WP:ES→EN] Guerra de Independencia turca
+STORED TITLE: [WP:ES→EN] Guerra de Independencia turca
+STORED TITLE: Evening in Berlin
+STORED TITLE: The Tortoise & The Hare
+HEADER still shows the WP language tag
+HEADER shows the imported article
+IMPORT PANEL: no Import-to header, or the tag is still there
+HOME list still shows the WP language tag
+leaving the story screen (try 1)
+on the feed after 1 steps
+bottom bar reachable after 0 back presses
+App not in foreground, relaunching
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tapped Download on the first feed card
+download wait finished
+DECK badge absent on first load, re-selecting the All topic
+NO ELEMENT (exact): Saved
+NO ELEMENT (exact): All
+DECK badge still absent, restarting the app so Explore loads from cache
+App not in foreground, relaunching
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+dismissing the clear-story sheet
+leaving the story screen (try 2)
+on the feed after 2 steps
+on the feed after 0 steps
+DECK badge NOT visible (nothing cached yet, or the deck did not seed)
