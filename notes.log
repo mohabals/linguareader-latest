@@ -1,0 +1,21 @@
+commit=18ad4bcb83407c11d2baa9785a22b6940e41f6a8
+Performing Streamed Install
+Success
+tap 'Browse as guest'
+tap 'Explore'
+start: text="" mInputShown=false
+tap field at bounds="[42,202][1038,349]"
+focused: text="" mInputShown=true
+after a: text="a" mInputShown=true
+after b: text="ab" mInputShown=true
+after c: text="abc" mInputShown=true
+shot 1-abc
+middle edit, expect abxc: text="axbc" mInputShown=true
+shot 2-middle-edit
+tap desc 'Clear'
+after clear: text="" mInputShown=false
+shot 3-after-clear
+tap field at bounds="[42,202][1038,349]"
+after z: text="z" mInputShown=true
+shot 4-after-z
+done
