@@ -804,8 +804,9 @@ private fun FeedCard(
                     val screenWidthDp = LocalConfiguration.current.screenWidthDp
                     val cardWidthPx = with(density) { screenWidthDp.dp.roundToPx() }
                     val imageHeightPx = with(density) { 180.dp.roundToPx() }
+                    val context = LocalContext.current
                     val imageRequest = remember(imageUrl, cardWidthPx, imageHeightPx) {
-                        ImageRequest.Builder(LocalContext.current)
+                        ImageRequest.Builder(context)
                             .data(imageUrl)
                             .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
                             .size(cardWidthPx, imageHeightPx)
