@@ -1089,7 +1089,16 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val hasUnavailable = elements.any { it.metaValue == "translation_unavailable" }
                 if (hasRealTranslation && !hasUnavailable) {
                     val fullyTranslated = article.copy(elements = elements.toList())
-                    com.example.api.WikipediaCacheManager.saveArticleToCache(context, fullyTranslated)
+                    // The card that opened this article carries the image, and
+                    // the deck shows it from the cache, so it is stored too.
+                    val cardImage = feedArticles.value
+                        .firstOrNull {
+                            it.source == com.example.model.FeedSource.WIKIPEDIA &&
+                                it.title.equals(fullyTranslated.title, ignoreCase = true)
+                        }
+                        ?.imageUrl
+                    com.example.api.WikipediaCacheManager
+                        .saveArticleToCache(context, fullyTranslated, cardImage)
                     loadOfflineArticlesIndex()
                 }
             } catch (e: Exception) {
