@@ -1,8 +1,8 @@
 name: Explore QA v4
 
 on:
-  push:
-    branches: [explore-qa2]
+  # Kept for the record only: its tests were replaced by Explore QA v5, which
+  # fixes the instrumentation this one got wrong.
   workflow_dispatch:
 
 jobs:
