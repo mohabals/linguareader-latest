@@ -254,7 +254,33 @@ if grep -q '^# HEADER_MODE=header' "$0"; then
   adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
   exit 0
 fi
+# A fresh install of this build seeds the sample story and opens it in the
+# reader, which has no bottom bar, and a stray tap there can leave a
+# "Clear Current Story?" sheet on top. Nothing that follows works from that
+# screen, so get to the feed first: dismiss any modal, then BACK until the
+# Explore search field is actually in the dump.
+to_feed() {
+  for b in 1 2 3 4 5 6; do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "Search Wikipedia" /tmp/ui.xml; then
+      echo "on the feed after $((b-1)) steps" >> shots/notes.log
+      return 0
+    fi
+    if grep -qi "Clear Current Story" /tmp/ui.xml; then
+      echo "dismissing the clear-story sheet" >> shots/notes.log
+      tap_exact "Cancel" 3 || adb shell input keyevent 4
+      sleep 2
+      continue
+    fi
+    echo "leaving the story screen (try $b)" >> shots/notes.log
+    adb shell input keyevent 4; sleep 3
+  done
+  return 1
+}
+
 deck_explore() {
+  to_feed || true
   for i in $(seq 1 12); do
     timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
@@ -339,6 +365,7 @@ if grep -q '^# DECK_MODE=deck' "$0"; then
   ensure_app; sleep 6
   tap_text "Wait" 2 || true
   tap_text "Browse as guest" 12 || tap 540 2160 12
+  to_feed || true
   reader_header
   deck_explore
   exit 0
