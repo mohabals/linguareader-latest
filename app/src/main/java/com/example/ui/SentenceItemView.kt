@@ -178,7 +178,8 @@ fun SentenceItemView(
                 )
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(16.dp),
+        // Flat cards are the reader's: the June build's card radius, no stroke.
+        shape = RoundedCornerShape(if (flatCard) 20.dp else 16.dp),
         border = borderStroke
     ) {
         Column(
