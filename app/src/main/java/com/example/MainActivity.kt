@@ -22,7 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import com.example.util.DisplayTitle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -352,7 +354,9 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             text = when (currentScreen) {
                                 ReaderScreenType.DISCOVER -> ""
                                 ReaderScreenType.LIBRARY -> "MY STORIES HOME"
-                                ReaderScreenType.FEED -> activeStory?.let { "READING: ${it.title.uppercase()}" } ?: "BILINGUAL STORY FEED"
+                                // The imported title carries a "[WP:RU->AR]" tag that
+                                // belongs in the database, not on screen.
+                                ReaderScreenType.FEED -> activeStory?.let { "READING: ${DisplayTitle.clean(it.title).uppercase()}" } ?: "BILINGUAL STORY FEED"
                                 ReaderScreenType.SAVED -> "STARRED VOCABULARY REVIEWS"
                                 ReaderScreenType.SETTINGS -> "APPLICATION CONTROL PANEL"
                             },
@@ -361,21 +365,27 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = when (currentScreen) {
                                 ReaderScreenType.DISCOVER -> ""
                                 ReaderScreenType.LIBRARY -> "Collections Deck"
-                                ReaderScreenType.FEED -> activeStory?.title ?: "No story selected"
+                                ReaderScreenType.FEED -> DisplayTitle.clean(activeStory?.title).ifBlank { "No story selected" }
                                 ReaderScreenType.SAVED -> "Vocabulary"
                                 ReaderScreenType.SETTINGS -> "System Settings"
                             },
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            // A long article title must never take most of the
+                            // screen: two lines, then an ellipsis.
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     // Full-screen reading: menu icon in the top bar.

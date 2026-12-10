@@ -98,7 +98,7 @@ ensure_app() {
   timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if ! grep -q "com.aistudio.storyreader.fklpwq" /tmp/ui.xml; then
     echo "App not in foreground, relaunching" >> shots/notes.log
-    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 15
+    adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1; sleep 15
     tap_text "Wait" 2 || true
     tap_text "Browse as guest" 12 || tap 540 2160 12
     for i in 1 2 3; do
@@ -111,6 +111,149 @@ ensure_app() {
     done
   fi
 }
+# --- Reader header (branch header-fix): an imported Wikipedia title shows
+# without its "[WP:ES-EN]" language tag, and a long title is clamped to two
+# lines. The import runs the real import path, so the stored title still
+# carries the tag; the DB row is logged next to what the header displayed.
+wait_needle() { # $1 = needle, $2 = tries (2s apart)
+  for i in $(seq 1 ${2:-15}); do
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -qi "$1" /tmp/ui.xml; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+# Tap the TOP-most matching node: on the results screen every card has an
+# "Import" button and only the first result is the long title.
+tap_top() { # $1 = needle, $2 = settle seconds
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  xy=$(python3 - "$1" <<'PYT'
+import re,sys
+t=sys.argv[1].lower(); x=open('/tmp/ui.xml',encoding='utf8').read()
+best=None
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    txt=(re.search(r' text="([^"]*)"',n) or [0,''])[1].lower()
+    cd=(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1].lower()
+    if t not in txt and t not in cd: continue
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if not b: continue
+    a=list(map(int,b.groups())); cy=(a[1]+a[3])//2
+    if best is None or cy<best[1]: best=((a[0]+a[2])//2,cy)
+print(("%d %d" % best) if best else "")
+PYT
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep ${2:-3}; return 0; fi
+  echo "NO ELEMENT (top): $1" >> shots/notes.log; return 1
+}
+log_top_texts() { # every text node in the header band, into notes.log
+  python3 - <<'PYH' >> shots/notes.log
+import re
+x=open('/tmp/ui.xml',encoding='utf8').read()
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    t=(re.search(r' text="([^"]*)"',n) or [0,''])[1]
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if not t or not b: continue
+    a=list(map(int,b.groups()))
+    if a[1] < 380: print("HEADER TEXT: "+t)
+PYH
+}
+log_stored_titles() {
+  adb exec-out "run-as $PKG cat databases/bilingual_reader_db" > /tmp/db.sqlite 2>/dev/null
+  adb exec-out "run-as $PKG cat databases/bilingual_reader_db-wal" > /tmp/db.sqlite-wal 2>/dev/null
+  python3 - <<'PYH' >> shots/notes.log 2>&1
+import sqlite3
+try:
+    c=sqlite3.connect('/tmp/db.sqlite')
+    for (t,) in c.execute("select title from stories order by rowid desc limit 5"):
+        print("STORED TITLE: "+t)
+except Exception as e:
+    print("STORED TITLE: db read failed (%s)" % e)
+PYH
+}
+reader_header() {
+  ensure_app; nav_discover; sleep 3
+  if ! wait_needle "Search Wikipedia" 12; then
+    echo "NO ELEMENT: Discover search field (header capture)" >> shots/notes.log
+    return 0
+  fi
+  tap_text "Clear" 2 || true
+  tap 443 233 2
+  adb shell input text "Guerra%sde%sla%sIndependencia"
+  adb shell input keyevent 66
+  if ! wait_needle "Import" 15; then
+    echo "NO ELEMENT: Wikipedia results with Import buttons (header capture)" >> shots/notes.log
+    return 0
+  fi
+  sleep 2
+  if ! tap_top "Import" 6; then
+    echo "NO ELEMENT: Import on the first Wikipedia result" >> shots/notes.log
+    return 0
+  fi
+  if ! wait_needle "READING:" 45; then
+    echo "HEADER capture never reached the reader" >> shots/notes.log
+    return 0
+  fi
+  sleep 3
+  shot reader-header
+  timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  timeout 20 adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  log_top_texts
+  log_stored_titles
+  if grep -q "WP:" shots/reader-header.xml; then
+    echo "HEADER still shows the WP language tag" >> shots/notes.log
+  else
+    echo "HEADER tag stripped" >> shots/notes.log
+  fi
+  if grep -qi "Tortoise" shots/reader-header.xml; then
+    echo "HEADER shows the sample story, not the imported article" >> shots/notes.log
+  else
+    echo "HEADER shows the imported article" >> shots/notes.log
+  fi
+  # The import panel names the same story, so it gets the same treatment.
+  if tap_text "Post / Paste" 4; then
+    sleep 2
+    shot import-panel
+    if grep -q "Import to:" shots/import-panel.xml && ! grep -q "WP:" shots/import-panel.xml; then
+      echo "IMPORT PANEL title clean" >> shots/notes.log
+    else
+      echo "IMPORT PANEL: no Import-to header, or the tag is still there" >> shots/notes.log
+    fi
+    adb shell input keyevent 4; sleep 2
+  else
+    echo "NO ELEMENT: import FAB (import panel capture)" >> shots/notes.log
+  fi
+  # The same imported title on the Home story list, so both screens are
+  # reviewed together.
+  ensure_app; nav_home; sleep 4
+  shot home-imported-title
+  if grep -q "WP:" shots/home-imported-title.xml; then
+    echo "HOME list still shows the WP language tag" >> shots/notes.log
+  elif grep -qi "Independencia" shots/home-imported-title.xml; then
+    echo "HOME list shows the imported title with the tag stripped" >> shots/notes.log
+  else
+    echo "HOME list: imported story not on screen, tag check inconclusive" >> shots/notes.log
+  fi
+  adb shell input keyevent 111; sleep 1
+  ensure_app
+}
+
+# The header capture needs its own short run: the full tour now runs past the
+# job's 90-minute limit, so a capture placed at the end never happens. With the
+# marker set at the top of this file, this does only the import and the shots.
+if grep -q '^# HEADER_MODE=header' "$0"; then
+  ensure_app
+  tap_text "Wait" 2 || true
+  tap_text "Browse as guest" 12 || tap 540 2160 12
+  sleep 3
+  reader_header
+  adb logcat -d -s AndroidRuntime:E > shots/crash.log 2>/dev/null || true
+  exit 0
+fi
+
 # Explore-only mode. The EXPLORE_MODE line at the top of this file switches the
 # run to a single Explore shot instead of the whole tour, so one screen can be
 # checked without waiting for the full forty-minute run.
