@@ -73,7 +73,6 @@ import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.designTokens
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -161,10 +160,12 @@ private fun DiscoverScreenContent(
     val searchFocusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var focusSearchRequested by remember { mutableStateOf(false) }
-    // Whether the user was typing in the search field when the field moved.
+    // Set whenever the user types or clears in the search field. Losing focus
+    // is not a reliable signal here: the field is disposed during the swap to
+    // results mode and that reports a focus loss of its own.
     // LazyListState offsets are pixels, so the collapse threshold is converted
     // from dp instead of comparing raw pixels, which differ per density.
-    var searchFieldHadFocus by remember { mutableStateOf(false) }
+    var typingInSearch by remember { mutableStateOf(false) }
     val hasQuery = tWikiSearch.isNotEmpty()
     val collapseThresholdPx = with(LocalDensity.current) { 24.dp.roundToPx() }
 
@@ -184,7 +185,7 @@ private fun DiscoverScreenContent(
     // field, which used to close the keyboard after one character. Carry the
     // focus across the swap so typing continues in the field that is on screen.
     LaunchedEffect(hasQuery) {
-        if (searchFieldHadFocus) {
+        if (typingInSearch) {
             runCatching { searchFocusRequester.requestFocus() }
         }
     }
@@ -220,13 +221,14 @@ private fun DiscoverScreenContent(
             // the pinned copy only exists once a search is running.
             if (hasQuery) WikipediaSearchField(
                 query = tWikiSearch,
-                onFocusChanged = { searchFieldHadFocus = it },
                 onQueryChange = { q ->
+                    typingInSearch = true
                     tWikiSearch = q
                     viewModel.wikiSearchQuery.value = q
                     viewModel.searchWikipedia()
                 },
                 onClear = {
+                    typingInSearch = true
                     tWikiSearch = ""
                     viewModel.wikiSearchQuery.value = ""
                     viewModel.searchWikipedia()
@@ -380,13 +382,14 @@ private fun DiscoverScreenContent(
                     searchHeader = {
                         WikipediaSearchField(
                             query = tWikiSearch,
-                            onFocusChanged = { searchFieldHadFocus = it },
                             onQueryChange = { q ->
+                                typingInSearch = true
                                 tWikiSearch = q
                                 viewModel.wikiSearchQuery.value = q
                                 viewModel.searchWikipedia()
                             },
                             onClear = {
+                                typingInSearch = true
                                 tWikiSearch = ""
                                 viewModel.wikiSearchQuery.value = ""
                                 viewModel.searchWikipedia()
@@ -589,8 +592,7 @@ private fun WikipediaSearchField(
     onClear: () -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
-    focusRequester: FocusRequester? = null,
-    onFocusChanged: ((Boolean) -> Unit)? = null
+    focusRequester: FocusRequester? = null
 ) {
     OutlinedTextField(
                 value = query,
@@ -638,7 +640,6 @@ private fun WikipediaSearchField(
                 modifier = modifier
                     .fillMaxWidth()
                     .testTag("wikipedia_search_bar")
-                    .onFocusChanged { onFocusChanged?.invoke(it.isFocused) }
                     .then(
                         if (focusRequester != null) {
                             Modifier.focusRequester(focusRequester)
