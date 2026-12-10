@@ -1,0 +1,38 @@
+commit=e97fdb19724349cfe819182555d93c9b5ef0b6cd
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Home' bounds="[272,2253][369,2295]"
+attempt 1: tap spotlight card below bounds="[110,1463][541,1503]" at +260
+reader reached
+shot dark-1-reader-sbs-top
+shot dark-2-reader-sbs-mid
+NO DESC: Reading options
+shot dark-3-sheet
+NO ELEMENT: Single Cards
+dark cards LEFT READER
+shot dark-4-reader-cards-top
+shot dark-5-reader-cards-mid
+NO DESC: Reading options
+NO ELEMENT: Bilingual Feed
+dark back LEFT READER
+shot dark-6-reader-sbs-back
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Home' bounds="[272,2253][369,2295]"
+attempt 1: tap spotlight card below bounds="[110,1463][541,1503]" at +260
+reader reached
+shot light-1-reader-sbs-top
+shot light-2-reader-sbs-mid
+NO DESC: Reading options
+shot light-3-sheet
+NO ELEMENT: Single Cards
+light cards LEFT READER
+shot light-4-reader-cards-top
+shot light-5-reader-cards-mid
+NO DESC: Reading options
+NO ELEMENT: Bilingual Feed
+light back LEFT READER
+shot light-6-reader-sbs-back
+done
