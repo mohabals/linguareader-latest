@@ -132,9 +132,12 @@ jobs:
           dump t3-after-like
           if grep -qi 'content-desc="Unlike"\|content-desc="Liked"' shots/t3-after-like.xml; then log "T3 like registered"; else log "T3 like state not detected"; fi
 
-          # T4: flicker around the threshold. Start from a state where the pill
-          # is really up, otherwise every cycle reports "off" and proves nothing.
-          back_to_top
+          # T4: flicker around the threshold. Relaunch first so the cycles start
+          # from a clean Explore; the earlier taps can leave the app on another
+          # screen, and then "pill never appeared" says nothing about the pill.
+          adb shell am force-stop "$PKG"; sleep 2
+          adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+          tap_exact "Explore" 2 && sleep 8
           got=""
           for i in 1 2 3 4 5 6 7 8; do
             adb shell input swipe 540 1900 540 1300 400; sleep 2
