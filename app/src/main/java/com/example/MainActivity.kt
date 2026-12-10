@@ -325,10 +325,17 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                 }
             }
             val readerBarView = androidx.compose.ui.platform.LocalView.current
+            // System bar icons follow the app theme on every screen. The reader
+            // header is dark in both themes, so its icons stay light, and the
+            // navigation bar has to match the theme too instead of keeping
+            // whatever the last screen left behind.
+            val isDarkTheme = LocalIsDarkTheme.current
             SideEffect {
                 val w = (readerBarView.context as android.app.Activity).window
-                androidx.core.view.WindowCompat.getInsetsController(w, readerBarView)
-                    .isAppearanceLightStatusBars = currentScreen != ReaderScreenType.FEED
+                val bars = androidx.core.view.WindowCompat.getInsetsController(w, readerBarView)
+                bars.isAppearanceLightStatusBars =
+                    currentScreen != ReaderScreenType.FEED && !isDarkTheme
+                bars.isAppearanceLightNavigationBars = !isDarkTheme
             }
             if (currentScreen != ReaderScreenType.DISCOVER) {
                 Row(
@@ -372,7 +379,14 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            // On the dark reader header the theme's secondary
+                            // text colour disappears, so the eyebrow is the
+                            // reader's own light tone, held back a little.
+                            color = if (currentScreen == ReaderScreenType.FEED) {
+                                androidx.compose.ui.graphics.Color(0xFFE6E1E5).copy(alpha = 0.72f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
