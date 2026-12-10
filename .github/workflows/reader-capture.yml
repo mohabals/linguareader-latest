@@ -1,4 +1,4 @@
-name: Reader focus capture
+name: Reader focus capture before
 
 on:
   push:
