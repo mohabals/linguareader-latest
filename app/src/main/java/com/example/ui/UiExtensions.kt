@@ -20,129 +20,10 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-
-// DS PR 9 (ds-9-stock-m3) removed this effect to keep the reader on stock M3.
-// Restored on Dec 10 at Mohab's request, with the numbers from the June build
-// (docs/design/glassy-design-system.md, section 6): the card at the top of the
-// list is the focused one, reaching 1.06 scale and full opacity, the cards
-// around it sit at 0.94 scale and 0.45 alpha, and the focus crossfades from one
-// card to the next over the top card's scroll fraction.
-fun Modifier.centerFocusEffect(
-    itemIndex: Int,
-    listState: LazyListState
-): Modifier = this.composed {
-    val scaleAndAlpha by remember(itemIndex, listState) {
-        derivedStateOf {
-            val firstVisibleIndex = listState.firstVisibleItemIndex
-            val firstVisibleOffset = listState.firstVisibleItemScrollOffset
-
-            val layoutInfo = listState.layoutInfo
-            val visibleItems = layoutInfo.visibleItemsInfo
-            val firstVisibleItem = visibleItems.find { it.index == firstVisibleIndex }
-            val firstVisibleSize = firstVisibleItem?.size ?: 1
-
-            val fraction = if (firstVisibleSize > 0) {
-                (firstVisibleOffset.toFloat() / firstVisibleSize).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-
-            when {
-                itemIndex < firstVisibleIndex -> Pair(0.94f, 0.45f)
-                itemIndex == firstVisibleIndex -> {
-                    val progress = 1f - fraction
-                    Pair(0.94f + progress * 0.12f, 0.45f + progress * 0.55f)
-                }
-                itemIndex == firstVisibleIndex + 1 -> {
-                    val progress = fraction
-                    Pair(0.94f + progress * 0.12f, 0.45f + progress * 0.55f)
-                }
-                else -> Pair(0.94f, 0.45f)
-            }
-        }
-    }
-
-    this.graphicsLayer {
-        scaleX = scaleAndAlpha.first
-        scaleY = scaleAndAlpha.first
-        alpha = scaleAndAlpha.second
-    }
-}
-
-/**
- * How focused a card is, from 0 (one of the dimmed neighbours) to 1 (the card
- * at the top of the list). The reader uses it for depth: the focused card sits
- * raised, its neighbours sit flat, and the two crossfade over the same scroll
- * fraction the scale/alpha effect uses.
- */
-@Composable
-fun rememberCardFocusFraction(itemIndex: Int, listState: LazyListState): Float {
-    val fraction by remember(itemIndex, listState) {
-        derivedStateOf {
-            val firstVisibleIndex = listState.firstVisibleItemIndex
-            val firstVisibleOffset = listState.firstVisibleItemScrollOffset
-            val firstVisibleItem = listState.layoutInfo.visibleItemsInfo
-                .find { it.index == firstVisibleIndex }
-            val firstVisibleSize = firstVisibleItem?.size ?: 1
-            val scrolled = if (firstVisibleSize > 0) {
-                (firstVisibleOffset.toFloat() / firstVisibleSize).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-            when (itemIndex) {
-                firstVisibleIndex -> 1f - scrolled
-                firstVisibleIndex + 1 -> scrolled
-                else -> 0f
-            }
-        }
-    }
-    return fraction
-}
-
-/**
- * Header shared by the auth screens: the app mark in a primary-container
- * disc, the app name in the design system's display face, and one line of
- * subtitle. Must be called inside DesignSystemTheme, which is what supplies
- * the display typography and the design colours.
- */
-@Composable
-fun AuthHeader(title: String, subtitle: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Default.MenuBook,
-                contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
 
 data class CardFocusSource(
     val firstVisibleIndex: Int,
@@ -213,4 +94,44 @@ fun Modifier.centerFocusEffect(
     scaleX = scale
     scaleY = scale
     alpha = 0.45f + focus * 0.55f
+}
+
+/**
+ * Header shared by the auth screens: the app mark in a primary-container
+ * disc, the app name in the design system's display face, and one line of
+ * subtitle. Must be called inside DesignSystemTheme, which is what supplies
+ * the display typography and the design colours.
+ */
+@Composable
+fun AuthHeader(title: String, subtitle: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.MenuBook,
+                contentDescription = null,
+                modifier = Modifier.size(36.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
