@@ -1,0 +1,14 @@
+commit=33fe0fa4c7f7762e686cf8d44254fd29af2f5a9d
+Performing Streamed Install
+Success
+tap 'Browse as guest' at 540 2295
+tap 'Explore' at 100 2274
+shot base-explore-top
+Total frames rendered: 69
+Janky frames: 67 (97.10%)
+Janky frames (legacy): 68 (98.55%)
+50th percentile: 89ms
+90th percentile: 150ms
+95th percentile: 150ms
+shot base-explore-scrolled
+done
