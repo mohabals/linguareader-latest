@@ -1,81 +1,95 @@
-name: Android CI (build, test, emulator screenshots)
+name: June reference capture
 
 on:
   push:
-    branches-ignore: [gh-pages, muse-run, muse-cmd, muse-results, live-view]
-  pull_request:
+    branches: [ref-june-19]
   workflow_dispatch:
 
 jobs:
-  build:
+  capture:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
-      - name: Create debug keystore (it is gitignored)
+      - name: Create debug keystore
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-      - name: Unit tests
-        shell: bash
-        run: |
-          set -o pipefail
-          gradle testDebugUnitTest --tests '*LanguageUtilsTest' --tests '*StreakCalculatorTest' --stacktrace 2>&1 | tee /tmp/build.log
       - name: Build debug APK
         shell: bash
-        run: |
-          set -o pipefail
-          gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false 2>&1 | tee /tmp/build.log
-      - name: Publish build errors to branch ci-logs
-        if: failure()
-        run: |
-          mkdir logs
-          grep -nE '(^|[[:space:]])e: |error:|Caused by|What went wrong|Unresolved|Exception:|FAILED|Assertion|expected' /tmp/build.log | grep -v '	at ' | head -80 > logs/errors.txt || true
-          tail -60 /tmp/build.log | grep -v '	at ' > logs/tail.txt || true
-          cd logs
-          git init -q -b ci-logs
-          git config user.name "ci"
-          git config user.email "ci@users.noreply.github.com"
-          git add -A
-          git commit -q -m "build errors ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-logs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-reports
-          path: app/build/reports/tests
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-
-  emulator:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: app-debug-apk
-          path: apk
+        run: gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Prepare e2e script
-        run: cp scripts/e2e.sh e2e.sh && chmod +x e2e.sh && mkdir -p shots
+      - name: Write capture script
+        run: |
+          cat > june_capture.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          ACT=$PKG/com.example.MainActivity
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          tap_exact() {
+            local want="$1" tries="${2:-1}" i=0
+            while [ "$i" -lt "$tries" ]; do
+              dump ui-tmp
+              local line bounds nums
+              line=$(grep -F "text=\"$want\"" shots/ui-tmp.xml | head -1)
+              bounds=$(printf '%s' "$line" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1)
+              if [ -n "$bounds" ]; then
+                nums=$(printf '%s' "$bounds" | grep -o '[0-9]*' | tr '\n' ' ')
+                set -- $nums
+                local cx=$(( ($1 + $3) / 2 )) cy=$(( ($2 + $4) / 2 ))
+                adb shell input tap "$cx" "$cy"
+                log "tap '$want' at $cx,$cy"
+                return 0
+              fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO ELEMENT: $want"
+            return 1
+          }
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "apk=$APK"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell am start -n "$ACT" >/dev/null 2>&1
+          sleep 12
+          shot 01-launch
+          dump 01-launch
+          tap_exact "Continue as Guest" 2 && sleep 8
+          shot 02-after-guest
+          dump 02-after-guest
+          tap_exact "Home" 2 && sleep 5
+          shot 03-home
+          dump 03-home
+          tap_exact "Explore" 2 && sleep 6
+          shot 04-explore
+          dump 04-explore
+          adb shell input swipe 540 1900 540 800 300; sleep 2
+          adb shell input swipe 540 1900 540 800 300; sleep 3
+          shot 05-explore-scrolled
+          tap_exact "Active Read" 2 && sleep 6
+          shot 06-reader
+          dump 06-reader
+          adb shell input swipe 540 1800 540 900 400; sleep 3
+          shot 07-reader-scrolled
+          adb shell input swipe 540 1800 540 900 400; sleep 3
+          shot 08-reader-scrolled-2
+          log done
+          EOS
+          chmod +x june_capture.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -83,20 +97,14 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash e2e.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: emulator-screenshots
-          path: shots
-      - name: Publish screenshots to branch ci-artifacts (viewable on GitHub)
+          script: bash june_capture.sh
+      - name: Publish shots
         if: always()
         run: |
-          cd shots
-          rm -f run.mp4
-          git init -q -b ci-artifacts
+          cd shots || exit 0
+          git init -q -b ci-artifacts-ref-june-19
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
-          git commit -q -m "Emulator screenshots for ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-artifacts
+          git commit -q -m "June reference shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-artifacts-ref-june-19
