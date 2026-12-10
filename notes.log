@@ -1,0 +1,44 @@
+commit=18ad4bcb83407c11d2baa9785a22b6940e41f6a8
+Performing Streamed Install
+Success
+tap 'Browse as guest' at 540 2295
+tap 'Settings' at 980 2274
+NO ELEMENT: I want to learn
+NO ELEMENT: Arabic
+set target language Arabic
+tap 'Explore' at 100 2274
+shot l1-ar-feed-top
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Florence Cassez"|
+shot l1-ar-feed-pill
+shot l1-ar-article
+L1 tapped a card in the Arabic feed
+tap 'Settings' at 980 2274
+NO ELEMENT: I want to learn
+NO ELEMENT: Russian
+set target language Russian
+tap 'Explore' at 100 2274
+shot l2-ru-feed-top
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Javier Rey"|
+shot l2-ru-feed-pill
+shot l2-ru-article
+tap 'Settings' at 980 2274
+NO ELEMENT: I want to learn
+NO ELEMENT: Spanish
+set target language Spanish
+tap 'Explore' at 100 2274
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Blanca Suárez"|
+tap 'For you' at 141 449
+shot r1-refreshing
+shot r1-after
+text="Search Wikipedia"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Blanca Suárez"|
+R1 tapped the refresh control in the heading row
+tap 'Explore' at 100 2274
+shot t1-long-query
+tap 'Explore' at 100 2274
+Total frames rendered: 74
+Janky frames: 67 (90.54%)
+Janky frames (legacy): 74 (100.00%)
+50th percentile: 93ms
+90th percentile: 150ms
+95th percentile: 150ms
+done
