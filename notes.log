@@ -1,0 +1,28 @@
+commit=d662a856e520ee604d18e2408e9f3a4b868eb027
+Performing Streamed Install
+Success
+tap 'Browse as guest'
+tap 'Explore'
+shot 1-explore-online
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Liga de Campeones de la UEFA"|text="La Liga de Campeones de la UEFA (en inglés y oficialmente, UEFA Champions League), también conocida como Copa de Europa, es el torneo internacional oficial de fútbol más prestigioso a nivel de clubes en Europa. Organizado por su estamento continental, la UEFA,​​ se disputa anualmente desde su instauración en la temporada 1955-56, y su final es el acontecimiento deportivo más seguido en el mundo, con una audiencia estimada entre 350 y 400 millones de espectadores.​​​&#10;Creada por iniciativa del diario L'Équipe bajo la denominación de Copa de Clubes Campeones Europeos (en francés, Coupe des Clubs Champions Européens),​ e ideada para definir al mejor club del continente, fue rechazada en primera instancia por la UEFA, si bien tras conversaciones con la FIFA y diversos clubes aún en su gestación, el estamento europeo dio su aprobación y pasó a ser su organizador."|text="Like"|text="Download"|text="Save"|text="Global Voices"|
+NO ELEMENT: Read Live
+NO ELEMENT: Import
+shot 2-after-read
+after read: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Liga de Campeones de la UEFA"|text="La Liga de Campeones de la UEFA (en inglés y oficialmente, UEFA Champions League), también conocida como Copa de Europa, es el torneo internacional oficial de fútbol más prestigioso a nivel de clubes en Europa. Organizado por su estamento continental, la UEFA,​​ se disputa anualmente desde su instauración en la temporada 1955-56, y su final es el acontecimiento deportivo más seguido en el mundo, con una audiencia estimada entre 350 y 400 millones de espectadores.​​​&#10;Creada por iniciativa del diario L'Équipe bajo la denominación de Copa de Clubes Campeones Europeos (en francés, Coupe des Clubs Champions Européens),​ e ideada para definir al mejor club del continente, fue rechazada en primera instancia por la UEFA, si bien tras conversaciones con la FIFA y diversos clubes aún en su gestación, el estamento europeo dio su aprobación y pasó a ser su organizador."|text="Like"|text="Download"|text="Save"|text="Global Voices"|
+shot 3-back-in-feed
+feed after caching: text="Thu, Dec 10"|text="Gmail"|text="Photos"|text="YouTube"|text="Phone"|text="Messages"|text="Chrome"|text="Bilingual Reader"|
+/data/data/com.aistudio.storyreader.fklpwq/files:
+datastore
+profileInstalled
+
+/data/data/com.aistudio.storyreader.fklpwq/files/datastore:
+FirebaseHeartBeatW0RFRkFVTFRd+MTo2OTEzMjM1NDM0OTQ6YW5kcm9pZDphY2E4NTNhYmRjYTIwM2U5MTBkY2M3.preferences_pb
+shot 4-offline-launch
+offline launch: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="No articles yet."|text="Try another topic or pull to refresh."|text="Retry"|text="Explore"|text="Home"|text="Reading"|text="Words"|
+tap 'Explore'
+shot 5-offline-explore
+offline explore: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="No articles yet."|text="Try another topic or pull to refresh."|text="Retry"|text="Explore"|text="Home"|text="Reading"|text="Words"|
+NO ELEMENT: Saved offline
+shot 6-offline-section
+offline section: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="No articles yet."|text="Try another topic or pull to refresh."|text="Retry"|text="Explore"|text="Home"|text="Reading"|text="Words"|
+done
