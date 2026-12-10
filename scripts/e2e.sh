@@ -340,8 +340,13 @@ deck_explore() {
       adb shell am force-stop $PKG; sleep 3
       ensure_app
       nav_discover; sleep 8
+      to_feed || true
       for w in $(seq 1 6); do badge_visible && break; sleep 10; done
     fi
+    # A relaunch can drop back into the reader (and its guest-tap fallback can
+    # open the clear-story sheet), so make sure we are on the feed before the
+    # shot instead of photographing the reader again.
+    to_feed || true
     sleep 3
     shot deck-explore
     if grep -qi "ready offline" shots/deck-explore.xml; then
