@@ -146,7 +146,9 @@ switch_lang() {
   tap_text "Explore" 6
   wait_for "Search Wikipedia" 15 || log "feed not back after switching to $want"
   sleep 4
-  adb shell input swipe 540 500 540 1500 600; sleep 6
+  # Pull from inside the list, not from the search pill: a swipe that starts on
+  # the pill drags the header instead of refreshing the feed.
+  adb shell input swipe 540 900 540 2000 600; sleep 6
   # The reload is async: the fetch lands a few seconds after the gesture, so
   # poll instead of reading once. The old single check ran before the new
   # batch arrived and made a working refresh look broken.
@@ -155,6 +157,7 @@ switch_lang() {
     hits=$(script_check "$mode" | head -1)
     n=$(printf '%s' "$hits" | grep -o '[0-9]\+$' | head -1)
     log "$tag poll $i: $hits"
+    case $i in 3|6) shot "$tag-poll$i" ;; esac
     [ "${n:-0}" -gt 0 ] && break
     sleep 4
   done
