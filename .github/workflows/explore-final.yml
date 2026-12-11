@@ -1,0 +1,92 @@
+name: Explore final capture
+
+# One job, two builds, one emulator: the same capture script runs against main
+# (before) and this branch (after) so the report compares like for like.
+on:
+  push:
+    branches: [explore-final]
+  workflow_dispatch:
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 75
+    steps:
+      - name: Checkout after
+        uses: actions/checkout@v4
+        with:
+          path: after
+      - name: Checkout before
+        uses: actions/checkout@v4
+        with:
+          path: before
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Short sha
+        run: echo "SHORT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Create debug keystore in both checkouts
+        run: |
+          for d in after before; do
+            keytool -genkeypair -v -keystore "$d/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          done
+      - name: Build after
+        run: cd after && gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
+      - name: Build before
+        run: cd before && gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
+      - name: Find the built APKs
+        run: |
+          find after before -maxdepth 8 -name '*.apk' -print | tee /tmp/apks.txt
+          test -s /tmp/apks.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: after-apk
+          path: after/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: before-apk
+          path: before/app/build/outputs/apk/debug/*.apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: after-apk
+          path: apk/after
+      - uses: actions/download-artifact@v4
+        with:
+          name: before-apk
+          path: apk/before
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK_AFTER: apk/after/app-debug.apk
+          APK_BEFORE: apk/before/app-debug.apk
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p shots
+            echo "sha=$GITHUB_SHA" > shots/notes.log
+            bash after/scripts/explore_final_run.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b "qa-shots-explore-final-$SHORT"
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Explore final shots $GITHUB_SHA" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "qa-shots-explore-final-$SHORT"
