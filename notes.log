@@ -1,0 +1,94 @@
+sha=e6946982bdcc6e0dd3b799efd77b04372e993b79
+after=apk/after/app-debug.apk
+before=apk/before/app-debug.apk
+-rw-r--r-- 1 runner runner 28704695 Dec 11 03:33 apk/after/app-debug.apk
+-rw-r--r-- 1 runner runner 28688311 Dec 11 03:33 apk/before/app-debug.apk
+=== after capture ===
+Performing Streamed Install
+Success
+=== after capture start ===
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] tap 'Browse as guest' at 540 2295
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 2055
+[after] tap 'Arabic' at 591 1581
+[after] settings shows Arabic: yes
+[after] tap 'Explore' at 100 2274
+[after] 11-arabic after pull-to-refresh: HITS 0
+[after] 11-arabic feed still not Arabic, relaunching the app
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] 11-arabic after relaunch: HITS 5
+[after] shot after-11-arabic-top
+HITS 5
+SAMPLE بنيامين نتنياهو
+SAMPLE بنيامين نتنياهو (21 أكتوبر 1949 – ) هو سياسي إسرائيلي يرأس حزب الليكود، شغل منصب رئيس وزراء إسرائيل منذ 29 ديسمبر 2022 و
+SAMPLE “لنغير على من يقع العار”: رسالة جيزيل بيلكوت العظيمة عن الأمل والشجاعة تكتسح العالم
+[after] shot after-11-arabic-scrolled
+HITS 8
+SAMPLE “لنغير على من يقع العار”: رسالة جيزيل بيلكوت العظيمة عن الأمل والشجاعة تكتسح العالم
+SAMPLE كتبت جيزيل بيلكوت مذكراتها، موثقة معاناتها وحالتها النفسية بعد اكتشاف كيف عرضها زوجها السابق للاغتصاب على أكثر من 50 رجل
+SAMPLE التاريخ الكبير/باب الأسود
+[after] NO ELEMENT: Settings
+[after] NO ELEMENT: I want to learn
+[after] NO ELEMENT: Russian
+[after] Russian not in the language sheet
+[after] NO ELEMENT: Settings
+[after] NO ELEMENT: I want to learn
+[after] NO ELEMENT: Spanish
+[after] Spanish not in the language sheet
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-01-top
+TOP has For you            no
+TOP has Search Wikipedia   yes
+TOP has Saved              no
+TOP has Pick your interests no
+[after] NO ELEMENT: Saved
+[after] shot after-08-liked
+[after] LIKED at 133 709
+[after] shot after-02-scrolled
+SCROLLED has For you            no
+SCROLLED has Search Wikipedia   yes
+SCROLLED has Pick your interests no
+[after] shot after-03-deep
+[after] shot after-04-back-to-top
+BACK-TO-TOP has For you: no
+BACK-TO-TOP has Search Wikipedia: yes
+[after] shot after-05-long-title
+[after] LONG TITLE on screen: yes (longest text node 182 chars)
+SHORTEST title-ish text: 'Save'
+LONGEST title-ish text: 'من المحاكم العسكرية إلى التحقيقات المغلقة، يفرض القانون الإسرائيلي نظامين لتكريس الفصل العنصري، بينما يجري تقويض المساءلة الدولية عبر فرض عقوبات على المحاكم التي تصون القانون الدولي.' (182 chars)
+[after] Total frames rendered: 38
+[after] Janky frames: 38 (100.00%)
+[after] Janky frames (legacy): 38 (100.00%)
+[after] 50th percentile: 81ms
+[after] 90th percentile: 150ms
+[after] 95th percentile: 150ms
+[after] 99th percentile: 150ms
+[after] mem            TOTAL PSS:   142346            TOTAL RSS:   235992       TOTAL SWAP PSS:      170
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-small-top
+[after] shot after-10-small-scrolled
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-large-top
+[after] shot after-10-large-scrolled
+[after] after capture done
+Success
+skipping the before capture on this run
+run done
