@@ -113,6 +113,17 @@ x=open('/tmp/ui.xml',encoding='utf8',errors='ignore').read()
 for name in ('For you','Search Wikipedia','Saved','Pick your interests'):
     print('TOP has %-18s %s' % (name, 'yes' if name.lower() in x.lower() else 'no'))
 PY
+# filters and like are tested at the top of the list, where the chips are
+tap_text "Saved" 4 && { sleep 3; shot 06-filter-saved; tap_text "All" 4; sleep 3; shot 07-filter-all; }
+xy=$(xy_of "Like")
+if [ -n "$xy" ]; then
+  adb shell input tap $xy; sleep 3
+  shot 08-liked
+  log "LIKED at $xy"
+else
+  log "NO ELEMENT: Like"
+fi
+adb shell input swipe 540 600 540 1700 300; sleep 2
 fling; fling; sleep 2
 shot 02-scrolled
 python3 - <<'PY' >> shots/notes.log 2>&1
@@ -168,18 +179,6 @@ if texts:
     print('LONGEST title-ish text: %r (%d chars)' % (texts[-1][:200], len(texts[-1])))
 PY
 
-# ---------------------------------------------------------------- 4. filters
-tap_text "Saved" 4 && { sleep 3; shot 06-filter-saved; tap_text "All" 4; sleep 3; shot 07-filter-all; }
-
-# ---------------------------------------------------------------- 5. like
-xy=$(xy_of "Like")
-if [ -n "$xy" ]; then
-  adb shell input tap $xy; sleep 3
-  shot 08-liked
-  log "LIKED at $xy"
-else
-  log "NO ELEMENT: Like"
-fi
 
 # ---------------------------------------------------------------- 6. scroll performance
 adb shell dumpsys gfxinfo $PKG reset >/dev/null 2>&1
@@ -208,35 +207,43 @@ for size in "720x1600 320 small" "1440x3200 560 large"; do
 done
 
 # ---------------------------------------------------------------- 8. Arabic then Russian
-start_app 14
-reach_explore || true
-tap_text "Settings" 5
-for i in 1 2 3 4; do has_text "I want to learn" && break; adb shell input swipe 540 1700 540 800 300; sleep 2; done
-tap_text "I want to learn" 4
-tap_text "Arabic" 6 || log "Arabic not in the language sheet"
-sleep 2
-tap_text "Explore" 6
-wait_for "Search Wikipedia" 15 || log "feed not back after switching to Arabic"
-sleep 8
-shot 11-arabic-top
-script_check arabic >> shots/notes.log 2>&1
-fling; fling; sleep 3
-shot 12-arabic-scrolled
-script_check arabic >> shots/notes.log 2>&1
+# The feed only refetches when it is asked to, so the switch is proven by
+# pulling to refresh and, if the feed is still in Spanish, by relaunching.
+switch_lang() {
+  local want="$1" mode="$2" tag="$3"
+  tap_text "Settings" 5
+  for i in 1 2 3 4; do has_text "I want to learn" && break; adb shell input swipe 540 1700 540 800 300; sleep 2; done
+  tap_text "I want to learn" 4
+  tap_text "$want" 6 || { log "$want not in the language sheet"; return 1; }
+  sleep 2
+  dump
+  log "settings shows $want: $(on_screen "$want")"
+  tap_text "Explore" 6
+  wait_for "Search Wikipedia" 15 || log "feed not back after switching to $want"
+  sleep 4
+  adb shell input swipe 540 500 540 1500 600; sleep 12
+  local hits; hits=$(script_check "$mode" | head -1)
+  log "$tag after pull-to-refresh: $hits"
+  case "$hits" in
+    "HITS 0")
+      log "$tag feed still not $want, relaunching the app"
+      adb shell am force-stop $PKG
+      start_app 18
+      reach_explore || log "EXPLORE not reached after relaunch"
+      sleep 12
+      log "$tag after relaunch: $(script_check "$mode" | head -1)"
+      ;;
+  esac
+  sleep 2
+  shot "$tag-top"
+  script_check "$mode" >> shots/notes.log 2>&1
+  fling; fling; sleep 3
+  shot "$tag-scrolled"
+  script_check "$mode" >> shots/notes.log 2>&1
+}
 
-tap_text "Settings" 5
-for i in 1 2 3 4; do has_text "I want to learn" && break; adb shell input swipe 540 1700 540 800 300; sleep 2; done
-tap_text "I want to learn" 4
-tap_text "Russian" 6 || log "Russian not in the language sheet"
-sleep 2
-tap_text "Explore" 6
-wait_for "Search Wikipedia" 15 || log "feed not back after switching to Russian"
-sleep 8
-shot 13-russian-top
-script_check russian >> shots/notes.log 2>&1
-fling; fling; sleep 3
-shot 14-russian-scrolled
-script_check russian >> shots/notes.log 2>&1
+switch_lang "Arabic" arabic 11-arabic
+switch_lang "Russian" russian 13-russian
 
 adb logcat -d -s AndroidRuntime:E > "shots/$P-crash.log" 2>/dev/null || true
 log "$P capture done"
