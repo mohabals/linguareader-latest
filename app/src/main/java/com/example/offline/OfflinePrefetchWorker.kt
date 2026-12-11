@@ -283,7 +283,7 @@ class OfflinePrefetchWorker(
                 .setRequiresCharging(true)
                 .setRequiresBatteryNotLow(true)
                 .build()
-            val request = PeriodicWorkRequestBuilder<OfflinePrefetchWorker>(6, TimeUnit.HOURS)
+            val request = PeriodicWorkRequestBuilder<OfflinePrefetchWorker>(3, TimeUnit.HOURS)
                 .setConstraints(constraints)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
@@ -291,7 +291,7 @@ class OfflinePrefetchWorker(
                 ExistingPeriodicWorkPolicy.KEEP,
                 request
             )
-            Log.d(TAG, "scheduled: unmetered + charging, every 6h")
+            Log.d(TAG, "scheduled: unmetered + charging, every 3h")
         }
     }
 }
