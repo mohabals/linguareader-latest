@@ -324,10 +324,24 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                     }
                 }
             }
+            val readerBarView = androidx.compose.ui.platform.LocalView.current
+            // System bar icons follow the app theme on every screen. The reader
+            // header is dark in both themes, so its icons stay light, and the
+            // navigation bar has to match the theme too instead of keeping
+            // whatever the last screen left behind.
+            val isDarkTheme = LocalIsDarkTheme.current
+            SideEffect {
+                val w = (readerBarView.context as android.app.Activity).window
+                val bars = androidx.core.view.WindowCompat.getInsetsController(w, readerBarView)
+                bars.isAppearanceLightStatusBars =
+                    currentScreen != ReaderScreenType.FEED && !isDarkTheme
+                bars.isAppearanceLightNavigationBars = !isDarkTheme
+            }
             if (currentScreen != ReaderScreenType.DISCOVER) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFF0E0E11) else androidx.compose.ui.graphics.Color.Transparent)
                         .statusBarsPadding()
                         // Full-screen reading: on the FEED
                         // the title row sits right under the status bar with
@@ -345,7 +359,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = "Go Home",
-                                tint = MaterialTheme.colorScheme.onBackground
+                                tint = (if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFFE6E1E5) else MaterialTheme.colorScheme.onBackground)
                             )
                         }
                     }
@@ -365,7 +379,14 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            // On the dark reader header the theme's secondary
+                            // text colour disappears, so the eyebrow is the
+                            // reader's own light tone, held back a little.
+                            color = if (currentScreen == ReaderScreenType.FEED) {
+                                androidx.compose.ui.graphics.Color(0xFFE6E1E5).copy(alpha = 0.72f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -381,7 +402,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = (if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFFE6E1E5) else MaterialTheme.colorScheme.onBackground),
                             // A long article title must never take most of the
                             // screen: two lines, then an ellipsis.
                             maxLines = 2,
@@ -401,7 +422,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 Icon(
                                     imageVector = Icons.Default.MoreVert,
                                     contentDescription = "Reading options",
-                                    tint = MaterialTheme.colorScheme.onBackground
+                                    tint = (if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFFE6E1E5) else MaterialTheme.colorScheme.onBackground)
                                 )
                             }
                         }
