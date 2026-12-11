@@ -67,6 +67,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK_AFTER: apk/after/app-debug.apk
+          APK_BEFORE: apk/before/app-debug.apk
         with:
           api-level: 34
           arch: x86_64
@@ -74,30 +77,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            set -x
-            adb shell settings put global hide_error_dialogs 1
-            adb shell settings put global anr_show_background 0
-            adb shell settings put global window_animation_scale 0
-            adb shell settings put global transition_animation_scale 0
-            adb shell settings put global animator_duration_scale 0
             mkdir -p shots
             echo "sha=$GITHUB_SHA" > shots/notes.log
-            { echo "pwd=$(pwd)"; find . -maxdepth 3 -name '*.apk'; } >> shots/notes.log 2>&1
-            AFTER=$(ls apk/after/*.apk 2>/dev/null | head -1)
-            BEFORE=$(ls apk/before/*.apk 2>/dev/null | head -1)
-            echo "after=$AFTER" >> shots/notes.log
-            echo "before=$BEFORE" >> shots/notes.log
-            if [ -z "$AFTER" ] || [ -z "$BEFORE" ]; then
-              echo "MISSING APK - stopping before the capture" >> shots/notes.log
-              exit 1
-            fi
-            adb install -r -g "$AFTER"
-            PREFIX=after bash after/scripts/explore_final_capture.sh
-            adb shell pm clear com.aistudio.storyreader.fklpwq
-            adb uninstall com.aistudio.storyreader.fklpwq
-            adb install -r -g "$BEFORE"
-            PREFIX=before bash after/scripts/explore_final_capture.sh
-            adb shell pm clear com.aistudio.storyreader.fklpwq || true
+            bash scripts/explore_final_run.sh
       - name: Publish shots
         if: always()
         run: |
