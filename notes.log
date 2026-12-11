@@ -1,0 +1,154 @@
+sha=7791eb2a89a2a33544e5a0139158565525de0228
+after=apk/after/app-debug.apk
+before=apk/before/app-debug.apk
+-rw-r--r-- 1 runner runner 28704699 Dec 11 02:04 apk/after/app-debug.apk
+-rw-r--r-- 1 runner runner 28688315 Dec 11 02:04 apk/before/app-debug.apk
+=== after capture ===
+Performing Streamed Install
+Success
+=== after capture start ===
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] tap 'Browse as guest' at 540 2295
+[after] shot after-01-top
+TOP has For you            yes
+TOP has Search Wikipedia   yes
+TOP has Saved              yes
+TOP has Pick your interests yes
+[after] shot after-02-scrolled
+SCROLLED has For you            yes
+SCROLLED has Search Wikipedia   yes
+SCROLLED has Pick your interests yes
+[after] shot after-03-deep
+[after] shot after-04-back-to-top
+BACK-TO-TOP has For you: yes
+BACK-TO-TOP has Search Wikipedia: yes
+[after] shot after-05-long-title
+[after] LONG TITLE on screen: yes (longest text node 654 chars)
+SHORTEST title-ish text: 'Like'
+LONGEST title-ish text: 'Dolores Janney Rivera Saavedra (Long Beach, California, 2 de julio de 1969-Iturbide, Nuevo León, 9 de diciembre de 2012), conocida  como Jenni Rivera, fue una cantante estadounidense. En Estados Unido' (654 chars)
+[after] NO ELEMENT: Saved
+[after] shot after-08-liked
+[after] LIKED at 133 590
+[after] Total frames rendered: 39
+[after] Janky frames: 36 (92.31%)
+[after] Janky frames (legacy): 39 (100.00%)
+[after] 50th percentile: 81ms
+[after] 90th percentile: 150ms
+[after] 95th percentile: 150ms
+[after] 99th percentile: 250ms
+[after] mem            TOTAL PSS:   133882            TOTAL RSS:   145744       TOTAL SWAP PSS:    79327
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-small-top
+[after] shot after-10-small-scrolled
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-large-top
+[after] shot after-10-large-scrolled
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 2010
+[after] tap 'Arabic' at 591 1581
+[after] tap 'Explore' at 100 2274
+[after] shot after-11-arabic-top
+HITS 0
+[after] shot after-12-arabic-scrolled
+HITS 0
+[after] NO ELEMENT: Settings
+[after] NO ELEMENT: I want to learn
+[after] NO ELEMENT: Russian
+[after] Russian not in the language sheet
+[after] NO ELEMENT: Explore
+[after] shot after-13-russian-top
+HITS 0
+[after] shot after-14-russian-scrolled
+HITS 0
+[after] after capture done
+Success
+=== before capture ===
+Performing Streamed Install
+Success
+=== before capture start ===
+[before] NO ELEMENT: Wait
+[before] NO ELEMENT: Close app
+[before] tap 'Browse as guest' at 540 2295
+[before] shot before-01-top
+TOP has For you            yes
+TOP has Search Wikipedia   yes
+TOP has Saved              yes
+TOP has Pick your interests yes
+[before] shot before-02-scrolled
+SCROLLED has For you            yes
+SCROLLED has Search Wikipedia   yes
+SCROLLED has Pick your interests yes
+[before] shot before-03-deep
+[before] shot before-04-back-to-top
+BACK-TO-TOP has For you: yes
+BACK-TO-TOP has Search Wikipedia: yes
+[before] shot before-05-long-title
+[before] LONG TITLE on screen: yes (longest text node 873 chars)
+SHORTEST title-ish text: 'Like'
+LONGEST title-ish text: 'La Liga de Campeones de la UEFA (en inglés y oficialmente, UEFA Champions League), también conocida como Copa de Europa, es el torneo internacional oficial de fútbol más prestigioso a nivel de clubes ' (873 chars)
+[before] tap 'Saved' at 333 559
+[before] shot before-06-filter-saved
+[before] tap 'All' at 105 559
+[before] shot before-07-filter-all
+[before] shot before-08-liked
+[before] LIKED at 133 1291
+[before] Total frames rendered: 44
+[before] Janky frames: 40 (90.91%)
+[before] Janky frames (legacy): 43 (97.73%)
+[before] 50th percentile: 65ms
+[before] 90th percentile: 129ms
+[before] 95th percentile: 150ms
+[before] 99th percentile: 150ms
+[before] mem            TOTAL PSS:   136937            TOTAL RSS:   232500       TOTAL SWAP PSS:      174
+[before] NO ELEMENT: Wait
+[before] NO ELEMENT: Close app
+[before] NO ELEMENT: Browse as guest
+[before] NO ELEMENT: Continue as guest
+[before] NO ELEMENT: Guest
+[before] shot before-09-small-top
+[before] shot before-10-small-scrolled
+[before] NO ELEMENT: Wait
+[before] NO ELEMENT: Close app
+[before] NO ELEMENT: Browse as guest
+[before] NO ELEMENT: Continue as guest
+[before] NO ELEMENT: Guest
+[before] shot before-09-large-top
+[before] shot before-10-large-scrolled
+[before] NO ELEMENT: Wait
+[before] NO ELEMENT: Close app
+[before] NO ELEMENT: Browse as guest
+[before] NO ELEMENT: Continue as guest
+[before] NO ELEMENT: Guest
+[before] tap 'Settings' at 980 2274
+[before] tap 'I want to learn' at 287 2103
+[before] tap 'Arabic' at 591 1581
+[before] tap 'Explore' at 100 2274
+[before] shot before-11-arabic-top
+HITS 0
+[before] shot before-12-arabic-scrolled
+HITS 0
+[before] NO ELEMENT: Settings
+[before] NO ELEMENT: I want to learn
+[before] NO ELEMENT: Russian
+[before] Russian not in the language sheet
+[before] NO ELEMENT: Explore
+[before] shot before-13-russian-top
+HITS 0
+[before] shot before-14-russian-scrolled
+HITS 0
+[before] before capture done
+run done
