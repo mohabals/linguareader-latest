@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -106,17 +106,17 @@ jobs:
           # Offline fill-target proof: the trigger is not a ceiling.
           #
           # Each pass enqueues the QA one-shot refill and waits for the device's own run
-          # report to move, so a late worker start is waited for instead of guessed at.
-          # The report now carries unread stock before and after the pass, how much it
-          # fetched, why it stopped and whether a fill is still pending. The log is the
-          # proof: unread has to cross the 40 trigger and keep climbing, the cap has to
-          # hold, and no title may be translated twice.
+          # report to move. The report carries unread stock before and after the pass, how
+          # much it fetched, why it stopped and whether a fill is still pending. The log
+          # is the proof: unread has to cross the 40 trigger and keep climbing, the cap
+          # has to hold, and no title may be translated twice. The worker's own lines are
+          # copied into the log too, so a pass that produces no report still says why.
           set -u
           PKG=com.aistudio.storyreader.fklpwq
           REPORT=cache/offline_stage2_last_run.json
           MAX_PASSES=6
-          TARGET_UNREAD=60   # stop once unread stock is past the 40 trigger with room to spare
-          WINDOW=78          # 78 x 8s = ~10 minutes for a late worker start plus its 8 minute run
+          TARGET_UNREAD=60   # stop once unread is past the 40 trigger with room to spare
+          WINDOW=150         # 150 x 8s = 20 minutes: a late start plus a killed 10 minute run
           mkdir -p shots
           touch shots/titles.txt
           log() { echo "[filltarget] $*" >> shots/notes.log; }
@@ -125,6 +125,8 @@ jobs:
           field()   { report | grep -o "\"$1\":[0-9]*" | head -1 | cut -d: -f2; }
           stamp()   { field at; }
           unread()  { field unreadAfter; }
+          articles(){ adb shell run-as "$PKG" ls files 2>/dev/null | grep -c '\.json$' | tr -d '\r'; }
+          bytes()   { adb shell run-as "$PKG" du -sk files 2>/dev/null | awk '{print $1}' | tr -d '\r'; }
 
           enqueue() {
             adb shell am force-stop "$PKG"
@@ -133,7 +135,6 @@ jobs:
             adb shell am start -n "$PKG/com.example.MainActivity" --ez offline_prefetch_qa true >/dev/null 2>&1
           }
 
-          # Waits for the report timestamp to move. 0 = moved, 1 = did not.
           wait_new() {
             local before="$1" i now
             for i in $(seq 1 $WINDOW); do
@@ -149,42 +150,52 @@ jobs:
           sleep 5
           log "battery: $(adb shell dumpsys battery | grep -i 'AC powered' | tr -d '\r')"
           log "policy: trigger=40 target=200 index window=200 budget=8min"
-          log "cache at start: files=$(adb shell run-as "$PKG" ls files 2>/dev/null | wc -l) $(adb shell run-as "$PKG" du -sk files 2>/dev/null | tr -d '\r')"
-
-          before=$(stamp)
-          log "report at start: $(report)"
+          log "cache at start: articles=$(articles) kb=$(bytes)"
 
           pass=1
+          misses=0
+          prev_articles=$(articles)
           while [ "$pass" -le "$MAX_PASSES" ]; do
-            log "=== pass $pass (started $(date -u +%H:%M:%SZ))"
+            log "=== pass $pass (started $(date -u +%H:%M:%SZ)) articles=$(articles) kb=$(bytes)"
             before=$(stamp)
             enqueue
             if wait_new "$before"; then
+              misses=0
               log "pass $pass report: $(report)"
-              log "pass $pass files=$(adb shell run-as "$PKG" ls files 2>/dev/null | wc -l) $(adb shell run-as "$PKG" du -sk files 2>/dev/null | tr -d '\r')"
-              adb shell logcat -d -s OfflinePrefetch > "shots/pass$pass.logcat" 2>&1
-              grep -o "cached '[^']*'" "shots/pass$pass.logcat" | sed "s/^cached '//;s/'$//" >> shots/titles.txt
-              log "pass $pass cached $(wc -l < shots/titles.txt) titles so far"
-              u=$(unread)
-              if [ -n "$u" ] && [ "$u" -ge "$TARGET_UNREAD" ]; then
-                log "unread after pass $pass is $u, past the trigger and the $TARGET_UNREAD target"
-                break
-              fi
+              log "pass $pass articles=$(articles) kb=$(bytes)"
             else
-              log "pass $pass: NO NEW REPORT in the window"
+              misses=$((misses+1))
+              log "pass $pass: NO NEW REPORT in the window (miss $misses) articles=$(articles) kb=$(bytes)"
+            fi
+            adb shell logcat -d -s OfflinePrefetch > "shots/pass$pass.logcat" 2>&1
+            grep -o "cached '[^']*'" "shots/pass$pass.logcat" | sed "s/^cached '//;s/'$//" >> shots/titles.txt
+            log "pass $pass worker lines:"
+            grep -E "refill:|run budget|pending|cached '" "shots/pass$pass.logcat" | tail -8 | sed 's/^/    /' >> shots/notes.log
+            u=$(unread)
+            if [ -n "$u" ] && [ "$u" -ge "$TARGET_UNREAD" ]; then
+              log "unread after pass $pass is $u, past the 40 trigger and the $TARGET_UNREAD target"
               break
             fi
+            now_articles=$(articles)
+            if [ "$misses" -ge 2 ]; then
+              log "two passes with no run report, stopping instead of guessing"
+              break
+            fi
+            if [ "$now_articles" = "$prev_articles" ] && [ "$pass" -ge 2 ]; then
+              log "no new articles cached in pass $pass (still $now_articles), stopping"
+              break
+            fi
+            prev_articles=$now_articles
             pass=$((pass+1))
           done
 
           log "=== totals"
-          log "titles cached: $(wc -l < shots/titles.txt 2>/dev/null || echo 0) lines, $(sort -u shots/titles.txt 2>/dev/null | wc -l) distinct"
-          log "duplicate titles: $(sort shots/titles.txt 2>/dev/null | uniq -d | wc -l)"
-          log "cache files: $(adb shell run-as "$PKG" ls files 2>/dev/null | wc -l)"
-          log "cache bytes: $(adb shell run-as "$PKG" du -sk files 2>/dev/null | tr -d '\r')"
+          log "titles cached: $(wc -l < shots/titles.txt) lines, $(sort -u shots/titles.txt | wc -l) distinct"
+          log "duplicate titles: $(sort shots/titles.txt | uniq -d | wc -l)"
+          log "cache articles: $(articles)"
+          log "cache kb: $(bytes)"
           log "final report: $(report)"
           log "fill target capture done"
-
           SH
           chmod +x fill_target_capture.sh
       - uses: reactivecircus/android-emulator-runner@v2
