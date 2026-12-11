@@ -26,18 +26,21 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
-      - name: Create debug keystore
-        run: keytool -genkeypair -v -keystore after/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Short sha
+        run: echo "SHORT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Create debug keystore in both checkouts
+        run: |
+          for d in after before; do
+            keytool -genkeypair -v -keystore "$d/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          done
       - name: Build after
         run: cd after && gradle assembleDebug --stacktrace
       - name: Build before
         run: cd before && gradle assembleDebug --stacktrace
-      - name: Short sha
-        run: echo "SHORT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
