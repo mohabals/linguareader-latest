@@ -136,7 +136,15 @@ object WikipediaCacheManager {
                 put("elements", elementsArr)
             }
 
-            file.writeText(json.toString())
+            // Write to a temp file and rename, so a run killed mid-write can
+            // never leave a half-translated article at the path the reader
+            // opens. Rename is atomic on the same filesystem.
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(json.toString())
+            if (!tmp.renameTo(file)) {
+                tmp.copyTo(file, overwrite = true)
+                tmp.delete()
+            }
             trackCachedArticleInIndex(
                 context = context,
                 title = article.title,
@@ -148,6 +156,7 @@ object WikipediaCacheManager {
             )
             enforceSizeLimit(context)
         } catch (e: Exception) {
+            File(context.filesDir, getSafeFileName(isoSource, isoTarget, article.title) + ".tmp").delete()
             Log.e(TAG, "Failed to save article to cache file", e)
         }
     }

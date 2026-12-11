@@ -188,4 +188,14 @@ interface SentenceDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMonthlyChallenge(challenge: MonthlyChallenge)
+
+    // ---- Offline Stage 2 deck state (unread stock and last use) ----
+    @Query("SELECT * FROM offline_deck_state")
+    suspend fun getOfflineDeckState(): List<OfflineDeckState>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertOfflineDeckState(state: OfflineDeckState)
+
+    @Query("DELETE FROM offline_deck_state WHERE `key` = :key")
+    suspend fun deleteOfflineDeckState(key: String)
 }

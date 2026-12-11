@@ -45,3 +45,15 @@ data class MonthlyChallenge(
     val targetSentences: Int = 300,
     val completed: Boolean = false
 ) : Serializable
+
+/**
+ * Offline Stage 2: per-article state for the offline deck. Room is the source
+ * of truth for what has been read, so the refill worker and the reader agree on
+ * what still counts as unread stock.
+ */
+@Entity(tableName = "offline_deck_state")
+data class OfflineDeckState(
+    @PrimaryKey val key: String,
+    val unread: Boolean = true,
+    val lastUsedAt: Long = 0L
+)
