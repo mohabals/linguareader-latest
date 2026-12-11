@@ -1,0 +1,49 @@
+[stage2] device:   AC powered: true
+[stage2] work state: 0
+[stage2] RUN 1 (charging + wifi) NO NEW REPORT: 
+[stage2] job constraints before the off pass: 
+[stage2] RUN 2 (unplugged, wifi off) no new report, as expected: 
+[stage2] RUN 3 (charging + wifi) NO NEW REPORT: 
+[stage2] cache files: 19
+[stage2] cache bytes: 888	files
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 		at libcore.io.ForwardingOs.connect(ForwardingOs.java:201)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 		at libcore.io.IoBridge.connectErrno(IoBridge.java:218)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 		at libcore.io.IoBridge.connect(IoBridge.java:179)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 		... 32 more
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: Caused by: java.net.ConnectException: failed to connect to es.wikipedia.org/2620:0:861:ed1a::1 (port 443) from /fec0::e311:16e8:ba62:10b2 (port 55550) after 30000ms: isConnected failed: ECONNABORTED (Software caused connection abort)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at libcore.io.IoBridge.isConnected(IoBridge.java:347)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at libcore.io.IoBridge.connectErrno(IoBridge.java:237)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at libcore.io.IoBridge.connect(IoBridge.java:179)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:390)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at java.net.Socket.connect(Socket.java:646)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at okhttp3.internal.platform.Platform.connectSocket(Platform.kt:128)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at okhttp3.internal.connection.RealConnection.connectSocket(RealConnection.kt:295)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	... 24 more
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: Caused by: android.system.ErrnoException: isConnected failed: ECONNABORTED (Software caused connection abort)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	at libcore.io.IoBridge.isConnected(IoBridge.java:334)
+12-11 13:30:27.237  3961  4103 W OfflinePrefetch: 	... 34 more
+12-11 13:30:35.087  7051  7051 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 13:38:39.500  7051  7074 D OfflinePrefetch: refill: entries=11 unread=11 bytes=663314 fetch=29 evict=0 reason=TARGET_REACHED
+12-11 13:38:42.885  7497  7497 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 13:38:44.649  7497  7517 D OfflinePrefetch: refill: entries=11 unread=11 bytes=663314 fetch=29 evict=0 reason=TARGET_REACHED
+12-11 13:38:57.305  7497  7551 D OfflinePrefetch: cached 'Asesinato de JonBenét Ramsey' (1/29, concurrency=3)
+12-11 13:39:03.116  7497  7551 D OfflinePrefetch: cached 'Benjamín Netanyahu' (2/29, concurrency=3)
+12-11 13:39:03.664  7497  7517 D OfflinePrefetch: cached 'Blanca Suárez' (3/29, concurrency=3)
+12-11 13:39:05.761  7497  7518 D OfflinePrefetch: cached 'Calle Mayor (película)' (4/29, concurrency=3)
+12-11 13:39:10.759  7497  7578 D OfflinePrefetch: cached 'Copa Mundial de Fútbol Sub-17 de 2026' (5/29, concurrency=3)
+12-11 13:39:20.319  7497  7551 D OfflinePrefetch: cached 'Eder Pacheco' (6/29, concurrency=3)
+12-11 13:39:32.801  7497  7546 D OfflinePrefetch: cached 'Ester Muñoz' (7/29, concurrency=3)
+12-11 13:39:49.014  7497  7517 D OfflinePrefetch: cached 'Florence Cassez' (8/29, concurrency=3)
+12-11 13:40:18.241  7497  7578 D OfflinePrefetch: cached 'Francisco Fernández Ordóñez' (9/29, concurrency=3)
+12-11 13:41:22.596  7497  7577 D OfflinePrefetch: cached 'Gadi Eisenkot' (10/29, concurrency=3)
+12-11 13:41:49.632  7497  7521 D OfflinePrefetch: cached 'Inés Fernández-Ordóñez' (11/29, concurrency=3)
+12-11 13:43:54.610  7497  7578 D OfflinePrefetch: cached 'Jenni Rivera' (12/29, concurrency=3)
+12-11 13:44:00.778  7497  7577 D OfflinePrefetch: cached 'José Antonio Fernández Ordóñez' (13/29, concurrency=3)
+12-11 13:45:26.905  7497  7517 D OfflinePrefetch: cached 'Laura Bozzo' (14/29, concurrency=3)
+12-11 13:45:39.091  7497  7518 D OfflinePrefetch: cached 'Macarena Gómez' (15/29, concurrency=3)
+12-11 13:45:50.461  7497  7546 D OfflinePrefetch: cached 'Patricia López Lucio' (16/29, concurrency=3)
+[stage2] stage2 capture done
