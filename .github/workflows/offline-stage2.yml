@@ -20,14 +20,15 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Create debug keystore
-        run: |
-          mkdir -p ~/.android
-          keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android \
-            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
-            -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null || true
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore (it is gitignored)
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false 2>&1 | tee /tmp/build.log
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -55,6 +56,8 @@ jobs:
       - name: Publish the log to a branch
         if: always()
         run: |
+          mkdir -p shots
+          touch shots/notes.log
           cd shots
           git init -q -b qa-shots-offline-stage2-${GITHUB_SHA::7}
           git config user.name "ci"
