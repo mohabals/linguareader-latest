@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.api.WikipediaCacheManager
+import com.example.api.WikipediaReaderService
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -58,19 +59,70 @@ class OfflinePrefetchWorker(
             if (file.exists() && file.delete()) evicted++
         }
 
-        // The fetch loop itself is deliberately not here yet: it needs the
-        // translation entry point wired for background use, which is the next
-        // step. Until then the worker reports what it would do, which is what
-        // the QA capture reads.
+        // Fill the shortfall the policy asked for, one article at a time, so a
+        // slow network or a failure in the middle still leaves what it managed
+        // to cache. The cap is re-checked after every article.
+        var fetched = 0
+        if (decision.fetchCount > 0) {
+            fetched = refill(context, decision.fetchCount, entries.map { it.key }.toSet())
+        }
         writeRunReport(
             context = context,
             entries = entries.size,
             unread = entries.count { it.unread },
             bytes = entries.sumOf { it.bytes },
             decision = decision,
-            evicted = evicted
+            evicted = evicted,
+            fetched = fetched
         )
         return Result.success()
+    }
+
+    /**
+     * Fetches, translates and caches up to [need] articles that are not already
+     * on the device. Returns how many were actually stored.
+     */
+    private suspend fun refill(context: Context, need: Int, cachedKeys: Set<String>): Int {
+        // The language comes from the profile, not from the cache: on a fresh
+        // install the cache is empty and that is exactly when the first refill
+        // matters. Same prefs file the auth session writes.
+        val prefs = context.getSharedPreferences("auth_session", Context.MODE_PRIVATE)
+        val lang = prefs.getString("user_target_lang", null)?.takeIf { it.isNotBlank() }
+            ?: WikipediaCacheManager.getCachedArticlesIndex(context).firstOrNull()?.lang
+            ?: return 0
+        val targetLang = prefs.getString("user_native_lang", null)?.takeIf { it.isNotBlank() }
+            ?: WikipediaCacheManager.getCachedArticlesIndex(context).firstOrNull()?.targetLang
+            ?: "English"
+        val suggestions = try {
+            WikipediaReaderService.getTrendingWikipediaArticles(lang, limit = 50)
+        } catch (e: Exception) {
+            Log.w(TAG, "could not list candidates", e)
+            return 0
+        }
+        var stored = 0
+        for (suggestion in suggestions) {
+            if (stored >= need) break
+            if (keyOf(lang, targetLang, suggestion.title) in cachedKeys) continue
+            try {
+                val article = WikipediaReaderService.fetchAndParseArticle(lang, targetLang, suggestion.title)
+                val translated = article.elements.map { element ->
+                    element.copy(
+                        translatedText = WikipediaReaderService.translateElement(
+                            context = context,
+                            lang = lang,
+                            targetLang = targetLang,
+                            element = element
+                        )
+                    )
+                }
+                WikipediaCacheManager.saveArticleToCache(context, article.copy(elements = translated))
+                stored++
+                Log.d(TAG, "cached '$suggestion.title' ($stored/$need)")
+            } catch (e: Exception) {
+                Log.w(TAG, "could not cache '${suggestion.title}'", e)
+            }
+        }
+        return stored
     }
 
     private fun writeRunReport(
@@ -79,7 +131,8 @@ class OfflinePrefetchWorker(
         unread: Int,
         bytes: Long,
         decision: RefillDecision,
-        evicted: Int
+        evicted: Int,
+        fetched: Int
     ) {
         try {
             val report = JSONObject()
@@ -88,6 +141,7 @@ class OfflinePrefetchWorker(
                 .put("bytes", bytes)
                 .put("fetch", decision.fetchCount)
                 .put("evicted", evicted)
+                .put("fetched", fetched)
                 .put("reason", decision.stopReason.name)
                 .put("at", System.currentTimeMillis())
             File(context.cacheDir, REPORT_FILE).writeText(report.toString())
