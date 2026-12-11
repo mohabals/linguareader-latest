@@ -4,7 +4,7 @@ name: Offline stage 2 refill proof
 # does not run when they are not, and the deck order changes between runs.
 on:
   push:
-    branches: [offline-stage2]
+    branches: [offline-stage2, offline-fill-target]
   workflow_dispatch:
 
 jobs:
@@ -65,5 +65,187 @@ jobs:
           git add notes.log
           git commit -q -m "Offline stage 2 proof for ${GITHUB_SHA::7}" || true
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/qa-shots-offline-stage2-${GITHUB_SHA::7}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The fill target proof: repeated passes so unread stock can be seen crossing
+  # the 40 trigger and carrying on towards 200, with the cap holding and no
+  # title translated twice. Runs only for the fill target branch.
+  filltarget:
+    if: github.ref_name == 'offline-fill-target'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore (it is gitignored)
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false 2>&1 | tee /tmp/build.log
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write the capture script
+        run: |
+          mkdir -p shots && touch shots/titles.txt
+          cat > fill_target_capture.sh <<'SH'
+          #!/usr/bin/env bash
+          # Offline fill-target proof: the trigger is not a ceiling.
+          #
+          # Each pass enqueues the QA one-shot refill and waits for the device's own run
+          # report to move. The report carries unread stock before and after the pass, how
+          # much it fetched, why it stopped and whether a fill is still pending. The log
+          # is the proof: unread has to cross the 40 trigger and keep climbing, the cap
+          # has to hold, and no title may be translated twice. The worker's own lines are
+          # copied into the log too, so a pass that produces no report still says why.
+          set -u
+          PKG=com.aistudio.storyreader.fklpwq
+          REPORT=cache/offline_stage2_last_run.json
+          MAX_PASSES=6
+          TARGET_UNREAD=60   # stop once unread is past the 40 trigger with room to spare
+          WINDOW=150         # 150 x 8s = 20 minutes: a late start plus a killed 10 minute run
+          mkdir -p shots
+          touch shots/titles.txt
+          log() { echo "[filltarget] $*" >> shots/notes.log; }
+
+          report()  { adb shell run-as "$PKG" cat "$REPORT" 2>/dev/null | tr -d '\r'; }
+          field()   { report | grep -o "\"$1\":[0-9]*" | head -1 | cut -d: -f2; }
+          stamp()   { field at; }
+          unread()  { field unreadAfter; }
+          articles(){ adb shell run-as "$PKG" ls files 2>/dev/null | grep -c '\.json$' | tr -d '\r'; }
+          bytes()   { adb shell run-as "$PKG" du -sk files 2>/dev/null | awk '{print $1}' | tr -d '\r'; }
+
+          enqueue() {
+            adb shell am force-stop "$PKG"
+            sleep 2
+            adb shell logcat -c
+            # One cold start carrying the QA extra. A second am start on the already
+            # running activity does not deliver the extra, so nothing gets enqueued.
+            adb shell am start -n "$PKG/com.example.MainActivity" --ez offline_prefetch_qa true >/dev/null 2>&1
+          }
+
+          # Waits for the emulator to actually reach the internet before a pass, because a
+          # worker that starts without a network quietly caches nothing.
+          wait_network() {
+            local i
+            for i in $(seq 1 20); do
+              if adb shell ping -c 1 -W 2 en.wikipedia.org >/dev/null 2>&1; then
+                log "network: reachable after $((i*3))s"
+                return 0
+              fi
+              sleep 3
+            done
+            log "network: NOT reachable after 60s, continuing anyway"
+            return 1
+          }
+
+          wait_new() {
+            local before="$1" i now
+            for i in $(seq 1 $WINDOW); do
+              now=$(stamp)
+              if [ -n "$now" ] && [ "$now" != "$before" ]; then return 0; fi
+              sleep 8
+            done
+            return 1
+          }
+
+          adb shell dumpsys battery set ac 1 >/dev/null 2>&1
+          adb shell svc wifi enable >/dev/null 2>&1
+          sleep 5
+          wait_network
+          log "battery: $(adb shell dumpsys battery | grep -i 'AC powered' | tr -d '\r')"
+          log "policy: trigger=40 target=200 index window=200 budget=8min"
+          log "cache at start: articles=$(articles) kb=$(bytes)"
+
+          pass=1
+          misses=0
+          prev_articles=$(articles)
+          while [ "$pass" -le "$MAX_PASSES" ]; do
+            log "=== pass $pass (started $(date -u +%H:%M:%SZ)) articles=$(articles) kb=$(bytes)"
+            before=$(stamp)
+            enqueue
+            if wait_new "$before"; then
+              misses=0
+              log "pass $pass report: $(report)"
+              log "pass $pass articles=$(articles) kb=$(bytes)"
+            else
+              misses=$((misses+1))
+              log "pass $pass: NO NEW REPORT in the window (miss $misses) articles=$(articles) kb=$(bytes)"
+            fi
+            adb shell logcat -d -s OfflinePrefetch > "shots/pass$pass.logcat" 2>&1
+            grep -o "cached '[^']*'" "shots/pass$pass.logcat" | sed "s/^cached '//;s/'$//" >> shots/titles.txt
+            log "pass $pass worker lines:"
+            grep -E "refill:|run budget|pending|cached '|could not|no target language|QA:" "shots/pass$pass.logcat" | tail -12 | sed 's/^/    /' >> shots/notes.log
+            log "pass $pass logcat tail:"
+            tail -12 "shots/pass$pass.logcat" | sed 's/^/    /' >> shots/notes.log
+            u=$(unread)
+            if [ -n "$u" ] && [ "$u" -ge "$TARGET_UNREAD" ]; then
+              log "unread after pass $pass is $u, past the 40 trigger and the $TARGET_UNREAD target"
+              break
+            fi
+            now_articles=$(articles)
+            if [ "$misses" -ge 2 ]; then
+              log "two passes with no run report, stopping instead of guessing"
+              break
+            fi
+            if [ "$now_articles" = "$prev_articles" ] && [ "$pass" -ge 2 ]; then
+              log "no new articles cached in pass $pass (still $now_articles), stopping"
+              break
+            fi
+            prev_articles=$now_articles
+            pass=$((pass+1))
+          done
+
+          log "=== totals"
+          log "titles cached: $(wc -l < shots/titles.txt) lines, $(sort -u shots/titles.txt | wc -l) distinct"
+          log "duplicate titles: $(sort shots/titles.txt | uniq -d | wc -l)"
+          log "cache articles: $(articles)"
+          log "cache kb: $(bytes)"
+          log "final report: $(report)"
+          log "fill target capture done"
+          SH
+          chmod +x fill_target_capture.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell settings put global hide_error_dialogs 1
+            bash fill_target_capture.sh
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-fill-target-notes
+          path: shots/
+      - name: Publish the log to a branch
+        if: always()
+        run: |
+          mkdir -p shots
+          touch shots/notes.log
+          cd shots
+          git init -q -b qa-shots-offline-fill-target-${GITHUB_SHA::7}
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add notes.log
+          git commit -q -m "Offline fill target proof for ${GITHUB_SHA::7}" || true
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/qa-shots-offline-fill-target-${GITHUB_SHA::7}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

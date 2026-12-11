@@ -32,28 +32,48 @@ states. The set is capped at 2000 entries, oldest dropped first.
   stored image URL when there is one, so it looks like a feed card rather than
   a title with two empty lines.
 
-## When prefetch runs (Stage 2, not built yet)
+## When prefetch runs (Stage 2)
 
 - WorkManager, unique work, `NetworkType.UNMETERED` and `requiresCharging`
   both true. Both conditions are required because this is a download the
   reader did not ask for; on a metered connection or on battery it waits.
-- Target: 40 unread cached stories (the same 40 the index holds). The index
-  cap and the prefetch target are deliberately the same number.
-- A run tops up to the target and stops; it does not keep going while the
-  device is idle. Refill triggers when unread cached stories drop below 20,
-  which is one deck's worth.
+- Two different numbers, on purpose:
+  - **Trigger: 40 unread.** A fill starts when unread stock drops below 40.
+  - **Fill target: 200 unread.** A fill keeps adding past 40 until unread stock
+    reaches 200, or it hits the run budget, or the disk cap.
+  The trigger is when to start, never how far to go. A run that stops early
+  leaves a pending fill behind, and the next run carries on from there even
+  though unread stock is already above the trigger.
+- Run budget: 8 minutes, because WorkManager kills a worker at about ten. What
+  is left waits for the next run; the next run skips anything already cached by
+  key, so no article is translated twice.
+- Batch ceiling: 200 in one run, so a first sync cannot flatten the battery.
+  It is a ceiling, not a target: the target is what the fill aims at and the
+  ceiling is only what one run may take.
 - Order of the queue: the feed's own order (topic and language of the last
   Explore visit), skipping anything already cached for that target language.
 - On-demand loading always wins: if the reader opens an article, its
   translation is not competing with a prefetch for the same network or CPU.
 
+## Why the cache index window is 200 too
+
+The index keeps one row per cached article and deletes the file of anything
+that falls out of its window. A window of 40 would therefore delete exactly the
+articles a fill towards 200 had just cached, and the deck would stay capped at
+40 no matter what the policy asked for. The window is defined as the fill
+target in code, so the two cannot drift apart again.
+
 ## Disk
 
-- 100 MB hard cap over the cache files, enforced after every write.
+- 100 MB hard cap over the cache files, enforced after every write. At the
+  measured ~56 KB per cached article, 200 articles is about 11 MB, so the fill
+  target fits well inside the cap; the cap is the backstop, not the limit that
+  binds in normal use.
 - Eviction is by file age (last written), oldest first, until under the cap.
   An evicted file is dropped from the index in the same pass, so the deck can
   never offer a card whose article was just deleted.
-- Entries that fall out of the 40-entry index window have their file deleted.
+- Entries that fall out of the index window (200, the fill target) have their
+  file deleted.
 - Files written by an older cache format are deleted once, on the first read
   after the upgrade.
 

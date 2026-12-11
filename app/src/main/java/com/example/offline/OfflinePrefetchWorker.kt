@@ -69,12 +69,16 @@ class OfflinePrefetchWorker(
             )
         }
 
-        val decision = OfflineRefillPolicy.decide(entries)
+        // A fill that ran out of time last run left this set, so this run keeps
+        // going past the trigger instead of stopping at it.
+        val pendingBefore = isFillPending(context)
+        val decision = OfflineRefillPolicy.decide(entries, fillPending = pendingBefore)
         Log.d(
             TAG,
             "refill: entries=${entries.size} unread=${entries.count { it.unread }} " +
                 "bytes=${entries.sumOf { it.bytes }} fetch=${decision.fetchCount} " +
-                "evict=${decision.evictKeys.size} reason=${decision.stopReason}"
+                "evict=${decision.evictKeys.size} reason=${decision.stopReason} " +
+                "pending=$pendingBefore"
         )
 
         var evicted = 0
@@ -88,18 +92,45 @@ class OfflinePrefetchWorker(
         // Fill the shortfall the policy asked for, one article at a time, so a
         // slow network or a failure in the middle still leaves what it managed
         // to cache. The cap is re-checked after every article.
+        val unreadBefore = entries.count { it.unread }
+        // Mark the fill as in flight before the first article. A run the system
+        // kills mid-fill then still leaves the next run continuing past the
+        // trigger instead of deciding the stock is fine.
+        if (decision.fetchCount > 0) {
+            setFillPending(context, true)
+            writeRunReport(
+                context = context,
+                entries = entries.size,
+                unread = unreadBefore,
+                unreadAfter = unreadBefore,
+                bytes = entries.sumOf { it.bytes },
+                decision = decision,
+                evicted = evicted,
+                fetched = 0,
+                pending = true
+            )
+        }
         var fetched = 0
         if (decision.fetchCount > 0) {
             fetched = refill(context, decision.fetchCount, entries.map { it.key }.toSet())
         }
+        // The fill continues on the next run while unread stock is short of the
+        // target, unless the disk cap is what stopped it: nothing more can be
+        // cached then, and a pending flag would only re-run the same dead end.
+        val unreadAfter = unreadBefore + fetched
+        val stillPending = unreadAfter < OfflineRefillPolicy.FILL_TARGET_UNREAD &&
+            decision.stopReason != StopReason.CAP_REACHED
+        setFillPending(context, stillPending)
         writeRunReport(
             context = context,
             entries = entries.size,
-            unread = entries.count { it.unread },
+            unread = unreadBefore,
+            unreadAfter = unreadAfter,
             bytes = entries.sumOf { it.bytes },
             decision = decision,
             evicted = evicted,
-            fetched = fetched
+            fetched = fetched,
+            pending = stillPending
         )
         return Result.success()
     }
@@ -123,7 +154,10 @@ class OfflinePrefetchWorker(
         val lang = progress?.targetLanguage?.takeIf { it.isNotBlank() }
             ?: prefs.getString("user_target_lang", null)?.takeIf { it.isNotBlank() }
             ?: WikipediaCacheManager.getCachedArticlesIndex(context).firstOrNull()?.lang
-            ?: return 0
+            ?: run {
+                Log.w(TAG, "no target language yet (no progress row, no session, empty cache), nothing to fetch")
+                return 0
+            }
         val targetLang = progress?.nativeLanguage?.takeIf { it.isNotBlank() }
             ?: prefs.getString("user_native_lang", null)?.takeIf { it.isNotBlank() }
             ?: WikipediaCacheManager.getCachedArticlesIndex(context).firstOrNull()?.targetLang
@@ -211,15 +245,19 @@ class OfflinePrefetchWorker(
         context: Context,
         entries: Int,
         unread: Int,
+        unreadAfter: Int,
         bytes: Long,
         decision: RefillDecision,
         evicted: Int,
-        fetched: Int
+        fetched: Int,
+        pending: Boolean
     ) {
         try {
             val report = JSONObject()
                 .put("entries", entries)
                 .put("unread", unread)
+                .put("unreadAfter", unreadAfter)
+                .put("pending", pending)
                 .put("bytes", bytes)
                 .put("fetch", decision.fetchCount)
                 .put("evicted", evicted)
@@ -238,6 +276,18 @@ class OfflinePrefetchWorker(
         val keys = WikipediaCacheManager.getCachedArticlesIndex(context)
             .map { keyOf(it.lang, it.targetLang, it.title) }
         return OfflineDeckOrder.order(keys, seenKeys(context)).take(5).joinToString(",")
+    }
+
+    /** True while a fill is still short of the target, so runs keep going. */
+    private fun isFillPending(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(FILL_PENDING_KEY, false)
+
+    private fun setFillPending(context: Context, pending: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(FILL_PENDING_KEY, pending)
+            .apply()
     }
 
     private fun seenKeys(context: Context): Set<String> =
@@ -259,6 +309,8 @@ class OfflinePrefetchWorker(
         // the same keys instead of keeping a parallel set.
         private const val PREFS = "deck_seen_v1"
         private const val SEEN_KEY = "seen"
+        /** Set while a fill is short of the target; the trigger does not stop it. */
+        private const val FILL_PENDING_KEY = "fill_pending"
         const val REPORT_FILE = "offline_stage2_last_run.json"
 
         fun keyOf(lang: String, targetLang: String, title: String): String =
@@ -282,9 +334,12 @@ class OfflinePrefetchWorker(
             // QA seeding: a fresh install has no profile, so the refill cannot
             // resolve a language and would do nothing. The capture needs a real
             // run, so this path writes the default pair when the row is missing.
+            // It has to finish before the work is enqueued: the worker can start
+            // within seconds, and a worker that runs first finds no profile, no
+            // session and an empty cache, and quietly fetches nothing.
             // It is only reachable from the QA extra, never from normal use.
-            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                try {
+            try {
+                kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
                     val dao = LocalDatabase.getDatabase(context).sentenceDao()
                     if (dao.getUserProgress() == null) {
                         dao.insertUserProgress(
@@ -295,9 +350,9 @@ class OfflinePrefetchWorker(
                         )
                         Log.d(TAG, "QA: seeded the default progress row")
                     }
-                } catch (e: Exception) {
-                    Log.w(TAG, "QA: could not seed the progress row", e)
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "QA: could not seed the progress row", e)
             }
             val request = OneTimeWorkRequestBuilder<OfflinePrefetchWorker>()
                 .setConstraints(constraints)
