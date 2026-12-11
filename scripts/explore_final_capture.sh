@@ -126,6 +126,7 @@ sleep 3
 # pulling to refresh and, if the feed is still in Spanish, by relaunching.
 switch_lang() {
   local want="$1" mode="$2" tag="$3"
+  adb logcat -c 2>/dev/null || true
   # The bottom bar hides itself while the feed is scrolled (HideBottomBarOnScroll),
   # so scroll back up first or the Settings tab is not on screen at all.
   for i in 1 2 3 4; do has_text "Settings" && break; adb shell input swipe 540 700 540 1900 300; sleep 2; done
@@ -148,6 +149,8 @@ switch_lang() {
   adb shell input swipe 540 500 540 1500 600; sleep 12
   local hits; hits=$(script_check "$mode" | head -1)
   log "$tag after pull-to-refresh: $hits"
+  # QA trace: what the feed's own loadFeed saw at the moment of the switch.
+  adb logcat -d -s FeedDebug | tail -25 >> shots/notes.log 2>&1
   case "$hits" in
     "HITS 0")
       log "$tag feed still not $want, relaunching the app"
