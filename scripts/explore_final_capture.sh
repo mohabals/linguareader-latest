@@ -146,8 +146,18 @@ switch_lang() {
   tap_text "Explore" 6
   wait_for "Search Wikipedia" 15 || log "feed not back after switching to $want"
   sleep 4
-  adb shell input swipe 540 500 540 1500 600; sleep 12
-  local hits; hits=$(script_check "$mode" | head -1)
+  adb shell input swipe 540 500 540 1500 600; sleep 6
+  # The reload is async: the fetch lands a few seconds after the gesture, so
+  # poll instead of reading once. The old single check ran before the new
+  # batch arrived and made a working refresh look broken.
+  local hits="" n=0 i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    hits=$(script_check "$mode" | head -1)
+    n=$(printf '%s' "$hits" | grep -o '[0-9]\+$' | head -1)
+    log "$tag poll $i: $hits"
+    [ "${n:-0}" -gt 0 ] && break
+    sleep 4
+  done
   log "$tag after pull-to-refresh: $hits"
   # QA trace: what the feed's own loadFeed saw at the moment of the switch.
   adb logcat -d -s FeedDebug | tail -25 >> shots/notes.log 2>&1
