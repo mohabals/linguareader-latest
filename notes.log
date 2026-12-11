@@ -1,0 +1,35 @@
+[filltarget] battery:   AC powered: true
+[filltarget] policy: trigger=40 target=200 index window=200 budget=8min
+[filltarget] cache at start: files=0 
+[filltarget] report at start: 
+[filltarget] === pass 1 (started 16:53:37Z)
+[filltarget] pass 1 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797008024957}
+[filltarget] pass 1 files=1 24	files
+[filltarget] pass 1 cached 0 titles so far
+[filltarget] === pass 2 (started 16:53:48Z)
+[filltarget] pass 2 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797008034519}
+[filltarget] pass 2 files=2 32	files
+[filltarget] pass 2 cached 0 titles so far
+[filltarget] === pass 3 (started 16:53:58Z)
+[filltarget] pass 3 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797008043313}
+[filltarget] pass 3 files=2 32	files
+[filltarget] pass 3 cached 0 titles so far
+[filltarget] === pass 4 (started 16:54:09Z)
+[filltarget] pass 4 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797008055545}
+[filltarget] pass 4 files=2 32	files
+[filltarget] pass 4 cached 0 titles so far
+[filltarget] === pass 5 (started 16:54:20Z)
+[filltarget] pass 5 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797008066137}
+[filltarget] pass 5 files=2 32	files
+[filltarget] pass 5 cached 0 titles so far
+[filltarget] === pass 6 (started 16:54:31Z)
+[filltarget] pass 6 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797008076436}
+[filltarget] pass 6 files=3 156	files
+[filltarget] pass 6 cached 1 titles so far
+[filltarget] === totals
+[filltarget] titles cached: 1 lines, 1 distinct
+[filltarget] duplicate titles: 0
+[filltarget] cache files: 3
+[filltarget] cache bytes: 156	files
+[filltarget] final report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797008076436}
+[filltarget] fill target capture done
