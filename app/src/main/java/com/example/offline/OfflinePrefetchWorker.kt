@@ -92,6 +92,24 @@ class OfflinePrefetchWorker(
         // Fill the shortfall the policy asked for, one article at a time, so a
         // slow network or a failure in the middle still leaves what it managed
         // to cache. The cap is re-checked after every article.
+        val unreadBefore = entries.count { it.unread }
+        // Mark the fill as in flight before the first article. A run the system
+        // kills mid-fill then still leaves the next run continuing past the
+        // trigger instead of deciding the stock is fine.
+        if (decision.fetchCount > 0) {
+            setFillPending(context, true)
+            writeRunReport(
+                context = context,
+                entries = entries.size,
+                unread = unreadBefore,
+                unreadAfter = unreadBefore,
+                bytes = entries.sumOf { it.bytes },
+                decision = decision,
+                evicted = evicted,
+                fetched = 0,
+                pending = true
+            )
+        }
         var fetched = 0
         if (decision.fetchCount > 0) {
             fetched = refill(context, decision.fetchCount, entries.map { it.key }.toSet())
@@ -99,14 +117,14 @@ class OfflinePrefetchWorker(
         // The fill continues on the next run while unread stock is short of the
         // target, unless the disk cap is what stopped it: nothing more can be
         // cached then, and a pending flag would only re-run the same dead end.
-        val unreadAfter = entries.count { it.unread } + fetched
+        val unreadAfter = unreadBefore + fetched
         val stillPending = unreadAfter < OfflineRefillPolicy.FILL_TARGET_UNREAD &&
             decision.stopReason != StopReason.CAP_REACHED
         setFillPending(context, stillPending)
         writeRunReport(
             context = context,
             entries = entries.size,
-            unread = entries.count { it.unread },
+            unread = unreadBefore,
             unreadAfter = unreadAfter,
             bytes = entries.sumOf { it.bytes },
             decision = decision,
