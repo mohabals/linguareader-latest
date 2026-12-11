@@ -27,10 +27,12 @@ enqueue() {
 
 wait_for_report() {
   local want="$1" before="$2" i cur
-  for i in $(seq 1 30); do
+  # Long enough to see a late run: on this emulator WorkManager took about
+  # three minutes to fire, and a short wait turns that into a false pass.
+  for i in $(seq 1 32); do
     cur=$(read_report)
     if [ -n "$cur" ] && [ "$cur" != "$before" ]; then echo "$cur"; return 0; fi
-    sleep 6
+    sleep 15
   done
   echo "$cur"
   return 1
@@ -52,6 +54,9 @@ else
 fi
 
 # ---------------------------------------------------------------- constraints off
+# The constraint state the job scheduler reports, so a late run cannot be read
+# as "the constraints held".
+log "job constraints before the off pass: $(adb shell dumpsys jobscheduler 2>/dev/null | grep -i -A3 'offline_prefetch' | head -12 | tr -d '\r' | tr '\n' ' ')"
 adb shell dumpsys battery unplug >/dev/null 2>&1
 adb shell svc wifi disable >/dev/null 2>&1
 sleep 5
