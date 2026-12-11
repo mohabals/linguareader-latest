@@ -1,0 +1,44 @@
+commit=5ed2d5e83913d0eb09004138ff83d873870d31ef
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 1-explore-online
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Mikel Arteta"|text="Mikel Arteta Amatriain (San Sebastián, 26 de marzo de 1982) es un exfutbolista y entrenador español. Desde el 20 de diciembre de 2019 dirige al Arsenal F. C. de la Premier League de Inglaterra."|text="Like"|text="Download"|
+tap 'Download' bounds="[353,1270][517,1310]"
+shot 2-after-download
+after download: text="Search Wikipedia"|text="Translating sentence blocks into English..."|text="Explore"|text="Home"|text="Reading"|text="Words"|text="Settings"|
+download wait 0 cache json files: 0
+download wait 1 cache json files: 0
+download wait 2 cache json files: 0
+download wait 3 cache json files: 1
+total 64
+drwxrwx--x 3 u0_a192 u0_a192  4096 2026-12-10 23:59 .
+drwx------ 7 u0_a192 u0_a192  4096 2026-12-10 23:58 ..
+drwx------ 2 u0_a192 u0_a192  4096 2026-12-10 23:58 datastore
+-rw------- 1 u0_a192 u0_a192    24 2026-12-10 23:58 profileInstalled
+-rw------- 1 u0_a192 u0_a192 27517 2026-12-10 23:59 wiki_cache_es_to_en_Mikel_Arteta_e11c34b9.json
+cache json files after download: 1
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+offline list found after 0 swipes at bounds="[84,863][291,903]"
+first offline article: ''
+shot 3-offline-list
+shot 3b-offline-list-below
+NO ELEMENT: Wait
+shot 4-offline-launch
+offline launch: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Saved offline"|text="Mikel Arteta"|text="ES → EN"|text="Offline"|text="No articles yet."|
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 5-offline-explore
+offline explore: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Saved offline"|text="Mikel Arteta"|text="ES → EN"|text="Offline"|text="No articles yet."|
+offline list found after 0 swipes at bounds="[84,863][291,903]"
+offline reopen target: ''
+tap '' bounds="[0,0][1080,2400]"
+shot 6-offline-article
+offline article: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Saved offline"|text="Mikel Arteta"|text="ES → EN"|text="Offline"|text="No articles yet."|
+OFFLINE ARTICLE DID NOT RENDER: no CARD #1
+shot 6b-offline-article-mid
+done
