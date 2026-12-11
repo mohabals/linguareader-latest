@@ -1,0 +1,21 @@
+[filltarget] battery:   AC powered: true
+[filltarget] policy: trigger=40 target=200 index window=200 budget=8min
+[filltarget] cache at start: articles=0 kb=
+[filltarget] === pass 1 (started 17:41:19Z) articles=0 kb=
+[filltarget] pass 1 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797010888309}
+[filltarget] pass 1 articles=0 kb=24
+[filltarget] pass 1 worker lines:
+    12-11 17:41:28.245  3877  4393 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=false
+[filltarget] === pass 2 (started 17:41:30Z) articles=0 kb=24
+[filltarget] pass 2 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797010900630}
+[filltarget] pass 2 articles=0 kb=32
+[filltarget] pass 2 worker lines:
+    12-11 17:41:40.628  4588  4672 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=true
+[filltarget] no new articles cached in pass 2 (still 0), stopping
+[filltarget] === totals
+[filltarget] titles cached: 0 lines, 0 distinct
+[filltarget] duplicate titles: 0
+[filltarget] cache articles: 0
+[filltarget] cache kb: 32
+[filltarget] final report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797010900630}
+[filltarget] fill target capture done
