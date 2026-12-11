@@ -2,7 +2,9 @@ name: Offline cache check
 
 on:
   push:
-    branches: [qa-offline]
+    # qa-all is the combined QA branch: main's offline fixes plus the Explore
+    # redesign and the reader focus line, so the offline proof runs there too.
+    branches: [qa-offline, qa-all]
   workflow_dispatch:
 
 jobs:
