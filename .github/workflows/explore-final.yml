@@ -38,9 +38,29 @@ jobs:
             keytool -genkeypair -v -keystore "$d/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           done
       - name: Build after
-        run: cd after && gradle assembleDebug --stacktrace
+        run: cd after && gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
       - name: Build before
-        run: cd before && gradle assembleDebug --stacktrace
+        run: cd before && gradle assembleDebug --stacktrace -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
+      - name: Find the built APKs
+        run: |
+          find after before -maxdepth 8 -name '*.apk' -print | tee /tmp/apks.txt
+          test -s /tmp/apks.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: after-apk
+          path: after/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: before-apk
+          path: before/app/build/outputs/apk/debug/*.apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: after-apk
+          path: apk/after
+      - uses: actions/download-artifact@v4
+        with:
+          name: before-apk
+          path: apk/before
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -62,10 +82,15 @@ jobs:
             adb shell settings put global animator_duration_scale 0
             mkdir -p shots
             echo "sha=$GITHUB_SHA" > shots/notes.log
-            AFTER=$(ls after/app/build/outputs/apk/debug/*.apk | head -1)
-            BEFORE=$(ls before/app/build/outputs/apk/debug/*.apk | head -1)
+            { echo "pwd=$(pwd)"; find . -maxdepth 3 -name '*.apk'; } >> shots/notes.log 2>&1
+            AFTER=$(ls apk/after/*.apk 2>/dev/null | head -1)
+            BEFORE=$(ls apk/before/*.apk 2>/dev/null | head -1)
             echo "after=$AFTER" >> shots/notes.log
             echo "before=$BEFORE" >> shots/notes.log
+            if [ -z "$AFTER" ] || [ -z "$BEFORE" ]; then
+              echo "MISSING APK - stopping before the capture" >> shots/notes.log
+              exit 1
+            fi
             adb install -r -g "$AFTER"
             PREFIX=after bash after/scripts/explore_final_capture.sh
             adb shell pm clear com.aistudio.storyreader.fklpwq
