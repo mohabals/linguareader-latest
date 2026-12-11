@@ -1,0 +1,136 @@
+package com.example.offline
+
+import android.content.Context
+import android.util.Log
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.example.api.WikipediaCacheManager
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * Offline Stage 2: keeps the device stocked with translated articles.
+ *
+ * Runs only on an unmetered network while charging, and only does work when the
+ * unread stock is below the target. The policy itself lives in
+ * [OfflineRefillPolicy] so the rules are unit tested; this class is the Android
+ * shell around it: constraints, the cache index, eviction and a run report.
+ */
+class OfflinePrefetchWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val context = applicationContext
+        val index = WikipediaCacheManager.getCachedArticlesIndex(context)
+        val seen = seenKeys(context)
+
+        val entries = index.map { info ->
+            val file = WikipediaCacheManager.articleFile(context, info.lang, info.targetLang, info.title)
+            CacheEntry(
+                key = keyOf(info.lang, info.targetLang, info.title),
+                bytes = if (file.exists()) file.length() else 0L,
+                lastUsedAt = info.timestamp,
+                unread = keyOf(info.lang, info.targetLang, info.title) !in seen
+            )
+        }
+
+        val decision = OfflineRefillPolicy.decide(entries)
+        Log.d(
+            TAG,
+            "refill: entries=${entries.size} unread=${entries.count { it.unread }} " +
+                "bytes=${entries.sumOf { it.bytes }} fetch=${decision.fetchCount} " +
+                "evict=${decision.evictKeys.size} reason=${decision.stopReason}"
+        )
+
+        var evicted = 0
+        for (key in decision.evictKeys) {
+            val parts = key.split('|')
+            if (parts.size != 3) continue
+            val file = WikipediaCacheManager.articleFile(context, parts[0], parts[1], parts[2])
+            if (file.exists() && file.delete()) evicted++
+        }
+
+        // The fetch loop itself is deliberately not here yet: it needs the
+        // translation entry point wired for background use, which is the next
+        // step. Until then the worker reports what it would do, which is what
+        // the QA capture reads.
+        writeRunReport(
+            context = context,
+            entries = entries.size,
+            unread = entries.count { it.unread },
+            bytes = entries.sumOf { it.bytes },
+            decision = decision,
+            evicted = evicted
+        )
+        return Result.success()
+    }
+
+    private fun writeRunReport(
+        context: Context,
+        entries: Int,
+        unread: Int,
+        bytes: Long,
+        decision: RefillDecision,
+        evicted: Int
+    ) {
+        try {
+            val report = JSONObject()
+                .put("entries", entries)
+                .put("unread", unread)
+                .put("bytes", bytes)
+                .put("fetch", decision.fetchCount)
+                .put("evicted", evicted)
+                .put("reason", decision.stopReason.name)
+                .put("at", System.currentTimeMillis())
+            File(context.cacheDir, REPORT_FILE).writeText(report.toString())
+        } catch (e: Exception) {
+            Log.w(TAG, "could not write the run report", e)
+        }
+    }
+
+    private fun seenKeys(context: Context): Set<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(SEEN_KEY, emptySet())
+            ?.toSet()
+            ?: emptySet()
+
+    companion object {
+        private const val TAG = "OfflinePrefetch"
+        private const val PREFS = "offline_stage2"
+        private const val SEEN_KEY = "seen_keys"
+        const val REPORT_FILE = "offline_stage2_last_run.json"
+
+        fun keyOf(lang: String, targetLang: String, title: String): String =
+            "$lang|$targetLang|$title"
+
+        /**
+         * Schedules the refill. Periodic, because the point is to keep stock on
+         * the device; the constraints do the gating, so an idle phone on Wi-Fi
+         * and a charger is the only time it can run.
+         */
+        fun schedule(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.UNMETERED)
+                .setRequiresCharging(true)
+                .setRequiresBatteryNotLow(true)
+                .build()
+            val request = PeriodicWorkRequestBuilder<OfflinePrefetchWorker>(6, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                "offline_prefetch",
+                ExistingPeriodicWorkPolicy.KEEP,
+                request
+            )
+            Log.d(TAG, "scheduled: unmetered + charging, every 6h")
+        }
+    }
+}
