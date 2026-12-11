@@ -7,6 +7,12 @@ import kotlin.random.Random
 
 class OfflineRefillPolicyTest {
 
+    /** Measured on the emulator: 17 cached articles came to 958,621 bytes. */
+    private val ARTICLE_BYTES = 56_000L
+
+    /** Measured on the emulator: about 18 articles fit in the eight minute budget. */
+    private val ARTICLES_PER_RUN = 18
+
     private fun entry(key: String, bytes: Long, age: Long, unread: Boolean) =
         CacheEntry(key = key, bytes = bytes, lastUsedAt = age, unread = unread)
 
@@ -54,6 +60,51 @@ class OfflineRefillPolicyTest {
         val decision = OfflineRefillPolicy.decide(entries, fillPending = true)
         assertEquals(0, decision.fetchCount)
         assertEquals(StopReason.TARGET_REACHED, decision.stopReason)
+    }
+
+    @Test
+    fun `successive runs keep filling past the trigger until the target`() {
+        // The device caches about 18 articles in its eight minute budget, so a
+        // fill from empty takes several runs. What the trigger must not do is
+        // stop the later ones: every run below starts above 40 unread and still
+        // has to keep fetching towards the 200 target.
+        val cached = linkedMapOf<String, CacheEntry>()
+        var pending = false
+        var next = 0
+        var pass = 0
+        var continuedPastTrigger = false
+
+        while (pass < 20) {
+            val entries = cached.values.toList()
+            if (entries.count { it.unread } >= OfflineRefillPolicy.TRIGGER_UNREAD) {
+                continuedPastTrigger = true
+            }
+            val decision = OfflineRefillPolicy.decide(entries, fillPending = pending)
+            if (decision.fetchCount == 0) break
+            pass++
+            // One run's worth of work: the rest waits for the next run.
+            repeat(minOf(decision.fetchCount, ARTICLES_PER_RUN)) {
+                val key = "article-${next++}"
+                assertTrue("no article may be cached twice", key !in cached)
+                cached[key] = CacheEntry(
+                    key = key,
+                    bytes = ARTICLE_BYTES,
+                    lastUsedAt = next.toLong(),
+                    unread = true
+                )
+            }
+            pending = cached.values.count { it.unread } < OfflineRefillPolicy.FILL_TARGET_UNREAD
+        }
+
+        val unread = cached.values.count { it.unread }
+        assertEquals(OfflineRefillPolicy.FILL_TARGET_UNREAD, unread)
+        assertTrue("the fill has to take more than one run", pass > 3)
+        assertTrue("a run has to continue after unread is already past 40", continuedPastTrigger)
+        assertTrue(
+            "the cache stays under the cap",
+            cached.values.sumOf { it.bytes } < OfflineRefillPolicy.CACHE_CAP_BYTES
+        )
+        assertEquals("every cached article is distinct", cached.size, cached.keys.toSet().size)
     }
 
     @Test
