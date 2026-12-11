@@ -1,0 +1,20 @@
+[lang] baseline arabic hits: 0
+[lang] learning row not found
+[lang] arabic row not found
+[lang] settings shows Arabic: no
+[lang] poll 1: arabic hits 0
+[lang] poll 2: arabic hits 0
+[lang] poll 3: arabic hits 0
+[lang] poll 4: arabic hits 0
+[lang] poll 5: arabic hits 0
+[lang] poll 6: arabic hits 0
+[lang] poll 7: arabic hits 0
+[lang] poll 8: arabic hits 0
+[lang] poll 9: arabic hits 0
+[lang] poll 10: arabic hits 0
+[lang] final arabic hits: 0
+--------- beginning of main
+12-11 16:15:12.995  2643  2643 D FeedDebug: feed lang=es topic=All interests= -> 12 articles
+12-11 16:15:13.456  2643  2643 D FeedDebug: feed lang=es topic=All interests= -> 12 articles
+12-11 16:16:35.007  2643  2643 D FeedDebug: feed lang=es topic=All interests= -> 12 articles
+[lang] language refresh check done
