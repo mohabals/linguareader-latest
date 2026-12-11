@@ -1,0 +1,157 @@
+sha=ff9ef3f6d4f584b3813ff784bc377c85a721ba9c
+after=apk/after/app-debug.apk
+before=apk/before/app-debug.apk
+-rw-r--r-- 1 runner runner 28704699 Dec 11 02:29 apk/after/app-debug.apk
+-rw-r--r-- 1 runner runner 28688315 Dec 11 02:29 apk/before/app-debug.apk
+=== after capture ===
+Performing Streamed Install
+Success
+=== after capture start ===
+[after] tap 'Wait' at 540 1359
+[after] tap 'Browse as guest' at 540 2295
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] EXPLORE never reached
+[after] shot after-01-top
+TOP has For you            no
+TOP has Search Wikipedia   no
+TOP has Saved              no
+TOP has Pick your interests no
+[after] NO ELEMENT: Saved
+[after] NO ELEMENT: Like
+[after] shot after-02-scrolled
+SCROLLED has For you            no
+SCROLLED has Search Wikipedia   no
+SCROLLED has Pick your interests no
+[after] shot after-03-deep
+[after] shot after-04-back-to-top
+BACK-TO-TOP has For you: no
+BACK-TO-TOP has Search Wikipedia: no
+[after] shot after-05-long-title
+[after] LONG TITLE on screen: no (longest text node 31 chars)
+SHORTEST title-ish text: 'Wait'
+LONGEST title-ish text: "Pixel Launcher isn't responding" (31 chars)
+[after] Total frames rendered: 0
+[after] Janky frames: 0 (0.00%)
+[after] Janky frames (legacy): 0 (0.00%)
+[after] 50th percentile: 4950ms
+[after] 90th percentile: 4950ms
+[after] 95th percentile: 4950ms
+[after] 99th percentile: 4950ms
+[after] mem            TOTAL PSS:   125658            TOTAL RSS:   138132       TOTAL SWAP PSS:    80156
+[after] tap 'Wait' at 360 973
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] EXPLORE not reached at small size
+[after] shot after-09-small-top
+[after] shot after-10-small-scrolled
+[after] tap 'Wait' at 720 1741
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] NO ELEMENT: Explore
+[after] EXPLORE not reached at large size
+[after] shot after-09-large-top
+[after] shot after-10-large-scrolled
+[after] NO ELEMENT: Settings
+[after] NO ELEMENT: I want to learn
+[after] NO ELEMENT: Arabic
+[after] Arabic not in the language sheet
+[after] NO ELEMENT: Settings
+[after] NO ELEMENT: I want to learn
+[after] NO ELEMENT: Russian
+[after] Russian not in the language sheet
+[after] after capture done
+Success
+=== before capture ===
+Performing Streamed Install
+Success
+=== before capture start ===
+[before] tap 'Wait' at 540 1439
+[before] tap 'Browse as guest' at 540 2295
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] EXPLORE never reached
+[before] shot before-01-top
+TOP has For you            no
+TOP has Search Wikipedia   no
+TOP has Saved              no
+TOP has Pick your interests no
+[before] NO ELEMENT: Saved
+[before] NO ELEMENT: Like
+[before] shot before-02-scrolled
+SCROLLED has For you            no
+SCROLLED has Search Wikipedia   no
+SCROLLED has Pick your interests no
+[before] shot before-03-deep
+[before] shot before-04-back-to-top
+BACK-TO-TOP has For you: no
+BACK-TO-TOP has Search Wikipedia: no
+[before] shot before-05-long-title
+[before] LONG TITLE on screen: no (longest text node 31 chars)
+SHORTEST title-ish text: 'Wait'
+LONGEST title-ish text: "Pixel Launcher isn't responding" (31 chars)
+[before] Total frames rendered: 0
+[before] Janky frames: 0 (0.00%)
+[before] Janky frames (legacy): 0 (0.00%)
+[before] 50th percentile: 4950ms
+[before] 90th percentile: 4950ms
+[before] 95th percentile: 4950ms
+[before] 99th percentile: 4950ms
+[before] mem            TOTAL PSS:   132917            TOTAL RSS:   225800       TOTAL SWAP PSS:      401
+[before] tap 'Wait' at 360 973
+[before] NO ELEMENT: Browse as guest
+[before] NO ELEMENT: Continue as guest
+[before] NO ELEMENT: Guest
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] EXPLORE not reached at small size
+[before] shot before-09-small-top
+[before] shot before-10-small-scrolled
+[before] tap 'Wait' at 720 1741
+[before] NO ELEMENT: Browse as guest
+[before] NO ELEMENT: Continue as guest
+[before] NO ELEMENT: Guest
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] NO ELEMENT: Explore
+[before] EXPLORE not reached at large size
+[before] shot before-09-large-top
+[before] shot before-10-large-scrolled
+[before] NO ELEMENT: Settings
+[before] NO ELEMENT: I want to learn
+[before] NO ELEMENT: Arabic
+[before] Arabic not in the language sheet
+[before] NO ELEMENT: Settings
+[before] NO ELEMENT: I want to learn
+[before] NO ELEMENT: Russian
+[before] Russian not in the language sheet
+[before] before capture done
+run done
