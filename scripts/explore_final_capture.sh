@@ -64,6 +64,20 @@ print('yes' if want in x.lower() else 'no')
 PY
 }
 
+dismiss_anr() {
+  local i
+  for i in 1 2 3 4 5 6; do
+    dump
+    if grep -qi "isn.t responding" /tmp/ui.xml; then
+      tap_any "Wait" "Close app" >/dev/null 2>&1
+      log "dismissed an ANR dialog"
+      sleep 3
+    else
+      return 0
+    fi
+  done
+}
+
 start_app() {
   adb shell am start -n "$ACT" >/dev/null 2>&1
   sleep "${1:-12}"
@@ -101,8 +115,58 @@ PY
 }
 
 echo "=== $P capture start ===" >> shots/notes.log
+dismiss_anr
 start_app 20
+dismiss_anr
 if ! reach_explore; then log "EXPLORE never reached"; fi
+sleep 3
+
+# ---------------------------------------------------------------- 8. Arabic then Russian
+# The feed only refetches when it is asked to, so the switch is proven by
+# pulling to refresh and, if the feed is still in Spanish, by relaunching.
+switch_lang() {
+  local want="$1" mode="$2" tag="$3"
+  tap_text "Settings" 5
+  for i in 1 2 3 4; do has_text "I want to learn" && break; adb shell input swipe 540 1700 540 800 300; sleep 2; done
+  tap_text "I want to learn" 4
+  tap_text "$want" 6 || { log "$want not in the language sheet"; return 1; }
+  sleep 2
+  dump
+  log "settings shows $want: $(on_screen "$want")"
+  tap_text "Explore" 6
+  wait_for "Search Wikipedia" 15 || log "feed not back after switching to $want"
+  sleep 4
+  adb shell input swipe 540 500 540 1500 600; sleep 12
+  local hits; hits=$(script_check "$mode" | head -1)
+  log "$tag after pull-to-refresh: $hits"
+  case "$hits" in
+    "HITS 0")
+      log "$tag feed still not $want, relaunching the app"
+      adb shell am force-stop $PKG
+      start_app 18
+      reach_explore || log "EXPLORE not reached after relaunch"
+      sleep 12
+      log "$tag after relaunch: $(script_check "$mode" | head -1)"
+      ;;
+  esac
+  sleep 2
+  shot "$tag-top"
+  script_check "$mode" >> shots/notes.log 2>&1
+  fling; fling; sleep 3
+  shot "$tag-scrolled"
+  script_check "$mode" >> shots/notes.log 2>&1
+}
+
+switch_lang "Arabic" arabic 11-arabic
+switch_lang "Russian" russian 13-russian
+# back to Spanish so the layout matrix runs on the same content as before
+switch_lang "Spanish" spanish 15-spanish
+
+
+# back to the feed for the layout matrix
+start_app 14
+dismiss_anr
+reach_explore || log "EXPLORE not reached for the layout matrix"
 sleep 3
 
 # ---------------------------------------------------------------- 1. adaptive header
@@ -205,45 +269,6 @@ for size in "720x1600 320 small" "1440x3200 560 large"; do
   adb shell wm density reset >/dev/null 2>&1
   sleep 3
 done
-
-# ---------------------------------------------------------------- 8. Arabic then Russian
-# The feed only refetches when it is asked to, so the switch is proven by
-# pulling to refresh and, if the feed is still in Spanish, by relaunching.
-switch_lang() {
-  local want="$1" mode="$2" tag="$3"
-  tap_text "Settings" 5
-  for i in 1 2 3 4; do has_text "I want to learn" && break; adb shell input swipe 540 1700 540 800 300; sleep 2; done
-  tap_text "I want to learn" 4
-  tap_text "$want" 6 || { log "$want not in the language sheet"; return 1; }
-  sleep 2
-  dump
-  log "settings shows $want: $(on_screen "$want")"
-  tap_text "Explore" 6
-  wait_for "Search Wikipedia" 15 || log "feed not back after switching to $want"
-  sleep 4
-  adb shell input swipe 540 500 540 1500 600; sleep 12
-  local hits; hits=$(script_check "$mode" | head -1)
-  log "$tag after pull-to-refresh: $hits"
-  case "$hits" in
-    "HITS 0")
-      log "$tag feed still not $want, relaunching the app"
-      adb shell am force-stop $PKG
-      start_app 18
-      reach_explore || log "EXPLORE not reached after relaunch"
-      sleep 12
-      log "$tag after relaunch: $(script_check "$mode" | head -1)"
-      ;;
-  esac
-  sleep 2
-  shot "$tag-top"
-  script_check "$mode" >> shots/notes.log 2>&1
-  fling; fling; sleep 3
-  shot "$tag-scrolled"
-  script_check "$mode" >> shots/notes.log 2>&1
-}
-
-switch_lang "Arabic" arabic 11-arabic
-switch_lang "Russian" russian 13-russian
 
 adb logcat -d -s AndroidRuntime:E > "shots/$P-crash.log" 2>/dev/null || true
 log "$P capture done"
