@@ -56,11 +56,13 @@ object OfflineRefillPolicy {
      * Decide what the next refill run should do.
      *
      * Rules, in order:
-     *  1. Unread stock at or above [triggerUnread]: do nothing. This is the
-     *     "top up when it runs low" trigger, not a ceiling.
-     *  2. Otherwise fetch towards [fillTargetUnread], never more than
+     *  1. Unread stock at [fillTargetUnread]: nothing left to do.
+     *  2. Unread stock at or above [triggerUnread] and no fill in flight: do
+     *     nothing. The trigger starts a fill; it is not a ceiling.
+     *  3. Otherwise fetch towards [fillTargetUnread], never more than
      *     [batchLimit]. A run keeps adding past the trigger until it reaches
-     *     the fill target or runs out of time or room.
+     *     the fill target or runs out of time or room. When it runs out of time
+     *     the caller sets [fillPending] so the next run continues.
      *  3. Before fetching, evict read articles, least recently used first, until
      *     the planned batch fits under [capBytes]. Unread articles are never
      *     evicted: they are the stock this policy exists to keep.
@@ -73,10 +75,17 @@ object OfflineRefillPolicy {
         triggerUnread: Int = TRIGGER_UNREAD,
         fillTargetUnread: Int = FILL_TARGET_UNREAD,
         batchLimit: Int = HARD_BATCH_LIMIT,
-        averageBytes: Long = ASSUMED_ARTICLE_BYTES
+        averageBytes: Long = ASSUMED_ARTICLE_BYTES,
+        fillPending: Boolean = false
     ): RefillDecision {
         val unread = entries.count { it.unread }
-        if (unread >= triggerUnread) {
+        // The fill target is the only hard "stop" for stock. The trigger decides
+        // when a fill starts, never how far it goes: a run that ran out of time
+        // leaves [fillPending] set and the next run carries on past the trigger.
+        if (unread >= fillTargetUnread) {
+            return RefillDecision(0, emptyList(), StopReason.TARGET_REACHED)
+        }
+        if (!fillPending && unread >= triggerUnread) {
             return RefillDecision(0, emptyList(), StopReason.ALREADY_STOCKED)
         }
 
