@@ -154,7 +154,10 @@ class OfflinePrefetchWorker(
         val lang = progress?.targetLanguage?.takeIf { it.isNotBlank() }
             ?: prefs.getString("user_target_lang", null)?.takeIf { it.isNotBlank() }
             ?: WikipediaCacheManager.getCachedArticlesIndex(context).firstOrNull()?.lang
-            ?: return 0
+            ?: run {
+                Log.w(TAG, "no target language yet (no progress row, no session, empty cache), nothing to fetch")
+                return 0
+            }
         val targetLang = progress?.nativeLanguage?.takeIf { it.isNotBlank() }
             ?: prefs.getString("user_native_lang", null)?.takeIf { it.isNotBlank() }
             ?: WikipediaCacheManager.getCachedArticlesIndex(context).firstOrNull()?.targetLang
@@ -331,9 +334,12 @@ class OfflinePrefetchWorker(
             // QA seeding: a fresh install has no profile, so the refill cannot
             // resolve a language and would do nothing. The capture needs a real
             // run, so this path writes the default pair when the row is missing.
+            // It has to finish before the work is enqueued: the worker can start
+            // within seconds, and a worker that runs first finds no profile, no
+            // session and an empty cache, and quietly fetches nothing.
             // It is only reachable from the QA extra, never from normal use.
-            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                try {
+            try {
+                kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
                     val dao = LocalDatabase.getDatabase(context).sentenceDao()
                     if (dao.getUserProgress() == null) {
                         dao.insertUserProgress(
@@ -344,9 +350,9 @@ class OfflinePrefetchWorker(
                         )
                         Log.d(TAG, "QA: seeded the default progress row")
                     }
-                } catch (e: Exception) {
-                    Log.w(TAG, "QA: could not seed the progress row", e)
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "QA: could not seed the progress row", e)
             }
             val request = OneTimeWorkRequestBuilder<OfflinePrefetchWorker>()
                 .setConstraints(constraints)
