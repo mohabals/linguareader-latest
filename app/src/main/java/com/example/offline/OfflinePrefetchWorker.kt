@@ -4,8 +4,10 @@ import android.content.Context
 import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -142,12 +144,20 @@ class OfflinePrefetchWorker(
                 .put("fetch", decision.fetchCount)
                 .put("evicted", evicted)
                 .put("fetched", fetched)
+                .put("deckHead", deckHead(context))
                 .put("reason", decision.stopReason.name)
                 .put("at", System.currentTimeMillis())
             File(context.cacheDir, REPORT_FILE).writeText(report.toString())
         } catch (e: Exception) {
             Log.w(TAG, "could not write the run report", e)
         }
+    }
+
+    /** First few cards of the offline deck order, so two runs can be compared. */
+    private fun deckHead(context: Context): String {
+        val keys = WikipediaCacheManager.getCachedArticlesIndex(context)
+            .map { keyOf(it.lang, it.targetLang, it.title) }
+        return OfflineDeckOrder.order(keys, seenKeys(context)).take(5).joinToString(",")
     }
 
     private fun seenKeys(context: Context): Set<String> =
@@ -158,8 +168,10 @@ class OfflinePrefetchWorker(
 
     companion object {
         private const val TAG = "OfflinePrefetch"
-        private const val PREFS = "offline_stage2"
-        private const val SEEN_KEY = "seen_keys"
+        // The reader already keeps the deck's seen set here, so the worker reads
+        // the same keys instead of keeping a parallel set.
+        private const val PREFS = "deck_seen_v1"
+        private const val SEEN_KEY = "seen"
         const val REPORT_FILE = "offline_stage2_last_run.json"
 
         fun keyOf(lang: String, targetLang: String, title: String): String =
@@ -170,6 +182,27 @@ class OfflinePrefetchWorker(
          * the device; the constraints do the gating, so an idle phone on Wi-Fi
          * and a charger is the only time it can run.
          */
+        /**
+         * QA entry point: enqueues the same constrained work once, so a capture
+         * can prove it runs when the device is on Wi-Fi and charging.
+         */
+        fun scheduleNow(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.UNMETERED)
+                .setRequiresCharging(true)
+                .setRequiresBatteryNotLow(true)
+                .build()
+            val request = OneTimeWorkRequestBuilder<OfflinePrefetchWorker>()
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "offline_prefetch_qa",
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+            Log.d(TAG, "enqueued one-shot refill with the same constraints")
+        }
+
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.UNMETERED)
