@@ -117,6 +117,11 @@ class OfflinePrefetchWorker(
             Log.w(TAG, "could not list candidates", e)
             return 0
         }
+        // Keys are compared against the cache index, which stores ISO codes, so
+        // the profile's display names have to be normalised first. Without this
+        // a second run re-fetched articles the first run had already cached.
+        val isoLang = com.example.util.LanguageUtils.toIsoCode(lang)
+        val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
         var stored = 0
         var concurrency = TRANSLATE_CONCURRENCY
         var backoff = BACKOFF_START_MS
@@ -130,7 +135,7 @@ class OfflinePrefetchWorker(
                 Log.d(TAG, "run budget reached after $stored cached, the rest waits for the next run")
                 break
             }
-            if (keyOf(lang, targetLang, suggestion.title) in cachedKeys) continue
+            if (keyOf(isoLang, isoTarget, suggestion.title) in cachedKeys) continue
             try {
                 val article = WikipediaReaderService.fetchAndParseArticle(lang, targetLang, suggestion.title)
                 // Translating element by element serially took two to three
