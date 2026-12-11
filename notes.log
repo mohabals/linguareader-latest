@@ -1,0 +1,15 @@
+[kill] first cache write seen: 1
+[kill] process killed mid-write
+[kill] files after kill: 4
+[kill] tmp files left: 0
+[kill] cache files valid: 0, invalid/truncated: 1
+[kill] truncated files: datastore
+[kill] relaunch reached Explore: 0
+[kill] relaunch shows Saved offline: 0
+--------- beginning of main
+12-11 15:56:16.258  3262  3262 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 15:56:17.085  3262  3553 D OfflinePrefetch: QA: seeded the default progress row
+12-11 15:56:20.084  3262  3811 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=40 evict=0 reason=TARGET_REACHED
+12-11 15:56:41.433  3262  3541 D OfflinePrefetch: cached 'Asesinato de JonBenét Ramsey' (1/40, concurrency=3)
+12-11 15:56:55.064  4906  4930 D OfflinePrefetch: refill: entries=1 unread=1 bytes=119403 fetch=39 evict=0 reason=TARGET_REACHED
+[kill] kill test done
