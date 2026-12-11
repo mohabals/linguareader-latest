@@ -79,7 +79,7 @@ jobs:
           script: |
             mkdir -p shots
             echo "sha=$GITHUB_SHA" > shots/notes.log
-            bash scripts/explore_final_run.sh
+            bash after/scripts/explore_final_run.sh
       - name: Publish shots
         if: always()
         run: |
