@@ -1,0 +1,21 @@
+[stage2] === phase A: charging + wifi
+[stage2] battery:   AC powered: true
+[stage2] A: worker ran, report {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797015054212}
+[stage2] === phase B: unplugged, wifi off
+[stage2] battery:   AC powered: false
+[stage2] job state: 
+[stage2] B: no new report in the window, the constraints held
+[stage2] === phase C: charging + wifi again
+[stage2] C: worker ran, report {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797015801373}
+[stage2] C: deck head A="deckHead":"" C="deckHead":"" same=yes
+[stage2] cache files: 3
+[stage2] cache bytes: 32	files
+--------- beginning of main
+12-11 18:50:50.080  3900  4059 D OfflinePrefetch: QA: seeded the default progress row
+12-11 18:50:50.109  3900  3900 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 18:50:54.210  3900  4059 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=false
+12-11 18:51:07.768  4871  4871 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 19:03:13.112  4871  4908 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=true
+12-11 19:03:17.973  7755  7755 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 19:03:21.368  7755  7783 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=true
+[stage2] stage2 capture done
