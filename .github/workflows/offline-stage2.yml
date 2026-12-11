@@ -1,0 +1,66 @@
+name: Offline stage 2 refill proof
+
+# Proves the refill worker on a device: it runs when the constraints are met,
+# does not run when they are not, and the deck order changes between runs.
+on:
+  push:
+    branches: [offline-stage2]
+  workflow_dispatch:
+
+jobs:
+  refill:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Create debug keystore
+        run: |
+          mkdir -p ~/.android
+          keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null || true
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare the capture script
+        run: cp scripts/offline_stage2_capture.sh offline_stage2_capture.sh && chmod +x offline_stage2_capture.sh && mkdir -p shots
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell settings put global hide_error_dialogs 1
+            bash offline_stage2_capture.sh
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-stage2-notes
+          path: shots/notes.log
+      - name: Publish the log to a branch
+        if: always()
+        run: |
+          cd shots
+          git init -q -b qa-shots-offline-stage2-${GITHUB_SHA::7}
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add notes.log
+          git commit -q -m "Offline stage 2 proof for ${GITHUB_SHA::7}" || true
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/qa-shots-offline-stage2-${GITHUB_SHA::7}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
