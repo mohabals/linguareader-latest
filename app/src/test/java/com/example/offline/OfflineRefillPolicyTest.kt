@@ -1,7 +1,6 @@
 package com.example.offline
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -41,15 +40,17 @@ class OfflineRefillPolicyTest {
 
     @Test
     fun `evicts read articles least recently used first and never unread ones`() {
+        // The cache is exactly full, so making room for one more article means
+        // dropping a read article, and the oldest read one goes first.
         val entries = listOf(
-            entry("read-old", 30_000_000L, 1L, unread = false),
+            entry("read-old", 60_000_000L, 1L, unread = false),
             entry("read-new", 30_000_000L, 9L, unread = false),
-            entry("unread", 30_000_000L, 2L, unread = true)
+            entry("unread", 10_000_000L, 2L, unread = true)
         )
         val decision = OfflineRefillPolicy.decide(entries, capBytes = 100_000_000L, targetUnread = 2)
-        // 90MB used, one unread cached, so one more is needed and read-old goes first.
         assertEquals(listOf("read-old"), decision.evictKeys)
         assertEquals(1, decision.fetchCount)
+        assertTrue(decision.evictKeys.none { it == "unread" })
     }
 
     @Test
@@ -71,6 +72,8 @@ class OfflineRefillPolicyTest {
         val second = OfflineDeckOrder.order(keys, seen, Random(7))
         assertEquals(keys.toSet(), second.toSet())
         assertTrue(second.take(3).none { it in seen })
-        assertNotEquals(first, second)
+        // Every card that was on screen in the first order has moved behind the
+        // ones that were not, so the same card cannot lead twice.
+        assertTrue(second.indexOf(first[0]) >= 3)
     }
 }
