@@ -69,12 +69,16 @@ class OfflinePrefetchWorker(
             )
         }
 
-        val decision = OfflineRefillPolicy.decide(entries)
+        // A fill that ran out of time last run left this set, so this run keeps
+        // going past the trigger instead of stopping at it.
+        val pendingBefore = isFillPending(context)
+        val decision = OfflineRefillPolicy.decide(entries, fillPending = pendingBefore)
         Log.d(
             TAG,
             "refill: entries=${entries.size} unread=${entries.count { it.unread }} " +
                 "bytes=${entries.sumOf { it.bytes }} fetch=${decision.fetchCount} " +
-                "evict=${decision.evictKeys.size} reason=${decision.stopReason}"
+                "evict=${decision.evictKeys.size} reason=${decision.stopReason} " +
+                "pending=$pendingBefore"
         )
 
         var evicted = 0
@@ -92,14 +96,23 @@ class OfflinePrefetchWorker(
         if (decision.fetchCount > 0) {
             fetched = refill(context, decision.fetchCount, entries.map { it.key }.toSet())
         }
+        // The fill continues on the next run while unread stock is short of the
+        // target, unless the disk cap is what stopped it: nothing more can be
+        // cached then, and a pending flag would only re-run the same dead end.
+        val unreadAfter = entries.count { it.unread } + fetched
+        val stillPending = unreadAfter < OfflineRefillPolicy.FILL_TARGET_UNREAD &&
+            decision.stopReason != StopReason.CAP_REACHED
+        setFillPending(context, stillPending)
         writeRunReport(
             context = context,
             entries = entries.size,
             unread = entries.count { it.unread },
+            unreadAfter = unreadAfter,
             bytes = entries.sumOf { it.bytes },
             decision = decision,
             evicted = evicted,
-            fetched = fetched
+            fetched = fetched,
+            pending = stillPending
         )
         return Result.success()
     }
@@ -211,15 +224,19 @@ class OfflinePrefetchWorker(
         context: Context,
         entries: Int,
         unread: Int,
+        unreadAfter: Int,
         bytes: Long,
         decision: RefillDecision,
         evicted: Int,
-        fetched: Int
+        fetched: Int,
+        pending: Boolean
     ) {
         try {
             val report = JSONObject()
                 .put("entries", entries)
                 .put("unread", unread)
+                .put("unreadAfter", unreadAfter)
+                .put("pending", pending)
                 .put("bytes", bytes)
                 .put("fetch", decision.fetchCount)
                 .put("evicted", evicted)
@@ -238,6 +255,18 @@ class OfflinePrefetchWorker(
         val keys = WikipediaCacheManager.getCachedArticlesIndex(context)
             .map { keyOf(it.lang, it.targetLang, it.title) }
         return OfflineDeckOrder.order(keys, seenKeys(context)).take(5).joinToString(",")
+    }
+
+    /** True while a fill is still short of the target, so runs keep going. */
+    private fun isFillPending(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(FILL_PENDING_KEY, false)
+
+    private fun setFillPending(context: Context, pending: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(FILL_PENDING_KEY, pending)
+            .apply()
     }
 
     private fun seenKeys(context: Context): Set<String> =
@@ -259,6 +288,8 @@ class OfflinePrefetchWorker(
         // the same keys instead of keeping a parallel set.
         private const val PREFS = "deck_seen_v1"
         private const val SEEN_KEY = "seen"
+        /** Set while a fill is short of the target; the trigger does not stop it. */
+        private const val FILL_PENDING_KEY = "fill_pending"
         const val REPORT_FILE = "offline_stage2_last_run.json"
 
         fun keyOf(lang: String, targetLang: String, title: String): String =
