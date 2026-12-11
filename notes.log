@@ -1,0 +1,43 @@
+[stage2] === phase A: charging + wifi
+[stage2] battery:   AC powered: true
+[stage2] A: worker ran, report {"entries":0,"unread":0,"bytes":0,"fetch":40,"evicted":0,"fetched":22,"deckHead":"es|en|Roberto Iniesta,es|en|Asesinato de JonBenét Ramsey,es|en|Florence Cassez,es|en|Blanca Suárez,es|en|José Antonio Fernández Ordóñez","reason":"TARGET_REACHED","at":1797005039171}
+[stage2] === phase B: unplugged, wifi off
+[stage2] battery:   AC powered: false
+[stage2] job state: 
+[stage2] B: no new report in the window, the constraints held
+[stage2] === phase C: charging + wifi again
+[stage2] C: worker ran, report {"entries":22,"unread":22,"bytes":1216676,"fetch":18,"evicted":0,"fetched":0,"deckHead":"es|en|Eder Pacheco,es|en|Benjamín Netanyahu,es|en|Asesinato de JonBenét Ramsey,es|en|Gadi Eisenkot,es|en|Ester Muñoz","reason":"TARGET_REACHED","at":1797005778634}
+[stage2] C: deck head A="deckHead":"es|en|Roberto Iniesta,es|en|Asesinato de JonBenét Ramsey,es|en|Florence Cassez,es|en|Blanca Suárez,es|en|José Antonio Fernández Ordóñez" C="deckHead":"es|en|Eder Pacheco,es|en|Benjamín Netanyahu,es|en|Asesinato de JonBenét Ramsey,es|en|Gadi Eisenkot,es|en|Ester Muñoz" same=no
+[stage2] cache files: 25
+[stage2] cache bytes: 1356	files
+--------- beginning of main
+12-11 15:55:22.970  3284  3284 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 15:55:23.161  3284  3652 D OfflinePrefetch: QA: seeded the default progress row
+12-11 15:55:25.400  3284  3711 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=40 evict=0 reason=TARGET_REACHED
+12-11 15:55:36.655  3284  4202 D OfflinePrefetch: cached 'Asesinato de JonBenét Ramsey' (1/40, concurrency=3)
+12-11 15:55:55.619  3284  4202 D OfflinePrefetch: cached 'Benjamín Netanyahu' (2/40, concurrency=3)
+12-11 15:55:57.467  3284  4202 D OfflinePrefetch: cached 'Blanca Suárez' (3/40, concurrency=3)
+12-11 15:56:05.432  3284  3842 D OfflinePrefetch: cached 'Calle Mayor (película)' (4/40, concurrency=3)
+12-11 15:56:08.680  3284  3650 D OfflinePrefetch: cached 'Copa Mundial de Fútbol Sub-17 de 2026' (5/40, concurrency=3)
+12-11 15:56:10.949  3284  4202 D OfflinePrefetch: cached 'Eder Pacheco' (6/40, concurrency=3)
+12-11 15:56:11.582  3284  3650 D OfflinePrefetch: cached 'Ester Muñoz' (7/40, concurrency=3)
+12-11 15:56:12.450  3284  3718 D OfflinePrefetch: cached 'Florence Cassez' (8/40, concurrency=3)
+12-11 15:56:13.713  3284  3718 D OfflinePrefetch: cached 'Francisco Fernández Ordóñez' (9/40, concurrency=3)
+12-11 15:56:16.313  3284  3842 D OfflinePrefetch: cached 'Gadi Eisenkot' (10/40, concurrency=3)
+12-11 15:56:17.476  3284  3651 D OfflinePrefetch: cached 'Inés Fernández-Ordóñez' (11/40, concurrency=3)
+12-11 15:56:22.216  3284  3651 D OfflinePrefetch: cached 'Jenni Rivera' (12/40, concurrency=3)
+12-11 15:56:22.609  3284  3651 D OfflinePrefetch: cached 'José Antonio Fernández Ordóñez' (13/40, concurrency=3)
+12-11 15:56:26.098  3284  4202 D OfflinePrefetch: cached 'Laura Bozzo' (14/40, concurrency=3)
+12-11 15:56:26.843  3284  3652 D OfflinePrefetch: cached 'Macarena Gómez' (15/40, concurrency=3)
+12-11 15:56:27.396  3284  3650 D OfflinePrefetch: cached 'Patricia López Lucio' (16/40, concurrency=3)
+12-11 15:57:46.983  3284  3718 D OfflinePrefetch: cached 'Pornografía' (17/40, concurrency=3)
+12-11 15:58:55.311  3284  3650 D OfflinePrefetch: cached 'Roberto Iniesta' (18/40, concurrency=3)
+12-11 15:59:30.282  3284  3711 D OfflinePrefetch: cached 'Santi Mina' (19/40, concurrency=3)
+12-11 15:59:49.690  3284  3652 D OfflinePrefetch: cached 'Sito Miñanco' (20/40, concurrency=3)
+12-11 16:00:22.897  3284  3718 D OfflinePrefetch: cached 'Supersubmarina' (21/40, concurrency=3)
+12-11 16:03:59.165  3284  4202 D OfflinePrefetch: cached 'Tabla periódica de los elementos' (22/40, concurrency=3)
+12-11 16:04:08.096  7004  7004 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 16:16:13.470  7004  7023 D OfflinePrefetch: refill: entries=22 unread=22 bytes=1216676 fetch=18 evict=0 reason=TARGET_REACHED
+12-11 16:16:16.784  7538  7538 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 16:16:18.606  7538  7568 D OfflinePrefetch: refill: entries=22 unread=22 bytes=1216676 fetch=18 evict=0 reason=TARGET_REACHED
+[stage2] stage2 capture done
