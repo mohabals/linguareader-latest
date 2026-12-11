@@ -1,0 +1,20 @@
+[filltarget] network: NOT reachable after 60s, continuing anyway
+[filltarget] battery:   AC powered: true
+[filltarget] policy: trigger=40 target=200 index window=200 budget=8min
+[filltarget] cache at start: articles=0 kb=
+[filltarget] === pass 1 (started 18:52:19Z) articles=0 kb=
+[filltarget] pass 1: NO NEW REPORT in the window (miss 1) articles=0 kb=32
+[filltarget] pass 1 worker lines:
+[filltarget] pass 1 logcat tail:
+[filltarget] === pass 2 (started 19:12:49Z) articles=0 kb=32
+[filltarget] pass 2: NO NEW REPORT in the window (miss 2) articles=0 kb=32
+[filltarget] pass 2 worker lines:
+[filltarget] pass 2 logcat tail:
+[filltarget] two passes with no run report, stopping instead of guessing
+[filltarget] === totals
+[filltarget] titles cached: 0 lines, 0 distinct
+[filltarget] duplicate titles: 0
+[filltarget] cache articles: 0
+[filltarget] cache kb: 32
+[filltarget] final report: 
+[filltarget] fill target capture done
