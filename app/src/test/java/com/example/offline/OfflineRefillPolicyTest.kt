@@ -38,6 +38,25 @@ class OfflineRefillPolicyTest {
     }
 
     @Test
+    fun `a pending fill carries on past the trigger towards the target`() {
+        // 45 unread is above the 40 trigger, so a fresh run would do nothing.
+        // The previous run stopped at its time budget, so the fill is still
+        // pending and this run keeps adding towards 200.
+        val entries = (1..45).map { entry("a$it", 100_000L, it.toLong(), unread = true) }
+        val decision = OfflineRefillPolicy.decide(entries, fillPending = true)
+        assertEquals(155, decision.fetchCount)
+        assertEquals(StopReason.TARGET_REACHED, decision.stopReason)
+    }
+
+    @Test
+    fun `a pending fill stops once the target is reached`() {
+        val entries = (1..200).map { entry("a$it", 100_000L, it.toLong(), unread = true) }
+        val decision = OfflineRefillPolicy.decide(entries, fillPending = true)
+        assertEquals(0, decision.fetchCount)
+        assertEquals(StopReason.TARGET_REACHED, decision.stopReason)
+    }
+
+    @Test
     fun `never fetches more than the batch limit`() {
         val decision = OfflineRefillPolicy.decide(
             entries = emptyList(),
