@@ -28,6 +28,14 @@ fi
 adb shell pm clear "$PKG" >/dev/null 2>&1
 adb uninstall "$PKG" >> shots/notes.log 2>&1
 
+# The before side (main) is unchanged and already captured in
+# qa-shots-explore-final-7791eb2; this run only needs the fixed after build.
+if [ "${CAPTURE_BEFORE:-0}" != "1" ]; then
+  log "skipping the before capture on this run"
+  log "run done"
+  exit 0
+fi
+
 log "=== before capture ==="
 if adb install -r -g "$BEFORE" >> shots/notes.log 2>&1; then
   PREFIX=before bash after/scripts/explore_final_capture.sh
