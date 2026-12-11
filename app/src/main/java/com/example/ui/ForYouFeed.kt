@@ -265,6 +265,23 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
             Spacer(modifier = Modifier.height(8.dp))
         }
 
+        // Saved offline sits above the feed so it is reachable whether the
+        // feed has articles, is empty, or failed to load. It used to be the
+        // last item of an endless feed, which nothing could scroll to.
+        if (offlineArticles.isNotEmpty()) {
+            OfflineArticlesSection(
+                offlineArticles = offlineArticles,
+                onOpen = { cached ->
+                    viewModel.selectAndTranslateWikipediaArticle(
+                        lang = cached.lang,
+                        targetLang = cached.targetLang,
+                        title = cached.title
+                    )
+                    onOpenArticle()
+                }
+            )
+        }
+
         PullToRefreshBox(
             isRefreshing = feedIsRefreshing,
             onRefresh = { viewModel.refreshFeed() },
@@ -483,83 +500,6 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                         }
                     }
 
-                    if (offlineArticles.isNotEmpty()) {
-                        item {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(top = 8.dp)
-                            ) {
-                                Text(
-                                    text = "Saved offline",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                offlineArticles.forEach { cached ->
-                                    Card(
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.surface
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable(
-                                                onClick = {
-                                                    viewModel.selectAndTranslateWikipediaArticle(
-                                                        lang = cached.lang,
-                                                        targetLang = cached.targetLang,
-                                                        title = cached.title
-                                                    )
-                                                    onOpenArticle()
-                                                },
-                                                role = Role.Button
-                                            )
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Book,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = cached.title,
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    text = "${cached.lang.uppercase()} → ${cached.targetLang.uppercase()}",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.surface,
-                                                shape = RoundedCornerShape(12.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Offline",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.padding(
-                                                        horizontal = 8.dp,
-                                                        vertical = 4.dp
-                                                    ),
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     if (recentSearchHistory.isNotEmpty()) {
                         item {
                             Column(
@@ -745,6 +685,80 @@ private fun FeedCard(
                     active = isSaved,
                     onClick = { viewModel.toggleArticleSaved(article.id) }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflineArticlesSection(
+    offlineArticles: List<com.example.api.WikipediaCacheManager.CachedArticleInfo>,
+    onOpen: (com.example.api.WikipediaCacheManager.CachedArticleInfo) -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
+    ) {
+        Text(
+            text = "Saved offline",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        offlineArticles.forEach { cached ->
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        onClick = { onOpen(cached) },
+                        role = Role.Button
+                    )
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Book,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = cached.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${cached.lang.uppercase()} → ${cached.targetLang.uppercase()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = "Offline",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(
+                                horizontal = 8.dp,
+                                vertical = 4.dp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
         }
     }
