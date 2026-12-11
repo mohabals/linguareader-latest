@@ -53,6 +53,12 @@ class MainActivity : ComponentActivity() {
         // 🚀 CRITICAL CORE LAYER: Start Firebase services right on initialization
         FirebaseApp.initializeApp(this)
 
+        // Offline Stage 2 QA hook: a capture launches the app with this extra to
+        // enqueue the refill work once, with its real constraints.
+        if (intent?.getBooleanExtra("offline_prefetch_qa", false) == true) {
+            com.example.offline.OfflinePrefetchWorker.scheduleNow(this)
+        }
+
         setContent {
             val viewModel: ReaderViewModel = viewModel()
             val isDarkModeSetting by viewModel.isDarkMode.collectAsStateWithLifecycle()
