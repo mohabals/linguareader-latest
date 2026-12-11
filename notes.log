@@ -1,0 +1,13 @@
+[filltarget] battery:   AC powered: true
+[filltarget] policy: trigger=40 target=200 index window=200 budget=8min
+[filltarget] cache at start: files=0 
+[filltarget] report at start: 
+[filltarget] === pass 1 (started 16:36:05Z)
+[filltarget] pass 1: NO NEW REPORT in the window
+[filltarget] === totals
+[filltarget] titles cached: 0 lines, 0 distinct
+[filltarget] duplicate titles: 0
+[filltarget] cache files: 23
+[filltarget] cache bytes: 1228	files
+[filltarget] final report: 
+[filltarget] fill target capture done
