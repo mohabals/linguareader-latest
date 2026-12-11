@@ -166,12 +166,6 @@ switch_lang() {
   script_check "$mode" >> shots/notes.log 2>&1
 }
 
-switch_lang "Arabic" arabic 11-arabic
-switch_lang "Russian" russian 13-russian
-# back to Spanish so the layout matrix runs on the same content as before
-switch_lang "Spanish" spanish 15-spanish
-
-
 # back to the feed for the layout matrix
 start_app 14
 dismiss_anr
@@ -266,6 +260,7 @@ for size in "720x1600 320 small" "1440x3200 560 large"; do
   set -- $size
   adb shell wm size "$1" >/dev/null 2>&1
   adb shell wm density "$2" >/dev/null 2>&1
+  log "size $3 requested $1/$2 -> now $(adb shell wm size | tr -d '\r') $(adb shell wm density | tr -d '\r')"
   sleep 3
   adb shell am force-stop $PKG
   start_app 14
@@ -279,5 +274,14 @@ for size in "720x1600 320 small" "1440x3200 560 large"; do
   sleep 3
 done
 
-adb logcat -d -s AndroidRuntime:E > "shots/$P-crash.log" 2>/dev/null || true
+# ---------------------------------------------------------------- 8. Arabic, then Russian
+# Run AFTER the layout matrix so the matrix is captured on the feed the app
+# starts with (Spanish), the content the before/after comparison uses. The
+# language switch is proven separately here.
+switch_lang "Arabic" arabic 11-arabic
+switch_lang "Russian" russian 13-russian
+# back to Spanish, so a later run starts from the same place
+switch_lang "Spanish" spanish 15-spanish
+
+adb logcat -d -s AndroidRuntime:F > "shots/$P-crash.log" 2>/dev/null || true
 log "$P capture done"
