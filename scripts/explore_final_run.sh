@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Drives the two capture passes on the emulator: the redesign build first, then
 # the main build, each from a clean install. Kept in a script because the
-# emulator action runs its `script:` block one line at a time, so shell
-# variables cannot carry between lines there.
+# emulator action runs its `script:` block one line at a time in a fresh shell
+# each time, and the two checkouts live in after/ and before/, so this script
+# is the only place that can keep state between steps.
 set -uo pipefail
 PKG=com.aistudio.storyreader.fklpwq
 log() { echo "$*" >> shots/notes.log; }
@@ -20,7 +21,7 @@ fi
 
 log "=== after capture ==="
 if adb install -r -g "$AFTER" >> shots/notes.log 2>&1; then
-  PREFIX=after bash scripts/explore_final_capture.sh
+  PREFIX=after bash after/scripts/explore_final_capture.sh
 else
   log "INSTALL FAILED for the after build"
 fi
@@ -29,7 +30,7 @@ adb uninstall "$PKG" >> shots/notes.log 2>&1
 
 log "=== before capture ==="
 if adb install -r -g "$BEFORE" >> shots/notes.log 2>&1; then
-  PREFIX=before bash scripts/explore_final_capture.sh
+  PREFIX=before bash after/scripts/explore_final_capture.sh
 else
   log "INSTALL FAILED for the before build"
 fi
