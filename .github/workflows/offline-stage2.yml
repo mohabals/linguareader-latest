@@ -132,7 +132,27 @@ jobs:
             adb shell am force-stop "$PKG"
             sleep 2
             adb shell logcat -c
+            # Start once so the app can open its database and settle, then fire the QA
+            # extra again. Enqueuing on the first frame was what made the worker run
+            # before the app had a profile row or a usable network, and it fetched nothing.
+            adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1
+            sleep 25
             adb shell am start -n "$PKG/com.example.MainActivity" --ez offline_prefetch_qa true >/dev/null 2>&1
+          }
+
+          # Waits for the emulator to actually reach the internet before a pass, because a
+          # worker that starts without a network quietly caches nothing.
+          wait_network() {
+            local i
+            for i in $(seq 1 20); do
+              if adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1; then
+                log "network: reachable after $((i*3))s"
+                return 0
+              fi
+              sleep 3
+            done
+            log "network: NOT reachable after 60s, continuing anyway"
+            return 1
           }
 
           wait_new() {
@@ -147,7 +167,9 @@ jobs:
 
           adb shell dumpsys battery set ac 1 >/dev/null 2>&1
           adb shell svc wifi enable >/dev/null 2>&1
+          adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1
           sleep 5
+          wait_network
           log "battery: $(adb shell dumpsys battery | grep -i 'AC powered' | tr -d '\r')"
           log "policy: trigger=40 target=200 index window=200 budget=8min"
           log "cache at start: articles=$(articles) kb=$(bytes)"
@@ -170,7 +192,9 @@ jobs:
             adb shell logcat -d -s OfflinePrefetch > "shots/pass$pass.logcat" 2>&1
             grep -o "cached '[^']*'" "shots/pass$pass.logcat" | sed "s/^cached '//;s/'$//" >> shots/titles.txt
             log "pass $pass worker lines:"
-            grep -E "refill:|run budget|pending|cached '" "shots/pass$pass.logcat" | tail -8 | sed 's/^/    /' >> shots/notes.log
+            grep -E "refill:|run budget|pending|cached '|could not|no target language|QA:" "shots/pass$pass.logcat" | tail -12 | sed 's/^/    /' >> shots/notes.log
+            log "pass $pass logcat tail:"
+            tail -12 "shots/pass$pass.logcat" | sed 's/^/    /' >> shots/notes.log
             u=$(unread)
             if [ -n "$u" ] && [ "$u" -ge "$TARGET_UNREAD" ]; then
               log "unread after pass $pass is $u, past the 40 trigger and the $TARGET_UNREAD target"
