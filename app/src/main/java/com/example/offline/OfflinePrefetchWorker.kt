@@ -3,6 +3,7 @@ package com.example.offline
 import android.content.Context
 import android.util.Log
 import androidx.work.Constraints
+import kotlinx.coroutines.launch
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -11,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.example.data.LocalDatabase
 import com.example.api.WikipediaCacheManager
 import com.example.api.WikipediaReaderService
 import org.json.JSONObject
@@ -85,14 +87,23 @@ class OfflinePrefetchWorker(
      * on the device. Returns how many were actually stored.
      */
     private suspend fun refill(context: Context, need: Int, cachedKeys: Set<String>): Int {
-        // The language comes from the profile, not from the cache: on a fresh
-        // install the cache is empty and that is exactly when the first refill
-        // matters. Same prefs file the auth session writes.
+        // The language comes from the app's own store, not from the cache: on a
+        // fresh install the cache is empty and that is exactly when the first
+        // refill matters. Room's user_progress row is the source of truth; the
+        // prefs session is only a fallback for a build where the row is missing.
+        val progress = try {
+            LocalDatabase.getDatabase(context).sentenceDao().getUserProgress()
+        } catch (e: Exception) {
+            Log.w(TAG, "could not read the progress row", e)
+            null
+        }
         val prefs = context.getSharedPreferences("auth_session", Context.MODE_PRIVATE)
-        val lang = prefs.getString("user_target_lang", null)?.takeIf { it.isNotBlank() }
+        val lang = progress?.targetLanguage?.takeIf { it.isNotBlank() }
+            ?: prefs.getString("user_target_lang", null)?.takeIf { it.isNotBlank() }
             ?: WikipediaCacheManager.getCachedArticlesIndex(context).firstOrNull()?.lang
             ?: return 0
-        val targetLang = prefs.getString("user_native_lang", null)?.takeIf { it.isNotBlank() }
+        val targetLang = progress?.nativeLanguage?.takeIf { it.isNotBlank() }
+            ?: prefs.getString("user_native_lang", null)?.takeIf { it.isNotBlank() }
             ?: WikipediaCacheManager.getCachedArticlesIndex(context).firstOrNull()?.targetLang
             ?: "English"
         val suggestions = try {
@@ -192,6 +203,26 @@ class OfflinePrefetchWorker(
                 .setRequiresCharging(true)
                 .setRequiresBatteryNotLow(true)
                 .build()
+            // QA seeding: a fresh install has no profile, so the refill cannot
+            // resolve a language and would do nothing. The capture needs a real
+            // run, so this path writes the default pair when the row is missing.
+            // It is only reachable from the QA extra, never from normal use.
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val dao = LocalDatabase.getDatabase(context).sentenceDao()
+                    if (dao.getUserProgress() == null) {
+                        dao.insertUserProgress(
+                            com.example.model.UserProgress(
+                                nativeLanguage = "English",
+                                targetLanguage = "Spanish"
+                            )
+                        )
+                        Log.d(TAG, "QA: seeded the default progress row")
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "QA: could not seed the progress row", e)
+                }
+            }
             val request = OneTimeWorkRequestBuilder<OfflinePrefetchWorker>()
                 .setConstraints(constraints)
                 .build()
