@@ -51,9 +51,18 @@ log "baseline arabic hits: $(dump; arabic_hits)"
 # Settings -> I want to learn -> Arabic
 tap_text "Settings" || log "settings tab not found"
 sleep 3
+# The learning row can sit below the fold; scroll until it is on screen.
+for i in 1 2 3 4 5; do
+  dump; on_screen "I want to learn" && break
+  adb shell input swipe 540 1700 540 900 300; sleep 2
+done
 tap_text "I want to learn" || log "learning row not found"
 sleep 3
-tap_text "Arabic" || log "arabic row not found"
+# The language sheet scrolls too, and the later languages are below the fold.
+for i in 1 2 3 4 5; do
+  if tap_text "Arabic"; then break; fi
+  adb shell input swipe 540 1600 540 900 400; sleep 2
+done
 sleep 3
 dump; log "settings shows Arabic: $(on_screen Arabic && echo yes || echo no)"
 tap_text "Explore" || log "explore tab not found"
