@@ -333,6 +333,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun updateLearningPreferences(nativeLang: String, targetLang: String, interests: List<String>) {
         viewModelScope.launch {
             authRepository.updateLearningPreferences(nativeLang, targetLang, interests)
+            android.util.Log.d(
+                "FeedDebug",
+                "updateLearningPreferences saved target=$targetLang -> profile=" +
+                    "${currentUserFlow.value?.targetLanguage} native=${currentUserFlow.value?.nativeLanguage}"
+            )
 
             // Keep the local Room progress in sync, mirroring completeOnboarding
             val existingProgress = repository.getUserProgress() ?: UserProgress()
@@ -728,7 +733,28 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val lang = resolveFeedLanguage()
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
-        if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
+        val earlyReturn = topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()
+        // QA trace: proves whether a language change reaches the feed and
+        // whether the "same as last load" guard is what swallows it.
+        android.util.Log.d(
+            "FeedDebug",
+            "loadFeed lang=$lang loadedLang=$feedLoadedLang topic=$topic loadedTopic=$feedLoadedTopic " +
+                "articles=${feedArticles.value.size} earlyReturn=$earlyReturn " +
+                "profile=${currentUserFlow.value?.targetLanguage}"
+        )
+        if (earlyReturn) return
+        // A language change REPLACES the feed. Appending the new-language batch
+        // to the existing list (what mergeFeed does) leaves the previous
+        // language on top of the list, so the switch looked like it did nothing
+        // until a relaunch started from an empty list.
+        if (feedLoadedLang != null && lang != feedLoadedLang) {
+            feedArticles.value = emptyList()
+            feedSeenIds.clear()
+            feedOffsets.clear()
+            feedLoadedLang = null
+            feedLoadedTopic = null
+            rebuildFeedSources(topic)
+        }
         feedError.value = null
         val targetLang = profileTargetIso()
         // Show what is already on the device first: no skeletons, no waiting.
@@ -1371,8 +1397,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             isWikiLoading.value = true
             wikiMessage.value = "Fetching Wikipedia body content..."
             try {
-                val extract = com.example.api.WikipediaAndTranslationService.fetchArticleExtract(isoSource, title)
-                if (extract.trim().isEmpty()) {
+                // One parse and one translation pass: the same sentence-split
+                // article the reader builds, so the import itself can become the
+                // offline copy instead of translating the article twice.
+                val parsed = com.example.api.WikipediaReaderService
+                    .fetchAndParseArticle(isoSource, isoTarget, title)
+                if (parsed.elements.isEmpty()) {
                     wikiMessage.value = "The selected Wikipedia article has no text content."
                     return@launch
                 }
@@ -1380,10 +1410,30 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 val sourceDisplay = com.example.util.LanguageUtils.toDisplayName(isoSource)
                 val targetDisplay = com.example.util.LanguageUtils.toDisplayName(isoTarget)
                 wikiMessage.value = "Translating sentence blocks into $targetDisplay..."
-                val pairs = com.example.api.WikipediaAndTranslationService.translateText(isoSource, extract, isoTarget)
-                if (pairs.isEmpty()) {
+                val elements = parsed.elements.map { element ->
+                    element.copy(
+                        translatedText = com.example.api.WikipediaReaderService.translateElement(
+                            context = getApplication<Application>(),
+                            lang = isoSource,
+                            targetLang = isoTarget,
+                            element = element
+                        )
+                    )
+                }
+                if (elements.none { it.translatedText.isNotBlank() }) {
                     wikiMessage.value = "Failed to translate article content into $targetDisplay."
                     return@launch
+                }
+
+                // Download has to mean offline: write the article into the same
+                // cache the reader reads, so it appears under "Saved offline" and
+                // reopens with no network. A cache failure must not lose the import.
+                try {
+                    com.example.api.WikipediaCacheManager
+                        .saveArticleToCache(getApplication(), parsed.copy(elements = elements))
+                    loadOfflineArticlesIndex()
+                } catch (e: Exception) {
+                    Log.e("ReaderVM", "Caching the imported Wikipedia article failed", e)
                 }
 
                 wikiMessage.value = "Localizing sentences in database..."
@@ -1406,12 +1456,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 )
                 val storyId = repository.insertStory(storyToInsert).toInt()
 
-                // Insert all sentence pairs
-                val cards = pairs.mapIndexed { idx, pair ->
+                // Insert every translated sentence of the article
+                val cards = elements.mapIndexed { idx, element ->
                     SentenceCard(
                         storyId = storyId,
-                        originalText = pair.original,
-                        translatedText = pair.translated,
+                        originalText = element.originalText,
+                        translatedText = element.translatedText,
                         isSaved = false,
                         orderIndex = idx
                     )

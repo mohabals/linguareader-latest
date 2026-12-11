@@ -1,5 +1,12 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +54,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +73,8 @@ import com.example.ui.components.AppCard
 import com.example.ui.theme.DesignSystemTheme
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.designTokens
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -77,6 +88,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import com.example.viewmodel.ReaderViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun DiscoverScreen(
@@ -140,6 +153,42 @@ private fun DiscoverScreenContent(
     // Search results are a list too, so the dock follows them the same way.
     HideBottomBarOnScroll(discoverResultsListState, onBottomBarHidden)
 
+    // The Explore feed's scroll state lives here, not inside ForYouFeed, so the
+    // adaptive header above the list can follow the same scroll. rememberSaveable
+    // keeps the position across tab switches, the way the search results list
+    // already does.
+    val exploreListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val searchFocusRequester = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+    var focusSearchRequested by remember { mutableStateOf(false) }
+
+    // The search field is item 0 of the feed and the "For you" heading is item
+    // 1, so the compact pill appears only once both of them are off screen.
+    val searchCollapsed by remember {
+        derivedStateOf {
+            exploreListState.firstVisibleItemIndex > 1 ||
+                (exploreListState.firstVisibleItemIndex == 1 &&
+                    exploreListState.firstVisibleItemScrollOffset > 24)
+        }
+    }
+
+    // The pill floats over the list, so the list gets a matching top inset
+    // while it is showing. Without it the first card's title slides under the
+    // pill and gets cut in half. Animated so the inset does not jump.
+    val collapsedInset by animateDpAsState(
+        targetValue = if (searchCollapsed) 52.dp else 0.dp,
+        animationSpec = tween(durationMillis = 180),
+        label = "exploreCollapsedInset"
+    )
+
+    LaunchedEffect(focusSearchRequested) {
+        if (focusSearchRequested) {
+            delay(300)
+            runCatching { searchFocusRequester.requestFocus() }
+            focusSearchRequested = false
+        }
+    }
+
 
     Box(
         modifier = modifier
@@ -158,71 +207,26 @@ private fun DiscoverScreenContent(
                 .statusBarsPadding()
                 .padding(top = 16.dp, start = 16.dp, end = 16.dp)
         ) {
-            // Single top Wikipedia search bar
-            OutlinedTextField(
-                value = tWikiSearch,
-                onValueChange = {
-                    tWikiSearch = it
-                    viewModel.wikiSearchQuery.value = it
+            // Search-results mode keeps the field above the results list; in
+            // feed mode the same field is the first item of the feed list, so
+            // the pinned copy only exists once a search is running.
+            if (tWikiSearch.isNotEmpty()) WikipediaSearchField(
+                query = tWikiSearch,
+                onQueryChange = { q ->
+                    tWikiSearch = q
+                    viewModel.wikiSearchQuery.value = q
                     viewModel.searchWikipedia()
                 },
-                placeholder = { Text("Search Wikipedia") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search Wikipedia",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                onClear = {
+                    tWikiSearch = ""
+                    viewModel.wikiSearchQuery.value = ""
+                    viewModel.searchWikipedia()
                 },
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (tWikiSearch.isNotEmpty()) {
-                            IconButton(
-                                onClick = {
-                                    tWikiSearch = ""
-                                    viewModel.wikiSearchQuery.value = ""
-                                    viewModel.searchWikipedia()
-                                }
-                            ) {
-                                Icon(imageVector = Icons.Default.Close, contentDescription = "Clear")
-                            }
-                        }
-                        IconButton(
-                            onClick = {
-                                focusManager.clearFocus()
-                                viewModel.searchWikipedia()
-                            },
-                            modifier = Modifier.background(
-                                MaterialTheme.colorScheme.surface,
-                                CircleShape
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowForward,
-                                contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
+                onSubmit = {
+                    focusManager.clearFocus()
+                    viewModel.searchWikipedia()
                 },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(
-                    onSearch = {
-                        focusManager.clearFocus()
-                        viewModel.searchWikipedia()
-                    }
-                ),
-                shape = RoundedCornerShape(20.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("wikipedia_search_bar")
+                focusRequester = searchFocusRequester
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -362,7 +366,28 @@ private fun DiscoverScreenContent(
                     viewModel = viewModel,
                     onOpenArticle = onOpenArticle,
                     onBottomBarHidden = onBottomBarHidden,
-                    modifier = Modifier.weight(1f).fillMaxWidth()
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = collapsedInset),
+                    listState = exploreListState,
+                    searchHeader = {
+                        WikipediaSearchField(
+                            query = tWikiSearch,
+                            onQueryChange = { q ->
+                                tWikiSearch = q
+                                viewModel.wikiSearchQuery.value = q
+                                viewModel.searchWikipedia()
+                            },
+                            onClear = {
+                                tWikiSearch = ""
+                                viewModel.wikiSearchQuery.value = ""
+                                viewModel.searchWikipedia()
+                            },
+                            onSubmit = {
+                                focusManager.clearFocus()
+                                viewModel.searchWikipedia()
+                            },
+                            focusRequester = searchFocusRequester
+                        )
+                    }
                 )
             } else {
                 LazyColumn(
@@ -520,5 +545,130 @@ private fun DiscoverScreenContent(
             }
         }
 
+        // The only thing that stays on screen while scrolling: a compact search
+        // pill, shown once the search field and the "For you" heading are both
+        // off screen. It floats over the list rather than taking layout space,
+        // so it cannot push the feed and cause a jump when it appears.
+        AnimatedVisibility(
+            visible = searchCollapsed,
+            enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { -it }),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            CompactSearchPill(
+                query = tWikiSearch,
+                onClick = {
+                    scope.launch { exploreListState.animateScrollToItem(0) }
+                    focusSearchRequested = true
+                }
+            )
+        }
+    }
+}
+
+// The Explore search field. Used twice: as the first item of the feed list
+// (where it scrolls away with the feed) and above the search results.
+@Composable
+private fun WikipediaSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClear: () -> Unit,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null
+) {
+    OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = { Text("Search Wikipedia") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Search Wikipedia",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = onClear) {
+                                Icon(imageVector = Icons.Default.Close, contentDescription = "Clear")
+                            }
+                        }
+                        IconButton(
+                            onClick = onSubmit,
+                            modifier = Modifier.background(
+                                MaterialTheme.colorScheme.surface,
+                                CircleShape
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowForward,
+                                contentDescription = "Search",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+                shape = RoundedCornerShape(20.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                modifier = modifier
+                    .fillMaxWidth()
+                    .testTag("wikipedia_search_bar")
+                    .then(
+                        if (focusRequester != null) {
+                            Modifier.focusRequester(focusRequester)
+                        } else {
+                            Modifier
+                        }
+                    )
+            )
+}
+
+// The compact search entry that floats over the feed once the search field has
+// scrolled away. Same visual language as the field it replaces, one tap to go
+// back to the top and focus it.
+@Composable
+private fun CompactSearchPill(query: String, onClick: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 3.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .testTag("explore_search_compact")
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = "Search Wikipedia",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = query.ifBlank { "Search Wikipedia" },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
