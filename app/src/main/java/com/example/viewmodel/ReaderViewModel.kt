@@ -729,6 +729,18 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
         if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
+        // A language change REPLACES the feed. mergeFeed appends the new batch
+        // to whatever is already on screen, so without this the previous
+        // language stays on top of the list and the switch only looks like it
+        // worked after a relaunch starts from an empty list.
+        if (feedLoadedLang != null && lang != feedLoadedLang) {
+            feedArticles.value = emptyList()
+            feedSeenIds.clear()
+            feedOffsets.clear()
+            feedLoadedLang = null
+            feedLoadedTopic = null
+            rebuildFeedSources(topic)
+        }
         feedError.value = null
         val targetLang = profileTargetIso()
         // Show what is already on the device first: no skeletons, no waiting.
