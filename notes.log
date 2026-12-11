@@ -1,0 +1,62 @@
+[stage2] === phase A: charging + wifi
+[stage2] battery:   AC powered: true
+[stage2] A: worker ran, report {"entries":0,"unread":0,"bytes":0,"fetch":40,"evicted":0,"fetched":21,"deckHead":"es|en|Jenni Rivera,es|en|Supersubmarina,es|en|José Antonio Fernández Ordóñez,es|en|Santi Mina,es|en|Macarena Gómez","reason":"TARGET_REACHED","at":1796995892917}
+[stage2] === phase B: unplugged, wifi off
+[stage2] battery:   AC powered: false
+[stage2] job state: 
+[stage2] B: no new report in the window, the constraints held
+[stage2] === phase C: charging + wifi again
+[stage2] C: worker ran, report {"entries":21,"unread":21,"bytes":1075353,"fetch":19,"evicted":0,"fetched":19,"deckHead":"es|en|Benjamín Netanyahu,es|en|Supersubmarina,es|en|Ester Muñoz,es|en|Patricia López Lucio,es|en|Macarena Gómez","reason":"TARGET_REACHED","at":1796996927635}
+[stage2] C: deck head A="deckHead":"es|en|Jenni Rivera,es|en|Supersubmarina,es|en|José Antonio Fernández Ordóñez,es|en|Santi Mina,es|en|Macarena Gómez" C="deckHead":"es|en|Benjamín Netanyahu,es|en|Supersubmarina,es|en|Ester Muñoz,es|en|Patricia López Lucio,es|en|Macarena Gómez" same=no
+[stage2] cache files: 24
+[stage2] cache bytes: 1208	files
+--------- beginning of main
+12-11 13:23:19.304  3712  3712 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 13:23:19.757  3712  3930 D OfflinePrefetch: QA: seeded the default progress row
+12-11 13:23:22.508  3712  3929 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=40 evict=0 reason=TARGET_REACHED
+12-11 13:23:34.133  3712  3930 D OfflinePrefetch: cached 'Asesinato de JonBenét Ramsey' (1/40, concurrency=3)
+12-11 13:23:53.984  3712  3993 D OfflinePrefetch: cached 'Benjamín Netanyahu' (2/40, concurrency=3)
+12-11 13:23:56.119  3712  4302 D OfflinePrefetch: cached 'Blanca Suárez' (3/40, concurrency=3)
+12-11 13:24:03.470  3712  3929 D OfflinePrefetch: cached 'Calle Mayor (película)' (4/40, concurrency=3)
+12-11 13:24:07.021  3712  3931 D OfflinePrefetch: cached 'Copa Mundial de Fútbol Sub-17 de 2026' (5/40, concurrency=3)
+12-11 13:24:07.858  3712  3993 D OfflinePrefetch: cached 'Eder Pacheco' (6/40, concurrency=3)
+12-11 13:24:08.584  3712  3993 D OfflinePrefetch: cached 'Ester Muñoz' (7/40, concurrency=3)
+12-11 13:24:09.465  3712  3982 D OfflinePrefetch: cached 'Florence Cassez' (8/40, concurrency=3)
+12-11 13:24:10.798  3712  3931 D OfflinePrefetch: cached 'Francisco Fernández Ordóñez' (9/40, concurrency=3)
+12-11 13:24:13.306  3712  3982 D OfflinePrefetch: cached 'Gadi Eisenkot' (10/40, concurrency=3)
+12-11 13:24:14.800  3712  3931 D OfflinePrefetch: cached 'Inés Fernández-Ordóñez' (11/40, concurrency=3)
+12-11 13:24:24.603  3712  3931 D OfflinePrefetch: cached 'Jenni Rivera' (12/40, concurrency=3)
+12-11 13:24:26.298  3712  3992 D OfflinePrefetch: cached 'José Antonio Fernández Ordóñez' (13/40, concurrency=3)
+12-11 13:24:50.490  3712  3929 D OfflinePrefetch: cached 'Laura Bozzo' (14/40, concurrency=3)
+12-11 13:24:55.796  3712  4302 D OfflinePrefetch: cached 'Macarena Gómez' (15/40, concurrency=3)
+12-11 13:25:00.367  3712  3993 D OfflinePrefetch: cached 'Patricia López Lucio' (16/40, concurrency=3)
+12-11 13:29:02.297  3712  3992 D OfflinePrefetch: cached 'Pornografía' (17/40, concurrency=3)
+12-11 13:30:10.676  3712  3993 D OfflinePrefetch: cached 'Roberto Iniesta' (18/40, concurrency=3)
+12-11 13:30:40.811  3712  3992 D OfflinePrefetch: cached 'Santi Mina' (19/40, concurrency=3)
+12-11 13:30:59.428  3712  4647 D OfflinePrefetch: cached 'Sito Miñanco' (20/40, concurrency=3)
+12-11 13:31:32.911  3712  4647 D OfflinePrefetch: cached 'Supersubmarina' (21/40, concurrency=3)
+12-11 13:31:32.911  3712  4647 D OfflinePrefetch: run budget reached after 21 cached, the rest waits for the next run
+12-11 13:31:46.020  6814  6814 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 13:43:51.686  6814  6835 D OfflinePrefetch: refill: entries=21 unread=21 bytes=1075353 fetch=19 evict=0 reason=TARGET_REACHED
+12-11 13:43:54.798  7390  7390 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 13:43:56.484  7390  7414 D OfflinePrefetch: refill: entries=21 unread=21 bytes=1075353 fetch=19 evict=0 reason=TARGET_REACHED
+12-11 13:44:07.729  7390  7458 D OfflinePrefetch: cached 'Asesinato de JonBenét Ramsey' (1/19, concurrency=3)
+12-11 13:44:12.917  7390  7458 D OfflinePrefetch: cached 'Benjamín Netanyahu' (2/19, concurrency=3)
+12-11 13:44:13.467  7390  7415 D OfflinePrefetch: cached 'Blanca Suárez' (3/19, concurrency=3)
+12-11 13:44:15.526  7390  7413 D OfflinePrefetch: cached 'Calle Mayor (película)' (4/19, concurrency=3)
+12-11 13:44:18.006  7390  7495 D OfflinePrefetch: cached 'Copa Mundial de Fútbol Sub-17 de 2026' (5/19, concurrency=3)
+12-11 13:44:18.228  7390  7430 D OfflinePrefetch: cached 'Eder Pacheco' (6/19, concurrency=3)
+12-11 13:44:18.503  7390  7415 D OfflinePrefetch: cached 'Ester Muñoz' (7/19, concurrency=3)
+12-11 13:44:18.712  7390  7495 D OfflinePrefetch: cached 'Florence Cassez' (8/19, concurrency=3)
+12-11 13:44:19.032  7390  7413 D OfflinePrefetch: cached 'Francisco Fernández Ordóñez' (9/19, concurrency=3)
+12-11 13:44:19.525  7390  7430 D OfflinePrefetch: cached 'Gadi Eisenkot' (10/19, concurrency=3)
+12-11 13:44:19.853  7390  7413 D OfflinePrefetch: cached 'Inés Fernández-Ordóñez' (11/19, concurrency=3)
+12-11 13:44:21.355  7390  7469 D OfflinePrefetch: cached 'Jenni Rivera' (12/19, concurrency=3)
+12-11 13:44:21.568  7390  7469 D OfflinePrefetch: cached 'José Antonio Fernández Ordóñez' (13/19, concurrency=3)
+12-11 13:44:23.107  7390  7469 D OfflinePrefetch: cached 'Laura Bozzo' (14/19, concurrency=3)
+12-11 13:44:23.403  7390  7469 D OfflinePrefetch: cached 'Macarena Gómez' (15/19, concurrency=3)
+12-11 13:44:23.689  7390  7430 D OfflinePrefetch: cached 'Patricia López Lucio' (16/19, concurrency=3)
+12-11 13:47:21.651  7390  7495 D OfflinePrefetch: cached 'Pornografía' (17/19, concurrency=3)
+12-11 13:48:19.284  7390  7414 D OfflinePrefetch: cached 'Roberto Iniesta' (18/19, concurrency=3)
+12-11 13:48:47.630  7390  7495 D OfflinePrefetch: cached 'Santi Mina' (19/19, concurrency=3)
+[stage2] stage2 capture done
