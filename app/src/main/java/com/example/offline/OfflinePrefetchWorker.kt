@@ -18,6 +18,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.data.LocalDatabase
+import com.example.model.OfflineDeckState
 import com.example.api.WikipediaCacheManager
 import com.example.api.WikipediaReaderService
 import org.json.JSONObject
@@ -40,7 +41,23 @@ class OfflinePrefetchWorker(
     override suspend fun doWork(): Result {
         val context = applicationContext
         val index = WikipediaCacheManager.getCachedArticlesIndex(context)
-        val seen = seenKeys(context)
+        val dao = try {
+            LocalDatabase.getDatabase(context).sentenceDao()
+        } catch (e: Exception) {
+            Log.w(TAG, "no database, falling back to the reader's seen set", e)
+            null
+        }
+        val roomState = try {
+            dao?.getOfflineDeckState().orEmpty().associateBy { it.key }
+        } catch (e: Exception) {
+            Log.w(TAG, "could not read the deck state", e)
+            emptyMap()
+        }
+        val seen = if (roomState.isNotEmpty()) {
+            roomState.filterValues { !it.unread }.keys
+        } else {
+            seenKeys(context)
+        }
 
         val entries = index.map { info ->
             val file = WikipediaCacheManager.articleFile(context, info.lang, info.targetLang, info.title)
@@ -159,6 +176,17 @@ class OfflinePrefetchWorker(
                     }.awaitAll()
                 }
                 WikipediaCacheManager.saveArticleToCache(context, article.copy(elements = translated))
+                try {
+                    LocalDatabase.getDatabase(context).sentenceDao().upsertOfflineDeckState(
+                        OfflineDeckState(
+                            key = keyOf(isoLang, isoTarget, suggestion.title),
+                            unread = true,
+                            lastUsedAt = System.currentTimeMillis()
+                        )
+                    )
+                } catch (e: Exception) {
+                    Log.w(TAG, "could not record the deck state", e)
+                }
                 stored++
                 backoff = BACKOFF_START_MS
                 Log.d(TAG, "cached '${suggestion.title}' ($stored/$need, concurrency=$concurrency)")
