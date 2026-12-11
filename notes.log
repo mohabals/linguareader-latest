@@ -1,0 +1,134 @@
+sha=6c0059d947db281599e518d25f22bcd9cd0611eb
+after=apk/after/app-debug.apk
+before=apk/before/app-debug.apk
+-rw-r--r-- 1 runner runner 28704699 Dec 11 04:35 apk/after/app-debug.apk
+-rw-r--r-- 1 runner runner 28688315 Dec 11 04:35 apk/before/app-debug.apk
+=== after capture ===
+Performing Streamed Install
+Success
+=== after capture start ===
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] tap 'Browse as guest' at 540 2295
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-01-top
+TOP has For you            yes
+TOP has Search Wikipedia   yes
+TOP has Saved              yes
+TOP has Pick your interests yes
+[after] tap 'Saved' at 333 601
+[after] shot after-06-filter-saved
+[after] tap 'All' at 105 601
+[after] shot after-07-filter-all
+[after] shot after-08-liked
+[after] LIKED at 133 1341
+[after] shot after-02-scrolled
+SCROLLED has For you            yes
+SCROLLED has Search Wikipedia   yes
+SCROLLED has Pick your interests yes
+[after] shot after-03-deep
+[after] shot after-04-back-to-top
+BACK-TO-TOP has For you: yes
+BACK-TO-TOP has Search Wikipedia: yes
+[after] shot after-05-long-title
+[after] LONG TITLE on screen: yes (longest text node 340 chars)
+SHORTEST title-ish text: 'Home'
+LONGEST title-ish text: 'Francisco Fernández Ordóñez (Madrid, 22 de junio de 1930-Madrid, 7 de agosto de 1992) fue un abogado y político español, conocido por su papel durante los años de la transición política. &#10;Antiguo ' (340 chars)
+[after] Total frames rendered: 32
+[after] Janky frames: 31 (96.88%)
+[after] Janky frames (legacy): 32 (100.00%)
+[after] 50th percentile: 81ms
+[after] 90th percentile: 125ms
+[after] 95th percentile: 129ms
+[after] 99th percentile: 150ms
+[after] mem            TOTAL PSS:   137475            TOTAL RSS:   147820       TOTAL SWAP PSS:    78611
+[after] size small requested 720x1600/320 -> now Physical size: 1080x2400
+Override size: 720x1600 Physical density: 420
+Override density: 320
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-small-top
+[after] shot after-10-small-scrolled
+[after] size large requested 1440x3200/560 -> now Physical size: 1080x2400
+Override size: 1440x3200 Physical density: 420
+Override density: 560
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-large-top
+[after] shot after-10-large-scrolled
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 2013
+[after] tap 'Arabic' at 591 1581
+[after] settings shows Arabic: yes
+[after] tap 'Explore' at 100 2274
+[after] 11-arabic after pull-to-refresh: HITS 0
+[after] 11-arabic feed still not Arabic, relaunching the app
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] 11-arabic after relaunch: HITS 5
+[after] shot after-11-arabic-top
+HITS 5
+SAMPLE بنيامين نتنياهو
+SAMPLE بنيامين نتنياهو (21 أكتوبر 1949 – ) هو سياسي إسرائيلي يرأس حزب الليكود، شغل منصب رئيس وزراء إسرائيل منذ 29 ديسمبر 2022 و
+SAMPLE شرعنة الظّلم: كيف يُضفي القانون الإسرائيلي الشرعية على الفصل العنصري والإبادة الجماعية والإفلات من العقاب
+[after] shot after-11-arabic-scrolled
+HITS 8
+SAMPLE التاريخ الكبير/منهم صالح
+SAMPLE → باب الصاد التاريخ الكبير المؤلف البخاري منهم صالح باب صدقة ← التاريخ الكبيرالبخاري منهم صالح [٢٧٧٥] صالح بن إبراهيم بن
+SAMPLE خيل (جنس)
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 2034
+[after] tap 'Russian' at 591 1959
+[after] settings shows Russian: yes
+[after] tap 'Explore' at 100 2274
+[after] 13-russian after pull-to-refresh: HITS 0
+[after] 13-russian feed still not Russian, relaunching the app
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] 13-russian after relaunch: HITS 4
+[after] shot after-13-russian-top
+HITS 4
+SAMPLE Kraken (даркнет-рынок)
+SAMPLE Kraken (рус. Кра́кен) — крупнейший российских даркнет-рынков по торговле наркотиками, поддельными документами, услугами 
+SAMPLE Экс-депутат Макао приговорён к 12,5 годам тюрьмы на закрытом процессе
+[after] shot after-13-russian-scrolled
+HITS 6
+SAMPLE 6 ноября 2026 года в Макао вынесли первый приговор по закону о нацбезопасности. 69-летний экс-депутат Ау Кам-сан получил
+SAMPLE Всеобщая история, обработанная «Сатириконом» (сборник)
+SAMPLE Древняя история. (Надежда Тэффи) Предисловие Восток Греция Рим Образцы устных вопросов и письменных задач для повторения
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 730
+[after] tap 'Spanish' at 591 2211
+[after] settings shows Spanish: yes
+[after] tap 'Explore' at 100 2274
+[after] 15-spanish after pull-to-refresh: HITS 4
+[after] shot after-15-spanish-top
+HITS 4
+SAMPLE Kraken (даркнет-рынок)
+SAMPLE Kraken (рус. Кра́кен) — крупнейший российских даркнет-рынков по торговле наркотиками, поддельными документами, услугами 
+SAMPLE Экс-депутат Макао приговорён к 12,5 годам тюрьмы на закрытом процессе
+[after] shot after-15-spanish-scrolled
+HITS 8
+SAMPLE Макаревич, Андрей Вадимович
+SAMPLE Андре́й Вади́мович Макаре́вич (род. 11 декабря 1953, Москва) — советский и российский рок-музыкант, певец, поэт, писател
+SAMPLE Семейные истории о демократическом прошлом Грузии
+[after] after capture done
+Success
+skipping the before capture on this run
+run done
