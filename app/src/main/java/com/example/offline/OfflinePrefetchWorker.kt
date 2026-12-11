@@ -3,7 +3,12 @@ package com.example.offline
 import android.content.Context
 import android.util.Log
 import androidx.work.Constraints
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -113,26 +118,57 @@ class OfflinePrefetchWorker(
             return 0
         }
         var stored = 0
+        var concurrency = TRANSLATE_CONCURRENCY
+        var backoff = BACKOFF_START_MS
+        // WorkManager kills a worker at about ten minutes, so the loop stops
+        // itself first and leaves the rest for the next run. What is already
+        // cached is skipped by key, so the next run resumes where this stopped.
+        val deadline = System.currentTimeMillis() + RUN_BUDGET_MS
         for (suggestion in suggestions) {
             if (stored >= need) break
+            if (System.currentTimeMillis() >= deadline) {
+                Log.d(TAG, "run budget reached after $stored cached, the rest waits for the next run")
+                break
+            }
             if (keyOf(lang, targetLang, suggestion.title) in cachedKeys) continue
             try {
                 val article = WikipediaReaderService.fetchAndParseArticle(lang, targetLang, suggestion.title)
-                val translated = article.elements.map { element ->
-                    element.copy(
-                        translatedText = WikipediaReaderService.translateElement(
-                            context = context,
-                            lang = lang,
-                            targetLang = targetLang,
-                            element = element
-                        )
-                    )
+                // Translating element by element serially took two to three
+                // minutes an article on the emulator, so a small amount of
+                // concurrency is what makes a batch finish inside the budget.
+                val semaphore = Semaphore(concurrency)
+                val translated = coroutineScope {
+                    article.elements.map { element ->
+                        async {
+                            semaphore.withPermit {
+                                element.copy(
+                                    translatedText = WikipediaReaderService.translateElement(
+                                        context = context,
+                                        lang = lang,
+                                        targetLang = targetLang,
+                                        element = element
+                                    )
+                                )
+                            }
+                        }
+                    }.awaitAll()
                 }
                 WikipediaCacheManager.saveArticleToCache(context, article.copy(elements = translated))
                 stored++
-                Log.d(TAG, "cached '$suggestion.title' ($stored/$need)")
+                backoff = BACKOFF_START_MS
+                Log.d(TAG, "cached '${suggestion.title}' ($stored/$need, concurrency=$concurrency)")
             } catch (e: Exception) {
-                Log.w(TAG, "could not cache '${suggestion.title}'", e)
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                // A provider that pushes back is a signal, not a retry loop:
+                // drop to one translation at a time and pause before the next
+                // article rather than hammering it.
+                if (concurrency > 1) {
+                    concurrency = 1
+                    Log.d(TAG, "provider pushed back, translating one at a time from here")
+                }
+                Log.w(TAG, "could not cache '${suggestion.title}', backing off ${backoff}ms", e)
+                kotlinx.coroutines.delay(backoff)
+                backoff = (backoff * 2).coerceAtMost(BACKOFF_MAX_MS)
             }
         }
         return stored
@@ -179,6 +215,13 @@ class OfflinePrefetchWorker(
 
     companion object {
         private const val TAG = "OfflinePrefetch"
+        /** Stop before WorkManager's own ten minute limit. */
+        private const val RUN_BUDGET_MS = 8L * 60L * 1000L
+        /** Elements translated in parallel inside one article. */
+        private const val TRANSLATE_CONCURRENCY = 3
+        /** First pause after a provider error, doubled on each further one. */
+        private const val BACKOFF_START_MS = 2_000L
+        private const val BACKOFF_MAX_MS = 60_000L
         // The reader already keeps the deck's seen set here, so the worker reads
         // the same keys instead of keeping a parallel set.
         private const val PREFS = "deck_seen_v1"
