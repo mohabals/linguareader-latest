@@ -1,0 +1,156 @@
+sha=7f6eb0f383a6cbc52656d0993fc1d17b3ba91a31
+after=apk/after/app-debug.apk
+before=apk/before/app-debug.apk
+-rw-r--r-- 1 runner runner 28704695 Dec 11 06:07 apk/after/app-debug.apk
+-rw-r--r-- 1 runner runner 28688311 Dec 11 06:07 apk/before/app-debug.apk
+=== after capture ===
+Performing Streamed Install
+Success
+=== after capture start ===
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] tap 'Browse as guest' at 540 2295
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-01-top
+TOP has For you            yes
+TOP has Search Wikipedia   yes
+TOP has Saved              yes
+TOP has Pick your interests yes
+[after] tap 'Saved' at 333 601
+[after] shot after-06-filter-saved
+[after] tap 'All' at 105 601
+[after] shot after-07-filter-all
+[after] shot after-08-liked
+[after] LIKED at 133 1345
+[after] shot after-02-scrolled
+SCROLLED has For you            yes
+SCROLLED has Search Wikipedia   yes
+SCROLLED has Pick your interests yes
+[after] shot after-03-deep
+[after] shot after-04-back-to-top
+BACK-TO-TOP has For you: yes
+BACK-TO-TOP has Search Wikipedia: yes
+[after] shot after-05-long-title
+[after] LONG TITLE on screen: yes (longest text node 654 chars)
+SHORTEST title-ish text: 'Save'
+LONGEST title-ish text: 'Dolores Janney Rivera Saavedra (Long Beach, California, 2 de julio de 1969-Iturbide, Nuevo León, 9 de diciembre de 2012), conocida  como Jenni Rivera, fue una cantante estadounidense. En Estados Unido' (654 chars)
+[after] Total frames rendered: 153
+[after] Janky frames: 130 (84.97%)
+[after] Janky frames (legacy): 153 (100.00%)
+[after] 50th percentile: 93ms
+[after] 90th percentile: 133ms
+[after] 95th percentile: 150ms
+[after] 99th percentile: 150ms
+[after] mem            TOTAL PSS:   133954            TOTAL RSS:   143596       TOTAL SWAP PSS:    78535
+[after] size small requested 720x1600/320 -> now Physical size: 1080x2400
+Override size: 720x1600 Physical density: 420
+Override density: 320
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-small-top
+[after] shot after-10-small-scrolled
+[after] size large requested 1440x3200/560 -> now Physical size: 1080x2400
+Override size: 1440x3200 Physical density: 420
+Override density: 560
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-large-top
+[after] shot after-10-large-scrolled
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 2055
+[after] tap 'Arabic' at 591 1581
+[after] settings shows Arabic: yes
+[after] tap 'Explore' at 100 2274
+[after] 11-arabic poll 1: HITS 5
+[after] 11-arabic after pull-to-refresh: HITS 5
+--------- beginning of main
+12-11 06:14:11.109  7553  7553 D FeedDebug: updateLearningPreferences saved target=Arabic -> profile=Arabic native=English
+12-11 06:14:21.343  7553  7553 D FeedDebug: loadFeed lang=ar loadedLang=es topic=All loadedTopic=All articles=24 earlyReturn=false profile=Arabic
+12-11 06:14:21.358  7553  7553 D FeedDebug: loadFeed lang=ar loadedLang=null topic=All loadedTopic=null articles=0 earlyReturn=false profile=Arabic
+12-11 06:14:23.413  7553  7553 D FeedDebug: feed lang=ar topic=All interests= -> 12 articles
+12-11 06:14:23.612  7553  7553 D FeedDebug: feed lang=ar topic=All interests= -> 12 articles
+12-11 06:14:34.607  7553  7553 D FeedDebug: feed lang=ar topic=All interests= -> 12 articles
+[after] shot after-11-arabic-top
+HITS 5
+SAMPLE فهد بن سلمان بن عبد العزيز آل سعود
+SAMPLE هذه صفحة لأحد أسماء الشخصية المذكورة أعلاه أو ألقابها أو لكنية من كُناها، وهي تحوَّل آلياً من يبحث عنها إلى صفحة فهد بن 
+SAMPLE من يحق له التحدث باسم الشعب؟ آفاق الاحتجاج الجديدة في منطقة الساحل
+[after] shot after-11-arabic-scrolled
+HITS 8
+SAMPLE التاريخ الكبير/منهم صالح
+SAMPLE → باب الصاد التاريخ الكبير المؤلف البخاري منهم صالح باب صدقة ← التاريخ الكبيرالبخاري منهم صالح [٢٧٧٥] صالح بن إبراهيم بن
+SAMPLE نو سكس فور بن
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 2055
+[after] tap 'Russian' at 591 1959
+[after] settings shows Russian: yes
+[after] tap 'Explore' at 100 2274
+[after] 13-russian poll 1: HITS 4
+[after] 13-russian after pull-to-refresh: HITS 4
+--------- beginning of main
+12-11 06:15:27.431  7553  7553 D FeedDebug: updateLearningPreferences saved target=Russian -> profile=Russian native=English
+12-11 06:15:37.650  7553  7553 D FeedDebug: loadFeed lang=ru loadedLang=ar topic=All loadedTopic=All articles=29 earlyReturn=false profile=Russian
+12-11 06:15:37.651  7553  7553 D FeedDebug: loadFeed lang=ru loadedLang=null topic=All loadedTopic=null articles=0 earlyReturn=false profile=Russian
+12-11 06:15:41.708  7553  7553 D FeedDebug: feed lang=ru topic=All interests= -> 12 articles
+12-11 06:15:41.907  7553  7553 D FeedDebug: feed lang=ru topic=All interests= -> 12 articles
+12-11 06:15:50.973  7553  7553 D FeedDebug: feed lang=ru topic=All interests= -> 12 articles
+[after] shot after-13-russian-top
+HITS 4
+SAMPLE Назарова, Александра Ивановна
+SAMPLE Алекса́ндра Ива́новна Наза́рова (17 июля 1940, Ленинград — 20 августа 2019, Москва) — советская и российская актриса теа
+SAMPLE Бразильские левые пытаются «приручить» Meta
+[after] shot after-13-russian-scrolled
+HITS 8
+SAMPLE Семейные истории о демократическом прошлом Грузии
+SAMPLE Семейные истории могут стать поводом для разговора о более широких темах: демократии, правах человека, репрессиях и граж
+SAMPLE История Пугачёва (Пушкин)
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 2034
+[after] tap 'Spanish' at 591 2211
+[after] settings shows Spanish: yes
+[after] tap 'Explore' at 100 2274
+[after] 15-spanish poll 1: HITS 0
+[after] 15-spanish poll 2: HITS 0
+[after] 15-spanish poll 3: HITS 0
+[after] shot after-15-spanish-poll3
+[after] 15-spanish poll 4: HITS 0
+[after] 15-spanish poll 5: HITS 0
+[after] 15-spanish poll 6: HITS 0
+[after] shot after-15-spanish-poll6
+[after] 15-spanish poll 7: HITS 0
+[after] 15-spanish poll 8: HITS 0
+[after] 15-spanish poll 9: HITS 0
+[after] 15-spanish poll 10: HITS 0
+[after] 15-spanish after pull-to-refresh: HITS 0
+--------- beginning of main
+12-11 06:16:42.954  7553  7553 D FeedDebug: updateLearningPreferences saved target=Spanish -> profile=Spanish native=English
+12-11 06:16:53.184  7553  7553 D FeedDebug: loadFeed lang=es loadedLang=ru topic=All loadedTopic=All articles=26 earlyReturn=false profile=Spanish
+12-11 06:16:53.186  7553  7553 D FeedDebug: loadFeed lang=es loadedLang=null topic=All loadedTopic=null articles=0 earlyReturn=false profile=Spanish
+12-11 06:16:54.752  7553  7553 D FeedDebug: feed lang=es topic=All interests= -> 12 articles
+12-11 06:16:54.805  7553  7553 D FeedDebug: feed lang=es topic=All interests= -> 12 articles
+12-11 06:17:06.373  7553  7553 D FeedDebug: feed lang=es topic=All interests= -> 12 articles
+[after] 15-spanish feed still not Spanish, relaunching the app
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] 15-spanish after relaunch: HITS 0
+[after] shot after-15-spanish-top
+HITS 0
+[after] shot after-15-spanish-scrolled
+HITS 0
+[after] after capture done
+Success
+skipping the before capture on this run
+run done
