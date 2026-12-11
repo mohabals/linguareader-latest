@@ -1,0 +1,38 @@
+[stage2] === phase A: charging + wifi
+[stage2] battery:   AC powered: true
+[stage2] A: NO NEW REPORT in the window (worker did not run)
+[stage2] === phase B: unplugged, wifi off
+[stage2] battery:   AC powered: false
+[stage2] job state: 
+[stage2] B: no new report in the window, the constraints held
+[stage2] === phase C: charging + wifi again
+[stage2] C: worker ran, report {"entries":0,"unread":0,"unreadAfter":17,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":17,"deckHead":"es|en|José Antonio Fernández Ordóñez,es|en|Jenni Rivera,es|en|Blanca Suárez,es|en|Francisco Fernández Ordóñez,es|en|Patricia López Lucio","reason":"BATCH_LIMIT","at":1797008899828}
+[stage2] C: deck head A= C="deckHead":"es|en|José Antonio Fernández Ordóñez,es|en|Jenni Rivera,es|en|Blanca Suárez,es|en|Francisco Fernández Ordóñez,es|en|Patricia López Lucio" same=no
+[stage2] cache files: 20
+[stage2] cache bytes: 1072	files
+--------- beginning of main
+12-11 16:35:47.536  3450  3450 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 16:35:47.607  3450  3629 D OfflinePrefetch: QA: seeded the default progress row
+12-11 16:47:54.968  7351  7351 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 17:00:00.177  7351  7372 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=false
+12-11 17:00:05.275  8048  8048 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 17:00:08.840  8048  8107 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=false
+12-11 17:00:18.299  8048  8106 D OfflinePrefetch: cached 'Asesinato de JonBenét Ramsey' (1/200, concurrency=3)
+12-11 17:00:35.828  8048  8213 D OfflinePrefetch: cached 'Benjamín Netanyahu' (2/200, concurrency=3)
+12-11 17:00:37.477  8048  8106 D OfflinePrefetch: cached 'Blanca Suárez' (3/200, concurrency=3)
+12-11 17:00:54.392  8048  8129 D OfflinePrefetch: cached 'Calle Mayor (película)' (4/200, concurrency=3)
+12-11 17:01:09.194  8048  8130 D OfflinePrefetch: cached 'Copa Mundial de Fútbol Sub-17 de 2026' (5/200, concurrency=3)
+12-11 17:01:11.542  8048  8106 D OfflinePrefetch: cached 'Eder Pacheco' (6/200, concurrency=3)
+12-11 17:01:14.872  8048  8106 D OfflinePrefetch: cached 'Ester Muñoz' (7/200, concurrency=3)
+12-11 17:01:19.732  8048  8213 D OfflinePrefetch: cached 'Florence Cassez' (8/200, concurrency=3)
+12-11 17:01:29.761  8048  8106 D OfflinePrefetch: cached 'Francisco Fernández Ordóñez' (9/200, concurrency=3)
+12-11 17:01:52.189  8048  8129 D OfflinePrefetch: cached 'Gadi Eisenkot' (10/200, concurrency=3)
+12-11 17:02:00.484  8048  8213 D OfflinePrefetch: cached 'Inés Fernández-Ordóñez' (11/200, concurrency=3)
+12-11 17:02:58.037  8048  8106 D OfflinePrefetch: cached 'Jenni Rivera' (12/200, concurrency=3)
+12-11 17:03:02.355  8048  8106 D OfflinePrefetch: cached 'José Antonio Fernández Ordóñez' (13/200, concurrency=3)
+12-11 17:04:16.006  8048  8129 D OfflinePrefetch: cached 'Laura Bozzo' (14/200, concurrency=3)
+12-11 17:04:26.418  8048  8106 D OfflinePrefetch: cached 'Macarena Gómez' (15/200, concurrency=3)
+12-11 17:04:36.645  8048  8106 D OfflinePrefetch: cached 'Patricia López Lucio' (16/200, concurrency=3)
+12-11 17:08:19.824  8048  8183 D OfflinePrefetch: cached 'Pornografía' (17/200, concurrency=3)
+12-11 17:08:19.824  8048  8183 D OfflinePrefetch: run budget reached after 17 cached, the rest waits for the next run
+[stage2] stage2 capture done
