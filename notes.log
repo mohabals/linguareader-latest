@@ -1,0 +1,39 @@
+commit=4c7a51396f91e0c026fefdb40110cb5176b19b5b
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 1-explore-online-before-download
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Ester Muñoz"|text="Ester Muñoz de la Iglesia (León, 13 de junio de 1985) es una política y abogada española, actual portavoz del partido político Partido Popular en el Congreso de los Diputados, donde es diputada por León.​"|text="Like"|text="Download"|
+tap 'Download' bounds="[353,1322][517,1362]"
+download wait 0 cache json files: 0
+download wait 1 cache json files: 1
+total 48
+drwxrwx--x 3 u0_a192 u0_a192 4096 2026-12-11 07:56 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-11 07:55 ..
+drwx------ 2 u0_a192 u0_a192 4096 2026-12-11 07:55 datastore
+-rw------- 1 u0_a192 u0_a192   24 2026-12-11 07:55 profileInstalled
+-rw------- 1 u0_a192 u0_a192 8363 2026-12-11 07:56 wiki_cache_es_to_en_Ester_Mu_oz_d3124e07.json
+cache json files after download: 1
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+3-online-block Saved offline visible without scrolling at bounds="[42,925][249,965]"
+3-online-block first cached article: 'Ester Muñoz'
+shot 3-online-block
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 4-offline-explore
+offline explore: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Saved offline"|text="Ester Muñoz"|text="ES → EN"|text="Offline"|text="No articles yet."|
+4-offline-empty-block Saved offline visible without scrolling at bounds="[42,925][249,965]"
+4-offline-empty-block first cached article: 'Ester Muñoz'
+shot 4-offline-empty-block
+offline card bounds: bounds="[42,986][1038,1145]"
+tapped card at 540,1065
+shot 5-offline-article
+OFFLINE ARTICLE RENDERED: CARD #1 present
+offline article: text="CARD #1"|text="Ester"|text="Muñoz"|text="Iglesia"|text="(León,"|text="junio"|text="1985)"|text="política"|text="abogada"|text="española,"|
+shot 5b-offline-article-mid
+done
