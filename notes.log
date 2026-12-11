@@ -1,0 +1,50 @@
+commit=f79a3d22b2bbd6129e74344870e7bea657eb1252
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 1-explore-online-before-download
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Duki"|text="Mauro Ezequiel Lombardo Quiroga (Almagro, Buenos Aires; 24 de junio de 1996), conocido artísticamente como Duki, es un rapero  y compositor argentino.​​ Se le acredita el haber popularizado el género del trap en Español a nivel nacional y mundial, siendo uno de los precursores de la explosión del trap latino en Argentina, y, en el mundo. Es nombrado en varios medios como uno de los «Líderes del movimiento urbano» de su país.​Es nombrado por muchos cómo el máximo exponente del trap latino, tanto en Argentina cómo internacionalmente."|text="Like"|text="Download"|
+tap 'Download' bounds="[353,1270][517,1310]"
+download wait 0 cache json files: 0
+download wait 1 cache json files: 0
+download wait 2 cache json files: 0
+download wait 3 cache json files: 0
+download wait 4 cache json files: 0
+download wait 5 cache json files: 0
+download wait 6 cache json files: 0
+download wait 7 cache json files: 0
+download wait 8 cache json files: 0
+download wait 9 cache json files: 0
+download wait 10 cache json files: 0
+download wait 11 cache json files: 0
+download wait 12 cache json files: 1
+total 136
+drwxrwx--x 3 u0_a192 u0_a192  4096 2026-12-11 00:09 .
+drwx------ 7 u0_a192 u0_a192  4096 2026-12-11 00:06 ..
+drwx------ 2 u0_a192 u0_a192  4096 2026-12-11 00:06 datastore
+-rw------- 1 u0_a192 u0_a192    24 2026-12-11 00:06 profileInstalled
+-rw------- 1 u0_a192 u0_a192 98761 2026-12-11 00:09 wiki_cache_es_to_en_Duki_20adcf.json
+cache json files after download: 1
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+3-online-block Saved offline visible without scrolling at bounds="[84,863][291,903]"
+3-online-block first cached article: 'Duki'
+shot 3-online-block
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 4-offline-explore
+offline explore: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Saved offline"|text="Duki"|text="ES → EN"|text="Offline"|text="No articles yet."|
+4-offline-empty-block Saved offline visible without scrolling at bounds="[84,863][291,903]"
+4-offline-empty-block first cached article: 'Duki'
+shot 4-offline-empty-block
+offline card bounds: bounds="[84,924][996,1083]"
+tapped card at 540,1003
+shot 5-offline-article
+OFFLINE ARTICLE RENDERED: CARD #1 present
+offline article: text="CARD #1"|text="Mauro"|text="Ezequiel"|text="Lombardo"|text="Quiroga"|text="Almagro,"|text="Buenos"|text="Aires;"|text="CARD #2"|text="junio"|
+shot 5b-offline-article-mid
+done
