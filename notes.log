@@ -1,0 +1,32 @@
+[filltarget] network: NOT reachable after 60s, continuing anyway
+[filltarget] battery:   AC powered: true
+[filltarget] policy: trigger=40 target=200 index window=200 budget=8min
+[filltarget] cache at start: articles=0 kb=
+[filltarget] === pass 1 (started 20:08:08Z) articles=0 kb=
+[filltarget] pass 1 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797019694201}
+[filltarget] pass 1 articles=0 kb=32
+[filltarget] pass 1 worker lines:
+    12-11 20:08:12.587  6366  6401 D OfflinePrefetch: QA: seeded the default progress row
+    12-11 20:08:14.199  6366  6426 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=false
+[filltarget] pass 1 logcat tail:
+    --------- beginning of main
+    12-11 20:08:12.587  6366  6401 D OfflinePrefetch: QA: seeded the default progress row
+    12-11 20:08:12.591  6366  6366 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+    12-11 20:08:14.199  6366  6426 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=false
+[filltarget] === pass 2 (started 20:08:19Z) articles=0 kb=32
+[filltarget] pass 2 report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797019705826}
+[filltarget] pass 2 articles=0 kb=32
+[filltarget] pass 2 worker lines:
+    12-11 20:08:25.824  6548  6655 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=true
+[filltarget] pass 2 logcat tail:
+    --------- beginning of main
+    12-11 20:08:22.982  6548  6548 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+    12-11 20:08:25.824  6548  6655 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=200 evict=0 reason=BATCH_LIMIT pending=true
+[filltarget] no new articles cached in pass 2 (still 0), stopping
+[filltarget] === totals
+[filltarget] titles cached: 0 lines, 0 distinct
+[filltarget] duplicate titles: 0
+[filltarget] cache articles: 0
+[filltarget] cache kb: 32
+[filltarget] final report: {"entries":0,"unread":0,"unreadAfter":0,"pending":true,"bytes":0,"fetch":200,"evicted":0,"fetched":0,"deckHead":"","reason":"BATCH_LIMIT","at":1797019705826}
+[filltarget] fill target capture done
