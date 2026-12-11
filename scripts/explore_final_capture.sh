@@ -66,7 +66,7 @@ PY
 
 dismiss_anr() {
   local i
-  for i in 1 2 3 4 5 6; do
+  for i in $(seq 1 12); do
     dump
     if grep -qi "isn.t responding" /tmp/ui.xml; then
       tap_any "Wait" "Close app" >/dev/null 2>&1
@@ -116,7 +116,7 @@ PY
 
 echo "=== $P capture start ===" >> shots/notes.log
 dismiss_anr
-start_app 20
+start_app 30
 dismiss_anr
 if ! reach_explore; then log "EXPLORE never reached"; fi
 sleep 3
@@ -129,7 +129,13 @@ switch_lang() {
   tap_text "Settings" 5
   for i in 1 2 3 4; do has_text "I want to learn" && break; adb shell input swipe 540 1700 540 800 300; sleep 2; done
   tap_text "I want to learn" 4
-  tap_text "$want" 6 || { log "$want not in the language sheet"; return 1; }
+  # the sheet is scrollable and the later languages sit below the fold
+  local picked=1 i
+  for i in 1 2 3 4 5; do
+    if tap_text "$want" 4; then picked=0; break; fi
+    adb shell input swipe 540 1600 540 900 400; sleep 2
+  done
+  [ $picked -eq 0 ] || { log "$want not in the language sheet"; return 1; }
   sleep 2
   dump
   log "settings shows $want: $(on_screen "$want")"
