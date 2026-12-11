@@ -1,0 +1,193 @@
+name: Offline cache check
+
+on:
+  push:
+    branches: [qa-offline]
+  workflow_dispatch:
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write offline script
+        run: |
+          cat > offline.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          ACT=$PKG/com.example.MainActivity
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          texts() { dump ui-tmp; grep -o 'text="[^"]\{4,\}"' shots/ui-tmp.xml | sed -n '1,10p' | tr '\n' '|'; echo ""; }
+          bounds_of_text() {
+            local want="$1" file="${2:-shots/ui-tmp.xml}"
+            grep -F "text=\"$want\"" "$file" | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1
+          }
+          tap_text() {
+            local want="$1" b nums
+            dump ui-tmp
+            b=$(bounds_of_text "$want")
+            [ -z "$b" ] && { log "NO ELEMENT: $want"; return 1; }
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
+            adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+            log "tap '$want' $b"
+          }
+          count_cache() { adb shell run-as "$PKG" ls /data/data/$PKG/files 2>/dev/null | grep -c '\.json' | tr -d '\r'; }
+          launch() {
+            adb shell am force-stop "$PKG"; sleep 2
+            adb shell am start -n "$ACT" >/dev/null 2>&1; sleep 12
+            tap_text "Wait" || true
+          }
+          to_explore() {
+            tap_text "Browse as guest" || true; sleep 10
+            tap_text "Explore" || true; sleep 8
+          }
+          # First cached article: the next non-empty text after the heading, and
+          # the clickable card node that follows it (its bounds are the tap target).
+          first_offline_title() {
+            awk '/Saved offline/{f=1;next} f && /text="[^"]+"/{print;exit}' "shots/$1.xml" \
+              | grep -o 'text="[^"]*"' | head -1 | sed 's/^text="//;s/"$//'
+          }
+          first_offline_card_bounds() {
+            awk '/Saved offline/{f=1;next} f && /clickable="true"/{print;exit}' "shots/$1.xml" \
+              | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1
+          }
+          tap_bounds() {
+            local b nums
+            b="$1"; [ -z "$b" ] && return 1
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
+            adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+            log "tapped card at $(( ($1 + $3) / 2 )),$(( ($2 + $4) / 2 ))"
+          }
+          # The block must be on screen without any scrolling.
+          report_block() {
+            local tag="$1" b
+            dump "$tag"
+            if b=$(bounds_of_text "Saved offline" "shots/$tag.xml"); then
+              log "$tag Saved offline visible without scrolling at $b"
+              TITLE=$(first_offline_title "$tag")
+              log "$tag first cached article: '$TITLE'"
+              return 0
+            fi
+            log "$tag Saved offline NOT visible without scrolling"
+            return 1
+          }
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "commit=${GITHUB_SHA}"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell settings put global hide_error_dialogs 1
+          launch
+          to_explore
+          shot 1-explore-online-before-download
+          log "online feed: $(texts)"
+          # Step 1: Download must put the article on disk.
+          tap_text "Download" || true
+          sleep 12
+          i=0
+          while [ "$i" -lt 24 ]; do
+            N=$(count_cache)
+            log "download wait $i cache json files: ${N:-0}"
+            [ "${N:-0}" != "0" ] && break
+            sleep 10
+            i=$((i+1))
+          done
+          adb shell run-as "$PKG" ls -la /data/data/$PKG/files 2>/dev/null | head -40 >> shots/notes.log
+          CACHED=$(count_cache)
+          log "cache json files after download: ${CACHED:-0}"
+          if [ "${CACHED:-0}" = "0" ]; then
+            shot 2-no-cache
+            log "NO CACHE FILES: Download saves nothing, stopping"
+            log done
+            exit 0
+          fi
+          # Step 2: online, with a full feed, the block is on screen at the top.
+          launch
+          to_explore
+          if report_block 3-online-block; then
+            shot 3-online-block
+          else
+            shot 3-online-block-missing
+            log "online state: $(texts)"
+          fi
+          # Step 3: with no network the feed is empty, and the block must still
+          # be there so the article can be opened.
+          adb shell svc wifi disable; adb shell svc data disable; sleep 3
+          adb shell settings put global airplane_mode_on 1
+          adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1
+          sleep 3
+          launch
+          to_explore
+          shot 4-offline-explore
+          log "offline explore: $(texts)"
+          if report_block 4-offline-empty-block; then
+            shot 4-offline-empty-block
+            CARD=$(first_offline_card_bounds 4-offline-empty-block)
+            log "offline card bounds: $CARD"
+            tap_bounds "$CARD" || log "no card bounds to tap"
+            sleep 15
+            shot 5-offline-article
+            dump 5-offline-article
+            if grep -q 'text="CARD #1"' shots/5-offline-article.xml; then
+              log "OFFLINE ARTICLE RENDERED: CARD #1 present"
+            else
+              log "OFFLINE ARTICLE DID NOT RENDER: no CARD #1"
+            fi
+            log "offline article: $(texts)"
+            adb shell input swipe 540 1600 540 1000 600; sleep 3
+            shot 5b-offline-article-mid
+          else
+            shot 4-offline-empty-block-missing
+            log "offline empty state: $(texts)"
+          fi
+          adb shell settings put global airplane_mode_on 0
+          adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1
+          adb shell svc wifi enable; adb shell svc data enable
+          log done
+          EOS
+          chmod +x offline.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell settings put global anr_show_background 0
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            bash offline.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b "qa-shots-offline-${GITHUB_SHA:0:7}"
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Offline check shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "qa-shots-offline-${GITHUB_SHA:0:7}"
