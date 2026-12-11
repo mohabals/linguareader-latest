@@ -1,0 +1,11 @@
+[lang] baseline arabic hits: 0
+[lang] settings shows Arabic: yes
+[lang] poll 1: arabic hits 77
+[lang] final arabic hits: 77
+--------- beginning of main
+12-11 16:24:20.015  2634  2634 D FeedDebug: feed lang=es topic=All interests= -> 12 articles
+12-11 16:24:20.465  2634  2634 D FeedDebug: feed lang=es topic=All interests= -> 12 articles
+12-11 16:25:06.515  2634  2634 D FeedDebug: feed lang=ar topic=All interests= -> 12 articles
+12-11 16:25:07.170  2634  2634 D FeedDebug: feed lang=ar topic=All interests= -> 12 articles
+12-11 16:25:07.341  2634  2634 D FeedDebug: feed lang=ar topic=All interests= -> 11 articles
+[lang] language refresh check done
