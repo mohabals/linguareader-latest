@@ -1,0 +1,38 @@
+commit=ab167a8deabfee410aabed380cfb2b223e7ad478
+Performing Streamed Install
+Success
+NO ELEMENT: Wait
+tap 'Browse as guest' bounds="[398,2269][683,2322]"
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 1-explore-online-before-download
+online feed: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Wikipedia"|text="Copa Intercontinental de la FIFA"|text="La Copa Intercontinental de la FIFA (en inglés: FIFA Intercontinental Cup) es la máxima competición anual entre clubes de fútbol del planeta.​ Es organizada por la Federación Internacional de Fútbol Asociación (FIFA), el organismo rector mundial del deporte. La primera edición se disputó entre septiembre y diciembre de 2024."|text="Like"|text="Download"|
+tap 'Download' bounds="[353,1270][517,1310]"
+download wait 0 cache json files: 0
+download wait 1 cache json files: 1
+total 48
+drwxrwx--x 3 u0_a192 u0_a192  4096 2026-12-10 23:59 .
+drwx------ 7 u0_a192 u0_a192  4096 2026-12-10 23:58 ..
+drwx------ 2 u0_a192 u0_a192  4096 2026-12-10 23:58 datastore
+-rw------- 1 u0_a192 u0_a192    24 2026-12-10 23:58 profileInstalled
+-rw------- 1 u0_a192 u0_a192 11033 2026-12-10 23:59 wiki_cache_es_to_en_Copa_Intercontinental_de_la_FIFA_cf13f364.json
+cache json files after download: 1
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+3-online-block Saved offline visible without scrolling at bounds="[84,863][291,903]"
+3-online-block first cached article: ''
+shot 3-online-block
+NO ELEMENT: Wait
+NO ELEMENT: Browse as guest
+tap 'Explore' bounds="[39,2253][161,2295]"
+shot 4-offline-explore
+offline explore: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Saved offline"|text="Copa Intercontinental de la FIFA"|text="ES → EN"|text="Offline"|text="No articles yet."|
+4-offline-empty-block Saved offline visible without scrolling at bounds="[84,863][291,903]"
+4-offline-empty-block first cached article: ''
+shot 4-offline-empty-block
+tap '' bounds="[0,0][1080,2400]"
+shot 5-offline-article
+OFFLINE ARTICLE DID NOT RENDER: no CARD #1
+offline article: text="Search Wikipedia"|text="For you"|text="Saved"|text="Pick your interests"|text="Choose topics to personalize your feed."|text="Saved offline"|text="Copa Intercontinental de la FIFA"|text="ES → EN"|text="Offline"|text="No articles yet."|
+shot 5b-offline-article-mid
+done
