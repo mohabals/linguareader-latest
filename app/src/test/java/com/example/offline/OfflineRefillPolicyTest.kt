@@ -11,7 +11,7 @@ class OfflineRefillPolicyTest {
         CacheEntry(key = key, bytes = bytes, lastUsedAt = age, unread = unread)
 
     @Test
-    fun `does nothing when unread stock is already at the target`() {
+    fun `does nothing while unread stock is at or above the trigger`() {
         val entries = (1..40).map { entry("a$it", 100_000L, it.toLong(), unread = true) }
         val decision = OfflineRefillPolicy.decide(entries)
         assertEquals(0, decision.fetchCount)
@@ -20,10 +20,20 @@ class OfflineRefillPolicyTest {
     }
 
     @Test
-    fun `fetches the shortfall up to the target`() {
+    fun `below the trigger it fills towards the target, not just to the trigger`() {
+        // 39 unread is one below the trigger, and the fill target is 200, so a
+        // run keeps adding past 40 instead of stopping there.
+        val entries = (1..39).map { entry("a$it", 100_000L, it.toLong(), unread = true) }
+        val decision = OfflineRefillPolicy.decide(entries)
+        assertEquals(161, decision.fetchCount)
+        assertEquals(StopReason.TARGET_REACHED, decision.stopReason)
+    }
+
+    @Test
+    fun `fetches the shortfall up to the fill target`() {
         val entries = (1..10).map { entry("a$it", 100_000L, it.toLong(), unread = true) }
         val decision = OfflineRefillPolicy.decide(entries)
-        assertEquals(30, decision.fetchCount)
+        assertEquals(190, decision.fetchCount)
         assertEquals(StopReason.TARGET_REACHED, decision.stopReason)
     }
 
@@ -31,7 +41,8 @@ class OfflineRefillPolicyTest {
     fun `never fetches more than the batch limit`() {
         val decision = OfflineRefillPolicy.decide(
             entries = emptyList(),
-            targetUnread = 500,
+            triggerUnread = 40,
+            fillTargetUnread = 500,
             batchLimit = 200
         )
         assertEquals(200, decision.fetchCount)
@@ -47,16 +58,16 @@ class OfflineRefillPolicyTest {
             entry("read-new", 30_000_000L, 9L, unread = false),
             entry("unread", 10_000_000L, 2L, unread = true)
         )
-        val decision = OfflineRefillPolicy.decide(entries, capBytes = 100_000_000L, targetUnread = 2)
+        val decision = OfflineRefillPolicy.decide(entries, capBytes = 100_000_000L, triggerUnread = 2, fillTargetUnread = 3)
         assertEquals(listOf("read-old"), decision.evictKeys)
-        assertEquals(1, decision.fetchCount)
+        assertEquals(2, decision.fetchCount)
         assertTrue(decision.evictKeys.none { it == "unread" })
     }
 
     @Test
     fun `holds the cap by fetching nothing when only unread stock fills it`() {
         val entries = (1..5).map { entry("u$it", 20_000_000L, it.toLong(), unread = true) }
-        val decision = OfflineRefillPolicy.decide(entries, capBytes = 100_000_000L, targetUnread = 40)
+        val decision = OfflineRefillPolicy.decide(entries, capBytes = 100_000_000L, triggerUnread = 40)
         assertEquals(0, decision.fetchCount)
         assertTrue(decision.evictKeys.isEmpty())
         assertEquals(StopReason.CAP_REACHED, decision.stopReason)
