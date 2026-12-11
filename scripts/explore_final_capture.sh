@@ -126,6 +126,9 @@ sleep 3
 # pulling to refresh and, if the feed is still in Spanish, by relaunching.
 switch_lang() {
   local want="$1" mode="$2" tag="$3"
+  # The bottom bar hides itself while the feed is scrolled (HideBottomBarOnScroll),
+  # so scroll back up first or the Settings tab is not on screen at all.
+  for i in 1 2 3 4; do has_text "Settings" && break; adb shell input swipe 540 700 540 1900 300; sleep 2; done
   tap_text "Settings" 5
   for i in 1 2 3 4; do has_text "I want to learn" && break; adb shell input swipe 540 1700 540 800 300; sleep 2; done
   tap_text "I want to learn" 4
