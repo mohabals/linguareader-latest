@@ -1,0 +1,48 @@
+[stage2] device:   AC powered: true
+[stage2] work state: 0
+[stage2] RUN 1 (charging + wifi) NO NEW REPORT: 
+[stage2] RUN 2 (unplugged, wifi off) no new report, as expected: {"entries":0,"unread":0,"bytes":0,"fetch":40,"evicted":0,"fetched":0,"deckHead":"","reason":"TARGET_REACHED","at":1796993026235}
+[stage2] RUN 3 (charging + wifi) NO NEW REPORT: {"entries":0,"unread":0,"bytes":0,"fetch":40,"evicted":0,"fetched":0,"deckHead":"","reason":"TARGET_REACHED","at":1796993026235}
+[stage2] cache files: 4
+[stage2] cache bytes: 156	files
+12-11 12:43:45.900  3716  3973 W OfflinePrefetch: 	... 32 more
+12-11 12:43:46.230  3716  6378 W OfflinePrefetch: could not cache 'Eder Pacheco'
+12-11 12:43:46.230  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.230  3716  6378 W OfflinePrefetch: could not cache 'Ester Muñoz'
+12-11 12:43:46.230  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.231  3716  6378 W OfflinePrefetch: could not cache 'Florence Cassez'
+12-11 12:43:46.231  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.233  3716  6378 W OfflinePrefetch: could not cache 'Francisco Fernández Ordóñez'
+12-11 12:43:46.233  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.233  3716  6378 W OfflinePrefetch: could not cache 'Gadi Eisenkot'
+12-11 12:43:46.233  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.233  3716  6378 W OfflinePrefetch: could not cache 'Inés Fernández-Ordóñez'
+12-11 12:43:46.233  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.233  3716  6378 W OfflinePrefetch: could not cache 'Jenni Rivera'
+12-11 12:43:46.233  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: could not cache 'José Antonio Fernández Ordóñez'
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: could not cache 'Laura Bozzo'
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: could not cache 'Macarena Gómez'
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: could not cache 'Patricia López Lucio'
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: could not cache 'Pornografía'
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: could not cache 'Roberto Iniesta'
+12-11 12:43:46.234  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.235  3716  6378 W OfflinePrefetch: could not cache 'Santi Mina'
+12-11 12:43:46.235  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.235  3716  6378 W OfflinePrefetch: could not cache 'Sito Miñanco'
+12-11 12:43:46.235  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.235  3716  6378 W OfflinePrefetch: could not cache 'Supersubmarina'
+12-11 12:43:46.235  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:46.235  3716  6378 W OfflinePrefetch: could not cache 'Tabla periódica de los elementos'
+12-11 12:43:46.235  3716  6378 W OfflinePrefetch: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@ef058f5
+12-11 12:43:53.703  6461  6461 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 12:46:57.969  6461  6497 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=40 evict=0 reason=TARGET_REACHED
+12-11 12:47:01.725  6901  6901 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 12:47:03.216  6901  6979 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=40 evict=0 reason=TARGET_REACHED
+12-11 12:47:16.546  6901  6928 D OfflinePrefetch: cached 'WikipediaSearchSuggestion(title=Asesinato de JonBenét Ramsey, snippet=El asesinato de JonBenét Ramsey fue un caso de homicidio de una modelo y reina de belleza infantil estadounidense de seis años de edad llamada JonBenét Ramsey (nacida el 6 de agosto de 1990), que ocurrió dentro de su casa familiar en Boulder, Colorado el 26 de diciembre de 1996. En la casa se encontró una larga nota de rescate escrita a mano., pageId=494138, imageUrl=null, description=caso de homicidio en Boulder, Colorado, Estados Unidos).title' (1/40)
+[stage2] stage2 capture done
