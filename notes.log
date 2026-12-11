@@ -1,0 +1,15 @@
+[stage2] device:   AC powered: true
+[stage2] work state: 0
+[stage2] RUN 1 (charging + wifi) report: {"entries":0,"unread":0,"bytes":0,"fetch":40,"evicted":0,"fetched":0,"deckHead":"","reason":"TARGET_REACHED","at":1796991672611}
+[stage2] RUN 2 (unplugged, wifi off) no new report, as expected: {"entries":0,"unread":0,"bytes":0,"fetch":40,"evicted":0,"fetched":0,"deckHead":"","reason":"TARGET_REACHED","at":1796991672611}
+[stage2] RUN 3 (charging + wifi) report: {"entries":0,"unread":0,"bytes":0,"fetch":40,"evicted":0,"fetched":0,"deckHead":"","reason":"TARGET_REACHED","at":1796991880738}
+[stage2] cache files: 3
+[stage2] cache bytes: 32	files
+--------- beginning of main
+12-11 12:21:08.604  3707  3707 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 12:21:12.609  3707  3949 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=40 evict=0 reason=TARGET_REACHED
+12-11 12:21:26.455  4747  4747 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 12:24:31.291  4747  4803 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=40 evict=0 reason=TARGET_REACHED
+12-11 12:24:36.605  6620  6620 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-11 12:24:40.736  6620  6665 D OfflinePrefetch: refill: entries=0 unread=0 bytes=0 fetch=40 evict=0 reason=TARGET_REACHED
+[stage2] stage2 capture done
