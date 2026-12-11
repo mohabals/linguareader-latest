@@ -1,6 +1,8 @@
 package com.example.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -169,6 +171,15 @@ private fun DiscoverScreenContent(
                     exploreListState.firstVisibleItemScrollOffset > 24)
         }
     }
+
+    // The pill floats over the list, so the list gets a matching top inset
+    // while it is showing. Without it the first card's title slides under the
+    // pill and gets cut in half. Animated so the inset does not jump.
+    val collapsedInset by animateDpAsState(
+        targetValue = if (searchCollapsed) 52.dp else 0.dp,
+        animationSpec = tween(durationMillis = 180),
+        label = "exploreCollapsedInset"
+    )
 
     LaunchedEffect(focusSearchRequested) {
         if (focusSearchRequested) {
@@ -355,7 +366,7 @@ private fun DiscoverScreenContent(
                     viewModel = viewModel,
                     onOpenArticle = onOpenArticle,
                     onBottomBarHidden = onBottomBarHidden,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = collapsedInset),
                     listState = exploreListState,
                     searchHeader = {
                         WikipediaSearchField(
