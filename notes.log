@@ -1,0 +1,102 @@
+sha=8caf2648cecde90e3a5efa197674674c5dd37ee9
+after=apk/after/app-debug.apk
+before=apk/before/app-debug.apk
+-rw-r--r-- 1 runner runner 28704695 Dec 11 03:45 apk/after/app-debug.apk
+-rw-r--r-- 1 runner runner 28688311 Dec 11 03:45 apk/before/app-debug.apk
+=== after capture ===
+Performing Streamed Install
+Success
+=== after capture start ===
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] tap 'Browse as guest' at 540 2295
+[after] tap 'Settings' at 980 2274
+[after] tap 'I want to learn' at 287 2061
+[after] tap 'Arabic' at 591 1581
+[after] settings shows Arabic: yes
+[after] tap 'Explore' at 100 2274
+[after] 11-arabic after pull-to-refresh: HITS 0
+[after] 11-arabic feed still not Arabic, relaunching the app
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] 11-arabic after relaunch: HITS 5
+[after] shot after-11-arabic-top
+HITS 5
+SAMPLE ميا خليفة
+SAMPLE ميا خليفة (الإنجليزية: Mia Khalifa) وُلدت في 10 فبراير 1993، هي شخصية إعلامية لبنانية-أمريكية وممثلة أفلام إباحية سابقة.
+SAMPLE من يحق له التحدث باسم الشعب؟ آفاق الاحتجاج الجديدة في منطقة الساحل
+[after] shot after-11-arabic-scrolled
+HITS 8
+SAMPLE التاريخ الكبير/باب إسماعيل
+SAMPLE → باب إبراهيم التاريخ الكبير المؤلف البخاري باب إسماعيل باب إسحاق ← التاريخ الكبيرالبخاري باب إسماعيل [١٠٦٩] إسماعيل بن 
+SAMPLE نو سكس فور بن
+[after] NO ELEMENT: Settings
+[after] NO ELEMENT: I want to learn
+[after] NO ELEMENT: Russian
+[after] NO ELEMENT: Russian
+[after] NO ELEMENT: Russian
+[after] NO ELEMENT: Russian
+[after] NO ELEMENT: Russian
+[after] Russian not in the language sheet
+[after] NO ELEMENT: Settings
+[after] NO ELEMENT: I want to learn
+[after] NO ELEMENT: Spanish
+[after] NO ELEMENT: Spanish
+[after] NO ELEMENT: Spanish
+[after] NO ELEMENT: Spanish
+[after] NO ELEMENT: Spanish
+[after] Spanish not in the language sheet
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-01-top
+TOP has For you            no
+TOP has Search Wikipedia   yes
+TOP has Saved              no
+TOP has Pick your interests no
+[after] NO ELEMENT: Saved
+[after] shot after-08-liked
+[after] LIKED at 133 623
+[after] shot after-02-scrolled
+SCROLLED has For you            no
+SCROLLED has Search Wikipedia   yes
+SCROLLED has Pick your interests no
+[after] shot after-03-deep
+[after] shot after-04-back-to-top
+BACK-TO-TOP has For you: no
+BACK-TO-TOP has Search Wikipedia: yes
+[after] shot after-05-long-title
+[after] LONG TITLE on screen: yes (longest text node 270 chars)
+SHORTEST title-ish text: 'Like'
+LONGEST title-ish text: 'مدرستي هو نظام للتعليم عن بُعد أنشأته وزارة التعليم السعودية في ظلّ انتشار جائحة فيروس كورونا لتسهيل التعلّم على طُلّاب الروضة والمرحلة الابتدائية والمرحلة المتوسّطة والمرحلة الثانوية. واستمرت منصة مد' (270 chars)
+[after] Total frames rendered: 43
+[after] Janky frames: 38 (88.37%)
+[after] Janky frames (legacy): 43 (100.00%)
+[after] 50th percentile: 69ms
+[after] 90th percentile: 109ms
+[after] 95th percentile: 117ms
+[after] 99th percentile: 133ms
+[after] mem            TOTAL PSS:   141143            TOTAL RSS:   234124       TOTAL SWAP PSS:      164
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-small-top
+[after] shot after-10-small-scrolled
+[after] NO ELEMENT: Wait
+[after] NO ELEMENT: Close app
+[after] NO ELEMENT: Browse as guest
+[after] NO ELEMENT: Continue as guest
+[after] NO ELEMENT: Guest
+[after] shot after-09-large-top
+[after] shot after-10-large-scrolled
+[after] after capture done
+Success
+skipping the before capture on this run
+run done
