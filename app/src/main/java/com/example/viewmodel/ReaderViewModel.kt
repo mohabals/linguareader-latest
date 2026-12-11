@@ -333,6 +333,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun updateLearningPreferences(nativeLang: String, targetLang: String, interests: List<String>) {
         viewModelScope.launch {
             authRepository.updateLearningPreferences(nativeLang, targetLang, interests)
+            android.util.Log.d(
+                "FeedDebug",
+                "updateLearningPreferences saved target=$targetLang -> profile=" +
+                    "${currentUserFlow.value?.targetLanguage} native=${currentUserFlow.value?.nativeLanguage}"
+            )
 
             // Keep the local Room progress in sync, mirroring completeOnboarding
             val existingProgress = repository.getUserProgress() ?: UserProgress()
@@ -728,7 +733,16 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val lang = resolveFeedLanguage()
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
-        if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
+        val earlyReturn = topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()
+        // QA trace: proves whether a language change reaches the feed and
+        // whether the "same as last load" guard is what swallows it.
+        android.util.Log.d(
+            "FeedDebug",
+            "loadFeed lang=$lang loadedLang=$feedLoadedLang topic=$topic loadedTopic=$feedLoadedTopic " +
+                "articles=${feedArticles.value.size} earlyReturn=$earlyReturn " +
+                "profile=${currentUserFlow.value?.targetLanguage}"
+        )
+        if (earlyReturn) return
         feedError.value = null
         val targetLang = profileTargetIso()
         // Show what is already on the device first: no skeletons, no waiting.
