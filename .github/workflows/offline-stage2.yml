@@ -132,11 +132,8 @@ jobs:
             adb shell am force-stop "$PKG"
             sleep 2
             adb shell logcat -c
-            # Start once so the app can open its database and settle, then fire the QA
-            # extra again. Enqueuing on the first frame was what made the worker run
-            # before the app had a profile row or a usable network, and it fetched nothing.
-            adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1
-            sleep 25
+            # One cold start carrying the QA extra. A second am start on the already
+            # running activity does not deliver the extra, so nothing gets enqueued.
             adb shell am start -n "$PKG/com.example.MainActivity" --ez offline_prefetch_qa true >/dev/null 2>&1
           }
 
@@ -145,7 +142,7 @@ jobs:
           wait_network() {
             local i
             for i in $(seq 1 20); do
-              if adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1; then
+              if adb shell ping -c 1 -W 2 en.wikipedia.org >/dev/null 2>&1; then
                 log "network: reachable after $((i*3))s"
                 return 0
               fi
@@ -167,7 +164,6 @@ jobs:
 
           adb shell dumpsys battery set ac 1 >/dev/null 2>&1
           adb shell svc wifi enable >/dev/null 2>&1
-          adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1
           sleep 5
           wait_network
           log "battery: $(adb shell dumpsys battery | grep -i 'AC powered' | tr -d '\r')"
