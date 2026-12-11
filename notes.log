@@ -1,0 +1,6 @@
+sha=b91dd95e255c5786153f0473c61f3dc165cbf3b4
+pwd=/home/runner/work/linguareader-latest/linguareader-latest
+./apk/before/app-debug.apk
+./apk/after/app-debug.apk
+after=
+before=
