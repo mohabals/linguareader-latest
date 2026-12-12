@@ -34,8 +34,8 @@ jobs:
           cat > capture.sh <<'EOS'
           #!/usr/bin/env bash
           # Reader paging proof: one fast flick advances exactly one card, in both reading
-          # modes, and the card that lands is the one held on the focus line with nothing
-          # readable above it.
+          # modes, and the card that lands is held on the focus line with nothing readable
+          # above it.
           set -uo pipefail
           PKG=com.aistudio.storyreader.fklpwq
           ACT=$PKG/com.example.MainActivity
@@ -45,49 +45,70 @@ jobs:
           dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
 
           tap_text() {
-            local label="$1"
-            dump tap
+            local label="$1"; dump tap
             local xy
             xy=$(python3 - "$label" <<'PY'
           import re, sys
-          label = sys.argv[1]
-          best = None
+          label = sys.argv[1]; best = None
           for line in open('shots/tap.xml', encoding='utf-8', errors='ignore'):
               if 'text="%s"' % label not in line and 'content-desc="%s"' % label not in line:
                   continue
               b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
               if b:
-                  best = ((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
-                  break
-          if best:
-              print(best[0], best[1])
+                  best = ((int(b.group(1))+int(b.group(3)))//2, (int(b.group(2))+int(b.group(4)))//2); break
+          print(best[0], best[1]) if best else None
           PY
           )
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped '$label' at $xy"; else log "NOT FOUND: $label"; fi
           }
 
-          # One fast flick: short in time, long in distance. Under the old free fling this
-          # travelled several cards; it has to advance exactly one now.
+          # Taps the first clickable story card below the top bar.
+          tap_first_card() {
+            dump card
+            local xy
+            xy=$(python3 - <<'PY'
+          import re
+          best = None
+          for line in open('shots/card.xml', encoding='utf-8', errors='ignore'):
+              if 'clickable="true"' not in line: continue
+              m = re.search(r'text="([^"]{15,})"', line)
+              b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
+              if not (m and b): continue
+              y = (int(b.group(2))+int(b.group(4)))//2
+              if y < 260: continue
+              best = ((int(b.group(1))+int(b.group(3)))//2, y); break
+          print(best[0], best[1]) if best else None
+          PY
+          )
+            if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped first card at $xy"; else log "no card found"; fi
+          }
+
           flick() { adb shell input swipe 540 1900 540 700 180; }
 
           APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
           log "apk=$APK"
           adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
           adb shell am start -n "$ACT" >/dev/null 2>&1
-          sleep 16
-          log "=== bilingual feed mode"
-          shot 01-feed-before
-          flick; sleep 4; shot 02-feed-after-flick-1
-          flick; sleep 4; shot 03-feed-after-flick-2
-          dump 03-feed-after-flick-2
+          sleep 15
+          shot 00-start
+          tap_text "Browse as guest"
+          sleep 12
+          shot 01-home
+          tap_first_card
+          sleep 14
+          shot 02-feed-before
+          flick; sleep 4; shot 03-feed-after-flick-1
+          flick; sleep 4; shot 04-feed-after-flick-2
+          dump 04-feed-after-flick-2
 
           log "=== switch to single cards"
           tap_text "More options"; sleep 3
-          tap_text "Single Cards"; sleep 6
-          shot 04-classic-before
-          flick; sleep 4; shot 05-classic-after-flick-1
-          flick; sleep 4; shot 06-classic-after-flick-2
-          dump 06-classic-after-flick-2
+          tap_text "More"; sleep 3
+          tap_text "Single Cards"; sleep 8
+          shot 05-classic-before
+          flick; sleep 4; shot 06-classic-after-flick-1
+          flick; sleep 4; shot 07-classic-after-flick-2
+          dump 07-classic-after-flick-2
           log done
           EOS
           chmod +x capture.sh
