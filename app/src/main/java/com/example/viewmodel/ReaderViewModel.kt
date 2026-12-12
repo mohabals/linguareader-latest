@@ -333,6 +333,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun updateLearningPreferences(nativeLang: String, targetLang: String, interests: List<String>) {
         viewModelScope.launch {
             authRepository.updateLearningPreferences(nativeLang, targetLang, interests)
+            android.util.Log.d(
+                "FeedDebug",
+                "updateLearningPreferences saved target=$targetLang -> profile=" +
+                    "${currentUserFlow.value?.targetLanguage} native=${currentUserFlow.value?.nativeLanguage}"
+            )
 
             // Keep the local Room progress in sync, mirroring completeOnboarding
             val existingProgress = repository.getUserProgress() ?: UserProgress()

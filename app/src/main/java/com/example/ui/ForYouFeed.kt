@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
@@ -53,9 +55,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -78,15 +83,36 @@ import kotlinx.coroutines.flow.collect
 // The design system applies to this screen only, so each screen can move over
 // on its own turn without restyling the whole app at once.
 @Composable
-fun ForYouFeed(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, onBottomBarHidden: (Boolean) -> Unit = {}, modifier: Modifier = Modifier) {
+fun ForYouFeed(
+    viewModel: ReaderViewModel,
+    onOpenArticle: () -> Unit,
+    onBottomBarHidden: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    searchHeader: @Composable () -> Unit = {}
+) {
     DesignSystemTheme(darkTheme = LocalIsDarkTheme.current) {
-        ForYouFeedContent(viewModel = viewModel, onOpenArticle = onOpenArticle, onBottomBarHidden = onBottomBarHidden, modifier = modifier)
+        ForYouFeedContent(
+            viewModel = viewModel,
+            onOpenArticle = onOpenArticle,
+            onBottomBarHidden = onBottomBarHidden,
+            modifier = modifier,
+            listState = listState,
+            searchHeader = searchHeader
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> Unit, onBottomBarHidden: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun ForYouFeedContent(
+    viewModel: ReaderViewModel,
+    onOpenArticle: () -> Unit,
+    onBottomBarHidden: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    searchHeader: @Composable () -> Unit = {}
+) {
     val feedArticles by viewModel.feedArticles.collectAsStateWithLifecycle()
     val feedSelectedTopic by viewModel.feedSelectedTopic.collectAsStateWithLifecycle()
     val feedIsLoading by viewModel.feedIsLoading.collectAsStateWithLifecycle()
@@ -127,9 +153,10 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
         }
     }
 
-    val listState = rememberLazyListState()
-    // The dock follows the main Explore feed the same way it follows search
-    // results, so both lists behave identically.
+    // The feed's scroll state is owned by the caller (DiscoverScreen) so the
+    // adaptive header can follow the same scroll without a second source of
+    // truth. The dock follows the main Explore feed the same way it follows
+    // search results, so both lists behave identically.
     HideBottomBarOnScroll(listState, onBottomBarHidden)
 
     LaunchedEffect(translateArticleTitles, feedArticles) {
@@ -161,309 +188,166 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
     // are saved.
     var showInterestsSheet by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+    // The Saved chip filters this same list, so the filtered list is computed
+    // once here and used by both the header and the list body.
+    val savedFeed = feedArticles.filter { it.id in savedArticleIds }
+
+    // One list for the whole screen. The search field, the "For you" heading
+    // and the topic chips are items of it, so a scroll takes them off screen
+    // instead of leaving a fixed block of chrome above the cards. Keys and
+    // content types are set per item kind so a refresh keeps every card's
+    // identity (and the scroll position) while the list reuses its slots.
+    PullToRefreshBox(
+        isRefreshing = feedIsRefreshing,
+        onRefresh = { viewModel.refreshFeed() },
+        state = rememberPullToRefreshState(),
+        modifier = modifier
+    ) {
+        LazyColumn(
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            modifier = Modifier.fillMaxSize()
         ) {
-            Text(
-                text = "For you",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+            exploreScrollingHeader(
+                searchHeader = searchHeader,
+                onRefresh = { viewModel.refreshFeed() },
+                topics = topics,
+                selectedTopic = feedSelectedTopic,
+                onSelectTopic = { topic ->
+                    viewModel.selectFeedTopic(topic)
+                    showSavedOnly = false
+                },
+                showSavedOnly = showSavedOnly,
+                onToggleSaved = { showSavedOnly = !showSavedOnly },
+                showInterestsPrompt = !showSavedOnly && interests.isEmpty(),
+                onPickInterests = { showInterestsSheet = true }
             )
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = { viewModel.refreshFeed() }) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = "Refresh feed"
-                )
-            }
-        }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("feed_topic_chips")
-        ) {
-            items(topics, key = { it }, contentType = { "topicChip" }) { topic ->
-                FilterChip(
-                    selected = topic == feedSelectedTopic,
-                    onClick = {
-                        viewModel.selectFeedTopic(topic)
-                        showSavedOnly = false
-                    },
-                    label = { Text(topic) },
-                    modifier = Modifier.semantics { contentDescription = "Topic $topic" }
-                )
-            }
-            item(key = "savedChip", contentType = "savedChip") {
-                FilterChip(
-                    selected = showSavedOnly,
-                    onClick = { showSavedOnly = !showSavedOnly },
-                    label = { Text("Saved") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Bookmark,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    modifier = Modifier.semantics { contentDescription = "Saved filter" }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // No interests saved yet: a prompt at the top of the feed that
-        // opens the same interests sheet as Settings. The feed still
-        // loads (trending + Global Voices / Wikisource) underneath.
-        // The prompt is about the interests that shape the feed, so it has no
-        // business sitting above a filtered list of saved articles.
-        if (!showSavedOnly && interests.isEmpty()) {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("pick_interests_prompt")
-                    .clickable { showInterestsSheet = true }
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Pick your interests",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Choose topics to personalize your feed.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        // Saved offline sits above the feed so it is reachable whether the
-        // feed has articles, is empty, or failed to load. It used to be the
-        // last item of an endless feed, which nothing could scroll to.
-        if (offlineArticles.isNotEmpty()) {
-            OfflineArticlesSection(
-                offlineArticles = offlineArticles,
-                onOpen = { cached ->
-                    viewModel.selectAndTranslateWikipediaArticle(
-                        lang = cached.lang,
-                        targetLang = cached.targetLang,
-                        title = cached.title
-                    )
-                    onOpenArticle()
-                }
-            )
-        }
-
-        PullToRefreshBox(
-            isRefreshing = feedIsRefreshing,
-            onRefresh = { viewModel.refreshFeed() },
-            state = rememberPullToRefreshState(),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
-            if (feedIsLoading && feedArticles.isEmpty()) {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(4, contentType = { "feedSkeleton" }) {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                    if (offlineArticles.isNotEmpty()) {
+                        item(key = "offline_section", contentType = "feedOffline") {
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(top = 8.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.4f)
-                                        .height(10.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceContainerLow,
-                                            RoundedCornerShape(4.dp)
-                                        )
+                                Text(
+                                    text = "Saved offline",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.85f)
-                                        .height(16.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceContainerLow,
-                                            RoundedCornerShape(4.dp)
-                                        )
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(10.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceContainerLow,
-                                            RoundedCornerShape(4.dp)
-                                        )
-                                )
+                                offlineArticles.forEach { cached ->
+                                    Card(
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.surface
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(
+                                                onClick = {
+                                                    viewModel.selectAndTranslateWikipediaArticle(
+                                                        lang = cached.lang,
+                                                        targetLang = cached.targetLang,
+                                                        title = cached.title
+                                                    )
+                                                    onOpenArticle()
+                                                },
+                                                role = Role.Button
+                                            )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Book,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = cached.title,
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = "${cached.lang.uppercase()} → ${cached.targetLang.uppercase()}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.surface,
+                                                shape = RoundedCornerShape(12.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Offline",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(
+                                                        horizontal = 8.dp,
+                                                        vertical = 4.dp
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            } else if (feedErrorMessage != null && feedArticles.isEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CloudOff,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(64.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = feedErrorMessage,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { viewModel.loadFeed() }) {
-                        Text("Retry")
+
+            when {
+                feedIsLoading && feedArticles.isEmpty() -> {
+                    items(4, key = { "feed_skeleton_$it" }, contentType = { "feedSkeleton" }) {
+                        FeedSkeletonCard()
                     }
                 }
-            } else if (feedArticles.isEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MenuBook,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(64.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "No articles yet.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Try another topic or pull to refresh.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { viewModel.loadFeed() }) {
-                        Text("Retry")
-                    }
-                }
-            } else if (showSavedOnly) {
-                val savedFeed = feedArticles.filter { it.id in savedArticleIds }
-                if (savedFeed.isEmpty()) {
-                    // Nothing saved yet: say what the chip does and give a way back.
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(32.dp)
-                            .testTag("saved_empty_state")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.BookmarkBorder,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(56.dp)
+                feedErrorMessage != null && feedArticles.isEmpty() -> {
+                    item(key = "feed_error", contentType = "feedState") {
+                        FeedStateMessage(
+                            icon = Icons.Default.CloudOff,
+                            title = feedErrorMessage,
+                            detail = null,
+                            onRetry = { viewModel.loadFeed() }
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "Nothing saved yet",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Tap Save on any article and it lands here.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { showSavedOnly = false }) {
-                            Text("Browse the feed")
-                        }
-                    }
-                } else {
-                    // Save on a card in this list unsaves it, so the card leaves
-                    // the list as soon as it is tapped.
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(savedFeed, key = { it.id }, contentType = { "feedCard" }) { article ->
-                            FeedCard(
-                                article = article,
-                                viewModel = viewModel,
-                                onOpenArticle = onOpenArticle,
-                                imagesEnabled = feedImagesEnabled,
-                                translatedTitle = feedTitleTranslations[article.id],
-                                isLiked = likedArticleIds.contains(article.id),
-                                isSaved = savedArticleIds.contains(article.id)
-                            )
-                        }
                     }
                 }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    state = listState,
-                    modifier = Modifier.fillMaxSize()
-                ) {
+                feedArticles.isEmpty() -> {
+                    item(key = "feed_empty", contentType = "feedState") {
+                        FeedStateMessage(
+                            icon = Icons.Default.MenuBook,
+                            title = "No articles yet.",
+                            detail = "Try another topic or pull to refresh.",
+                            onRetry = { viewModel.loadFeed() }
+                        )
+                    }
+                }
+                showSavedOnly && savedFeed.isEmpty() -> {
+                    item(key = "saved_empty", contentType = "feedState") {
+                        SavedEmptyState(onBrowseFeed = { showSavedOnly = false })
+                    }
+                }
+                showSavedOnly -> {
+                    items(savedFeed, key = { it.id }, contentType = { "feedCard" }) { article ->
+                        FeedCard(
+                            article = article,
+                            viewModel = viewModel,
+                            onOpenArticle = onOpenArticle,
+                            imagesEnabled = feedImagesEnabled,
+                            translatedTitle = feedTitleTranslations[article.id],
+                            isLiked = likedArticleIds.contains(article.id),
+                            isSaved = savedArticleIds.contains(article.id)
+                        )
+                    }
+                }
+                else -> {
                     if (deckReadyCount > 0) {
-                        item {
+                        item(key = "deck_ready", contentType = "feedMeta") {
                             Text(
                                 text = "$deckReadyCount ready offline",
                                 style = MaterialTheme.typography.labelMedium,
@@ -486,7 +370,7 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                     }
 
                     if (feedIsLoadingMore) {
-                        item {
+                        item(key = "loading_more", contentType = "feedMeta") {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
@@ -501,7 +385,7 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
                     }
 
                     if (recentSearchHistory.isNotEmpty()) {
-                        item {
+                        item(key = "recent_searches", contentType = "feedMeta") {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.padding(top = 8.dp)
@@ -548,6 +432,281 @@ private fun ForYouFeedContent(viewModel: ReaderViewModel, onOpenArticle: () -> U
             },
             onDismiss = { showInterestsSheet = false }
         )
+    }
+}
+
+/**
+ * The parts of Explore that scroll away with the feed: the search field the
+ * caller owns, the "For you" heading, the topic chips and the interests
+ * prompt. They are list items, not a fixed block above the list, so scrolling
+ * gives the cards the whole screen.
+ */
+private fun LazyListScope.exploreScrollingHeader(
+    searchHeader: @Composable () -> Unit,
+    onRefresh: () -> Unit,
+    topics: List<String>,
+    selectedTopic: String,
+    onSelectTopic: (String) -> Unit,
+    showSavedOnly: Boolean,
+    onToggleSaved: () -> Unit,
+    showInterestsPrompt: Boolean,
+    onPickInterests: () -> Unit
+) {
+    item(key = "explore_search", contentType = "exploreHeader") {
+        Box(modifier = Modifier.padding(bottom = 4.dp)) {
+            searchHeader()
+        }
+    }
+    item(key = "explore_title", contentType = "exploreHeader") {
+        ForYouHeading(onRefresh = onRefresh)
+    }
+    item(key = "explore_chips", contentType = "exploreHeader") {
+        TopicChips(
+            topics = topics,
+            selectedTopic = selectedTopic,
+            onSelectTopic = onSelectTopic,
+            showSavedOnly = showSavedOnly,
+            onToggleSaved = onToggleSaved
+        )
+    }
+    if (showInterestsPrompt) {
+        item(key = "explore_interests_prompt", contentType = "exploreHeader") {
+            PickInterestsPrompt(onClick = onPickInterests)
+        }
+    }
+}
+
+@Composable
+private fun ForYouHeading(onRefresh: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = "For you",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(onClick = onRefresh) {
+            Icon(
+                imageVector = Icons.Default.Refresh,
+                contentDescription = "Refresh feed"
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopicChips(
+    topics: List<String>,
+    selectedTopic: String,
+    onSelectTopic: (String) -> Unit,
+    showSavedOnly: Boolean,
+    onToggleSaved: () -> Unit
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("feed_topic_chips")
+    ) {
+        items(topics, key = { it }, contentType = { "topicChip" }) { topic ->
+            FilterChip(
+                selected = topic == selectedTopic,
+                onClick = { onSelectTopic(topic) },
+                label = { Text(topic) },
+                modifier = Modifier.semantics { contentDescription = "Topic $topic" }
+            )
+        }
+        item(key = "savedChip", contentType = "savedChip") {
+            FilterChip(
+                selected = showSavedOnly,
+                onClick = onToggleSaved,
+                label = { Text("Saved") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Bookmark,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                modifier = Modifier.semantics { contentDescription = "Saved filter" }
+            )
+        }
+    }
+}
+
+// No interests saved yet: a prompt at the top of the feed that opens the same
+// interests sheet as Settings. The feed still loads (trending + Global Voices /
+// Wikisource) underneath. The prompt is about the interests that shape the
+// feed, so it has no business sitting above a filtered list of saved articles.
+@Composable
+private fun PickInterestsPrompt(onClick: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pick_interests_prompt")
+            .clickable { onClick() }
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Pick your interests",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Choose topics to personalize your feed.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeedSkeletonCard() {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.4f)
+                    .height(10.dp)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerLow,
+                        RoundedCornerShape(4.dp)
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(16.dp)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerLow,
+                        RoundedCornerShape(4.dp)
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerLow,
+                        RoundedCornerShape(4.dp)
+                    )
+            )
+        }
+    }
+}
+
+// Error and empty states are list items too, so the search field and the chips
+// stay on screen while the feed has nothing to show.
+@Composable
+private fun FeedStateMessage(
+    icon: ImageVector,
+    title: String,
+    detail: String?,
+    onRetry: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 48.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(64.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
+        if (detail != null) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(onClick = onRetry) {
+            Text("Retry")
+        }
+    }
+}
+
+// Nothing saved yet: say what the chip does and give a way back.
+@Composable
+private fun SavedEmptyState(onBrowseFeed: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(32.dp)
+            .testTag("saved_empty_state")
+    ) {
+        Icon(
+            imageVector = Icons.Default.BookmarkBorder,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(56.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "Nothing saved yet",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Tap Save on any article and it lands here.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(onClick = onBrowseFeed) {
+            Text("Browse the feed")
+        }
     }
 }
 
@@ -637,12 +796,25 @@ private fun FeedCard(
                         imageUrlRaw.replace("http://", "https://")
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
+                    // Ask Coil for the size the card actually draws. Without a
+                    // size it decodes the original, which on a full-width photo
+                    // is several times the pixels this 180dp box can show, and
+                    // that decode happens on the frame the card scrolls in.
+                    val density = LocalDensity.current
+                    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+                    val cardWidthPx = with(density) { screenWidthDp.dp.roundToPx() }
+                    val imageHeightPx = with(density) { 180.dp.roundToPx() }
+                    val context = LocalContext.current
+                    val imageRequest = remember(imageUrl, cardWidthPx, imageHeightPx) {
+                        ImageRequest.Builder(context)
                             .data(imageUrl)
                             .addHeader("User-Agent", "BilingualReader/1.0 (Android; contact: app user)")
+                            .size(cardWidthPx, imageHeightPx)
                             .crossfade(true)
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = imageRequest,
                         error = rememberVectorPainter(Icons.Default.MenuBook),
                         contentDescription = article.title,
                         modifier = Modifier
@@ -685,80 +857,6 @@ private fun FeedCard(
                     active = isSaved,
                     onClick = { viewModel.toggleArticleSaved(article.id) }
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun OfflineArticlesSection(
-    offlineArticles: List<com.example.api.WikipediaCacheManager.CachedArticleInfo>,
-    onOpen: (com.example.api.WikipediaCacheManager.CachedArticleInfo) -> Unit
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
-    ) {
-        Text(
-            text = "Saved offline",
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        offlineArticles.forEach { cached ->
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        onClick = { onOpen(cached) },
-                        role = Role.Button
-                    )
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Book,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = cached.title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${cached.lang.uppercase()} → ${cached.targetLang.uppercase()}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = "Offline",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(
-                                horizontal = 8.dp,
-                                vertical = 4.dp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
             }
         }
     }
