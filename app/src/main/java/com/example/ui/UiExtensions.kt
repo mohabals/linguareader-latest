@@ -1,10 +1,13 @@
 package com.example.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -14,18 +17,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 data class CardFocusSource(
     val focusIndex: Int,
@@ -43,7 +54,7 @@ data class CardFocusSource(
  * the focused card is the second one at rest instead of the card directly
  * under the reader header.
  */
-private val ReaderFocusLine: Dp = 170.dp
+val ReaderFocusLine: Dp = 170.dp
 
 /**
  * One scroll-derived focus source per list, shared by every card in it.
@@ -154,4 +165,120 @@ fun AuthHeader(title: String, subtitle: String) {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+/**
+ * One card per swipe.
+ *
+ * A LazyColumn lets the finger drag the content as far as the finger travels and
+ * then adds a fling on top of it, so one flick crossed two or three cards and the
+ * focus went with it (Mohab, Dec 12: the raised card went #2, #3, #5, #8 across
+ * one short clip). The list therefore stops handling the gesture itself and this
+ * modifier turns one drag into exactly one card, landing that card on the focus
+ * line.
+ */
+@Composable
+fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLine): Modifier {
+    val scope = rememberCoroutineScope()
+    val linePx = with(LocalDensity.current) { focusLine.roundToPx() }
+    // The card the reader is on. Kept here rather than derived from the layout
+    // each time: a step that is computed from a half-scrolled layout can skip a
+    // card, which is exactly the defect this fixes.
+    val current = remember(listState) { mutableIntStateOf(-1) }
+    return remember(listState, linePx, scope) {
+        Modifier.pointerInput(listState, linePx) {
+            var total = 0f
+            detectVerticalDragGestures(
+                onDragStart = { total = 0f },
+                onVerticalDrag = { change, dragAmount ->
+                    change.consume()
+                    total += dragAmount
+                },
+                onDragEnd = {
+                    // The reader restores its saved position when it opens, so the
+                    // first gesture must start from the card that is actually on
+                    // the line, not from an assumed zero.
+                    if (current.intValue < 0) {
+                        val visible = listState.layoutInfo.visibleItemsInfo
+                        current.intValue = visible
+                            .firstOrNull { it.offset <= linePx && it.offset + it.size > linePx }
+                            ?.index
+                            ?: listState.firstVisibleItemIndex
+                    }
+                    android.util.Log.d("CardPager", "gesture total=${total} from=${current.intValue}")
+                    if (kotlin.math.abs(total) > 40f) {
+                        val last = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                        val next = (current.intValue + if (total < 0f) 1 else -1).coerceIn(0, last)
+                        android.util.Log.d("CardPager", "step ${current.intValue} -> $next")
+                        if (next != current.intValue) {
+                            current.intValue = next
+                            scope.launch {
+                                // Scroll by the distance that puts the next card's
+                                // top on the focus line. animateScrollToItem with a
+                                // pixel offset does not always land there, which is
+                                // how a step could look like it never moved.
+                                val info = listState.layoutInfo.visibleItemsInfo
+                                    .firstOrNull { it.index == next }
+                                if (info != null) {
+                                    listState.animateScrollBy((info.offset - linePx).toFloat())
+                                } else {
+                                    listState.animateScrollToItem(next, scrollOffset = -linePx)
+                                }
+                            }
+                        }
+                    }
+                    total = 0f
+                },
+                onDragCancel = { total = 0f }
+            )
+        }
+    }
+}
+
+/**
+ * Masks the band above the focus line.
+ *
+ * Cards scroll up through that band on their way out. Without a mask the card
+ * above the focused one stays readable and is cut off right under the reader
+ * header (Mohab, Dec 12). Drawn over the list's own content, so it needs no
+ * layout change at the call site and it never takes a touch.
+ */
+fun Modifier.readerFocusScrim(background: Color, focusLine: Dp = ReaderFocusLine): Modifier =
+    this.drawWithContent {
+        drawContent()
+        val linePx = focusLine.toPx()
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to background,
+                0.85f to background,
+                1f to background.copy(alpha = 0f),
+                startY = 0f,
+                endY = linePx
+            ),
+            size = Size(size.width, linePx)
+        )
+    }
+
+/**
+ * The edge above the focus line.
+ *
+ * A short fade from the card surface, so the card that just left is a dim,
+ * clearly inactive sliver instead of a readable line or an empty band. Shared by
+ * both reading modes and the wiki reader so the three surfaces look the same.
+ */
+@Composable
+fun ReaderFocusScrim(modifier: Modifier = Modifier) {
+    val surface = MaterialTheme.colorScheme.surface
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ReaderFocusLine)
+            .background(
+                Brush.verticalGradient(
+                    0f to surface,
+                    0.6f to surface,
+                    1f to surface.copy(alpha = 0f)
+                )
+            )
+    )
 }

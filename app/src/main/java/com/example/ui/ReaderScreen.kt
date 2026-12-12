@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -255,58 +256,67 @@ private fun ReaderScreenContent(
                     }
                 }
             } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    itemsIndexed(
-                        items = sentences,
-                        key = { _, item -> item.id },
-                        contentType = { _, _ -> "sentence" }
-                    ) { index, sentence ->
-                        val isStoppedHere = activeStory?.lastReadIndex == index
-                        // Focus drives both the scale/alpha effect and the
-                        // depth: the focused card is the raised one.
-                        val cardFocus = rememberCardFocusFraction(focusSource, index)
-                        SentenceItemView(
-                            sentence = sentence,
-                            index = index,
-                            isStoppedHere = isStoppedHere,
-                            onMarkStopped = {
-                                activeStory?.let { story ->
-                                    viewModel.updateStoryProgress(story.id, index)
-                                }
-                            },
-                            onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
-                            onCopy = copyMessage,
-                            // No stroke on the reader cards: the card is a filled
-                            // surface with a soft shadow, and the shadow grows as
-                            // the card takes focus.
-                            flatCard = true,
-                            focusFraction = cardFocus,
-                            modifier = Modifier
-                                .centerFocusEffect(focusSource, index)
-                                .shadow(
-                                    elevation = 2.dp + 8.dp * cardFocus,
-                                    shape = RoundedCornerShape(20.dp),
-                                    clip = false
-                                ),
-                            fontSizeScale = fontSizeScale,
-                            alwaysShowTranslation = false,
-                            translationLanguage = activeStory?.translationLanguage.orEmpty(),
-                            originalLanguage = activeStory?.language.orEmpty(),
-                            onAnalyze = {
-                                com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
-                            },
-                            onRevealTranslation = {
-                                viewModel.logSentenceRead(sentence.id)
-                            },
-                            onSpeak = speakText
-                        )
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    LazyColumn(
+                        state = listState,
+                        // Same paging as the feed reader: one card per swipe, landing
+                        // on the focus line, with the band above it masked.
+                        userScrollEnabled = false,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(rememberOneCardPager(listState)),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = ReaderFocusLine, bottom = 120.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        itemsIndexed(
+                            items = sentences,
+                            key = { _, item -> item.id },
+                            contentType = { _, _ -> "sentence" }
+                        ) { index, sentence ->
+                            val isStoppedHere = activeStory?.lastReadIndex == index
+                            // Focus drives both the scale/alpha effect and the
+                            // depth: the focused card is the raised one.
+                            val cardFocus = rememberCardFocusFraction(focusSource, index)
+                            SentenceItemView(
+                                sentence = sentence,
+                                index = index,
+                                isStoppedHere = isStoppedHere,
+                                onMarkStopped = {
+                                    activeStory?.let { story ->
+                                        viewModel.updateStoryProgress(story.id, index)
+                                    }
+                                },
+                                onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
+                                onCopy = copyMessage,
+                                // No stroke on the reader cards: the card is a filled
+                                // surface with a soft shadow, and the shadow grows as
+                                // the card takes focus.
+                                flatCard = true,
+                                focusFraction = cardFocus,
+                                modifier = Modifier
+                                    .centerFocusEffect(focusSource, index)
+                                    .shadow(
+                                        elevation = 2.dp + 8.dp * cardFocus,
+                                        shape = RoundedCornerShape(20.dp),
+                                        clip = false
+                                    ),
+                                fontSizeScale = fontSizeScale,
+                                alwaysShowTranslation = false,
+                                translationLanguage = activeStory?.translationLanguage.orEmpty(),
+                                originalLanguage = activeStory?.language.orEmpty(),
+                                onAnalyze = {
+                                    com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
+                                },
+                                onRevealTranslation = {
+                                    viewModel.logSentenceRead(sentence.id)
+                                },
+                                onSpeak = speakText
+                            )
+                        }
                     }
+                    ReaderFocusScrim()
+
                 }
             }
             }

@@ -279,57 +279,68 @@ fun WikipediaReaderComponent(
                         }
                     }
                 } else {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .testTag("wikipedia_sentence_feed"),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        itemsIndexed(
-                            items = proseSentences,
-                            key = { _, elem -> elem.id },
-                            contentType = { _, _ -> "sentence" }
-                        ) { index, elem ->
-                            val isUnavailable = elem.metaValue == "translation_unavailable"
-                            val isLoadingItem = isWikiLoading && elem.translatedText.isBlank() && !isUnavailable
-                            val sentenceCard = SentenceCard(
-                                id = index,
-                                storyId = article.pageId.toInt(),
-                                originalText = elem.originalText,
-                                translatedText = elem.translatedText,
-                                isSaved = false,
-                                orderIndex = index,
-                                // Deterministic id: the default cloudId is a fresh random UUID
-                                // on every construction, so without this the card is never
-                                // equal across recompositions and every visible card
-                                // recomposes on each incremental translation arrival.
-                                cloudId = "sent_live_${article.pageId}_$index"
-                            )
-                            SentenceItemView(
-                                sentence = sentenceCard,
-                                index = index,
-                                isStoppedHere = false,
-                                onMarkStopped = {},
-                                onToggleSaved = {},
-                                onCopy = copyMessage,
-                                fontSizeScale = textSizeMultiplier,
-                                alwaysShowTranslation = false,
-                                translationLanguage = targetLanguageName,
-                                originalLanguage = article.lang,
-                                onWordSelected = selectWord,
-                                selectedWord = selectedWordInfo?.word,
-                                onAnalyze = null,
-                                onSpeak = speakText,
-                                showMarkStoppedButton = false,
-                                showBookmarkStar = false,
-                                showExternalTranslateButton = false,
-                                translationUnavailable = isUnavailable,
-                                isTranslationLoading = isLoadingItem
-                            )
+                    // Same paging as the two story readers: one card per swipe, the card
+                    // that lands stays on the focus line, and the band above it is masked
+                    // so the sentence that just left is a dim sliver instead of a readable
+                    // line cut off under the top bar.
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            state = listState,
+                            // One swipe, one card, landing on the focus line, like the two
+                            // story readers.
+                            userScrollEnabled = false,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(rememberOneCardPager(listState))
+                                .testTag("wikipedia_sentence_feed"),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = ReaderFocusLine, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            itemsIndexed(
+                                items = proseSentences,
+                                key = { _, elem -> elem.id },
+                                contentType = { _, _ -> "sentence" }
+                            ) { index, elem ->
+                                val isUnavailable = elem.metaValue == "translation_unavailable"
+                                val isLoadingItem = isWikiLoading && elem.translatedText.isBlank() && !isUnavailable
+                                val sentenceCard = SentenceCard(
+                                    id = index,
+                                    storyId = article.pageId.toInt(),
+                                    originalText = elem.originalText,
+                                    translatedText = elem.translatedText,
+                                    isSaved = false,
+                                    orderIndex = index,
+                                    // Deterministic id: the default cloudId is a fresh random UUID
+                                    // on every construction, so without this the card is never
+                                    // equal across recompositions and every visible card
+                                    // recomposes on each incremental translation arrival.
+                                    cloudId = "sent_live_${article.pageId}_$index"
+                                )
+                                SentenceItemView(
+                                    sentence = sentenceCard,
+                                    index = index,
+                                    isStoppedHere = false,
+                                    onMarkStopped = {},
+                                    onToggleSaved = {},
+                                    onCopy = copyMessage,
+                                    fontSizeScale = textSizeMultiplier,
+                                    alwaysShowTranslation = false,
+                                    translationLanguage = targetLanguageName,
+                                    originalLanguage = article.lang,
+                                    onWordSelected = selectWord,
+                                    selectedWord = selectedWordInfo?.word,
+                                    onAnalyze = null,
+                                    onSpeak = speakText,
+                                    showMarkStoppedButton = false,
+                                    showBookmarkStar = false,
+                                    showExternalTranslateButton = false,
+                                    translationUnavailable = isUnavailable,
+                                    isTranslationLoading = isLoadingItem
+                                )
+                            }
                         }
+                        ReaderFocusScrim()
                     }
                 }
             }
