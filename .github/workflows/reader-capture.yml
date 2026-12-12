@@ -2,7 +2,7 @@ name: Reader focus and paging capture
 
 on:
   push:
-    branches: [reader-focus, reader-paging]
+    branches: [reader-focus, reader-paging, reader-dua-presentation]
   workflow_dispatch:
 
 jobs:
@@ -220,6 +220,24 @@ jobs:
           flick; sleep 4; shot 07-classic-after-flick-2
           dump 07-classic-after-flick-2
           log "classic flick 2 cards: $(cards 07-classic-after-flick-2) pager: $(pager)"
+          log "=== the reader follows the app theme"
+          adb shell cmd uimode night yes; sleep 8
+          tap_text "Reading"; sleep 8
+          open_reader
+          shot 20-dark-feed
+          dump 20-dark-feed
+          tap_text "Reading options"; sleep 4
+          tap_text "Single Cards"; sleep 8
+          shot 21-dark-classic
+          adb shell cmd uimode night no; sleep 8
+          tap_text "Reading"; sleep 8
+          open_reader
+          shot 22-light-feed
+          dump 22-light-feed
+          tap_text "Reading options"; sleep 4
+          tap_text "Single Cards"; sleep 8
+          shot 23-light-classic
+          log "theme shots: dark=$(grep -c 'CARD #\|SENTENCE ' shots/20-dark-feed.xml) light=$(grep -c 'CARD #\|SENTENCE ' shots/22-light-feed.xml)"
           log done
           EOS
           chmod +x capture.sh
