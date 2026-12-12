@@ -567,6 +567,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             }
             // The badge counts unread stock, not the cards this batch shows.
             deckReadyCount.value = unread.size
+            Log.d(
+                "DeckDebug",
+                "deck lang=$lang target=$targetLang cached=${forLang.size} " +
+                    "unread=${unread.size} rows=${state.size}"
+            )
             // Unread first, never-seen cards shuffled ahead of the ones already
             // shown, so opening Explore twice does not give the same order.
             // With everything read the deck falls back to the least recently
