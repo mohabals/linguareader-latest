@@ -502,8 +502,12 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         targetLang.lowercase() + ":" + lang.lowercase() + ":" + title.lowercase()
 
     /** Cached articles for [lang] as feed cards: unread ones first, shuffled,
-     *  so Explore opens on a different order each time. The index read and the
-     *  file checks happen on the IO dispatcher, never on the main thread. */
+     *  so Explore opens on a different order each time. Room's
+     *  offline_deck_state is the one table that says what is still unread, the
+     *  same table the refill worker counts, so a card the reader has opened
+     *  leaves the deck and the stock the worker sees drops with it. The index
+     *  read, the file checks and the state read happen on the IO dispatcher,
+     *  never on the main thread. */
     private suspend fun localDeck(lang: String, targetLang: String): List<com.example.model.FeedArticle> =
         withContext(Dispatchers.IO) {
             val context = getApplication<Application>()
@@ -521,11 +525,67 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     com.example.api.WikipediaCacheManager
                         .articleFile(context, it.lang, it.targetLang, it.title).exists()
             }
-            if (forLang.isEmpty()) return@withContext emptyList()
-            val seen = deckSeen()
-            val unread = forLang.filter { deckKey(targetLang, it.lang, it.title) !in seen }
-            val pool = if (unread.isNotEmpty()) unread else forLang
-            pool.shuffled().take(20).map { info ->
+            if (forLang.isEmpty()) {
+                deckReadyCount.value = 0
+                return@withContext emptyList()
+            }
+            // The shared unread table. Rows are written by the refill worker as
+            // it caches and by the reader as it opens an article. A cached
+            // article with no row yet is stock that predates the table, so it
+            // is seeded here rather than hidden from the deck.
+            val state = try {
+                val dao = LocalDatabase.getDatabase(context).sentenceDao()
+                val rows = dao.getOfflineDeckState().associateBy { it.key }
+                forLang.forEach { info ->
+                    val key = com.example.offline.OfflinePrefetchWorker.keyOf(
+                        com.example.util.LanguageUtils.toIsoCode(info.lang),
+                        com.example.util.LanguageUtils.toIsoCode(info.targetLang),
+                        info.title
+                    )
+                    if (key !in rows) {
+                        dao.upsertOfflineDeckState(
+                            com.example.model.OfflineDeckState(
+                                key = key,
+                                unread = true,
+                                lastUsedAt = 0L
+                            )
+                        )
+                    }
+                }
+                rows
+            } catch (e: Exception) {
+                Log.w("ReaderViewModel", "offline deck state read failed", e)
+                emptyMap()
+            }
+            val unread = forLang.filter { info ->
+                val key = com.example.offline.OfflinePrefetchWorker.keyOf(
+                    com.example.util.LanguageUtils.toIsoCode(info.lang),
+                    com.example.util.LanguageUtils.toIsoCode(info.targetLang),
+                    info.title
+                )
+                state[key]?.unread ?: true
+            }
+            // The badge counts unread stock, not the cards this batch shows.
+            deckReadyCount.value = unread.size
+            // Unread first, never-seen cards shuffled ahead of the ones already
+            // shown, so opening Explore twice does not give the same order.
+            // With everything read the deck falls back to the least recently
+            // used articles, so Explore is never empty offline.
+            val pool = if (unread.isNotEmpty()) {
+                val (fresh, rest) = unread.partition {
+                    deckKey(targetLang, it.lang, it.title) !in deckSeen()
+                }
+                fresh.shuffled() + rest.shuffled()
+            } else {
+                forLang.sortedBy { info ->
+                    state[com.example.offline.OfflinePrefetchWorker.keyOf(
+                        com.example.util.LanguageUtils.toIsoCode(info.lang),
+                        com.example.util.LanguageUtils.toIsoCode(info.targetLang),
+                        info.title
+                    )]?.lastUsedAt ?: 0L
+                }
+            }
+            pool.take(20).map { info ->
                 com.example.model.FeedArticle(
                     id = "cache:" + deckKey(targetLang, info.lang, info.title),
                     title = info.title,
@@ -537,6 +597,53 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
         }
+
+    /**
+     * Records that an article has been opened in the reader.
+     *
+     * offline_deck_state is the one place that says what is still unread, so
+     * the refill worker and the Explore deck cannot disagree: the card leaves
+     * the deck, the unread stock drops by one, and a refill starts once the
+     * stock is below the trigger.
+     */
+    fun markArticleUsed(lang: String, targetLang: String, title: String) {
+        if (title.isBlank()) return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val isoSource = com.example.util.LanguageUtils.toIsoCode(lang)
+                    val isoTarget = com.example.util.LanguageUtils.toIsoCode(targetLang)
+                    val key = com.example.offline.OfflinePrefetchWorker
+                        .keyOf(isoSource, isoTarget, title)
+                    LocalDatabase.getDatabase(getApplication()).sentenceDao()
+                        .upsertOfflineDeckState(
+                            com.example.model.OfflineDeckState(
+                                key = key,
+                                unread = false,
+                                lastUsedAt = System.currentTimeMillis()
+                            )
+                        )
+                    Log.d("DeckDebug", "used $key")
+                }
+                // The card leaves the Explore list with it, so what is on
+                // screen and what the table says cannot drift apart.
+                val cardId = "cache:" + deckKey(targetLang, lang, title)
+                feedArticles.value = feedArticles.value.filterNot { it.id == cardId }
+                markDeckSeen(listOf(deckKey(targetLang, lang, title)))
+                refreshDeckStock()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w("ReaderViewModel", "could not mark the article used", e)
+            }
+        }
+    }
+
+    /** Recomputes the unread stock after the reader consumed a card. */
+    fun refreshDeckStock() {
+        viewModelScope.launch {
+            localDeck(resolveFeedLanguage(), profileNativeIso())
+        }
+    }
 
     /** Deck first, network behind it: what is on screen stays, and only
      *  articles not already shown are added. A cached card and its network
@@ -747,14 +854,13 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             rebuildFeedSources(topic)
         }
         feedError.value = null
-        val targetLang = profileTargetIso()
+        val targetLang = profileNativeIso()
         // Show what is already on the device first: no skeletons, no waiting.
         // The index read runs on the IO dispatcher; the network batch is
         // appended behind the deck when it lands.
         feedIsLoading.value = feedArticles.value.isEmpty()
         viewModelScope.launch {
             val deck = if (topic == "All") localDeck(lang, targetLang) else emptyList()
-            deckReadyCount.value = deck.size
             if (deck.isNotEmpty() && feedArticles.value.isEmpty()) {
                 feedArticles.value = deck
                 feedIsLoading.value = false
@@ -917,7 +1023,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
         val previous = feedArticles.value
-        val targetLang = profileTargetIso()
+        val targetLang = profileNativeIso()
         feedIsRefreshing.value = true
         feedError.value = null
         if (previous.isEmpty()) feedIsLoading.value = true
@@ -946,7 +1052,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 // is nothing at all to read.
                 if (feedArticles.value.isEmpty()) {
                     val deck = if (topic == "All") localDeck(lang, targetLang) else emptyList()
-                    deckReadyCount.value = deck.size
                     if (deck.isNotEmpty()) {
                         feedArticles.value = deck
                         markDeckSeen(deck.map { deckKey(targetLang, it.language, it.title) })
@@ -1082,6 +1187,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     wikiTranslatedCount.value = cached.elements.size
                     wikiTotalSentences.value = cached.elements.size
                     wikiMessage.value = null
+                    // Opening an article consumes it: the deck card goes away
+                    // and the refill worker's unread stock drops by one.
+                    markArticleUsed(isoSource, isoTarget, title)
                     return@launch
                 }
                 
@@ -1097,6 +1205,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     wikiMessage.value = null
                     return@launch
                 }
+                // Same as the cached path: the article is open, so it is no
+                // longer unread stock.
+                markArticleUsed(isoSource, isoTarget, title)
                 wikiMessage.value = null
                 
                 // Periodically trigger background sync condition checks
