@@ -81,7 +81,9 @@ jobs:
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped '$label' at $xy"; else log "NOT FOUND: $label"; fi
           }
 
-          in_reader() { dump probe; grep -q 'CARD #' shots/probe.xml; }
+          # The story reader is the only surface with its own "Reading options"
+          # menu; the wiki overlay has "Text Settings", so this tells them apart.
+          in_reader() { dump probe; grep -q 'Reading options' shots/probe.xml; }
 
           # Taps the nth candidate text node below the chips, so a story title is hit
           # instead of the interests row or a chip.
@@ -192,7 +194,7 @@ jobs:
           log "tabs back after close: $(grep -c 'text=\"Reading\"' shots/15-wiki-closed.xml)"
 
           log "=== story reader, feed mode"
-          tap_text "Reading"; sleep 10
+          tap_text "Home"; sleep 8
           shot 01b-library
           open_reader
           shot 02-feed-before
@@ -222,22 +224,28 @@ jobs:
           log "classic flick 2 cards: $(cards 07-classic-after-flick-2) pager: $(pager)"
           log "=== the reader follows the app theme"
           adb shell cmd uimode night yes; sleep 8
-          tap_text "Reading"; sleep 8
-          open_reader
+          tap_text "Home"; sleep 8
+          open_reader; sleep 4
+          tap_text "Reading options"; sleep 4
+          tap_text "Bilingual Feed"; sleep 8
           shot 20-dark-feed
           dump 20-dark-feed
+          log "dark feed menu: $(grep -c 'Reading options' shots/20-dark-feed.xml)"
           tap_text "Reading options"; sleep 4
           tap_text "Single Cards"; sleep 8
           shot 21-dark-classic
           adb shell cmd uimode night no; sleep 8
-          tap_text "Reading"; sleep 8
-          open_reader
+          tap_text "Home"; sleep 8
+          open_reader; sleep 4
+          tap_text "Reading options"; sleep 4
+          tap_text "Bilingual Feed"; sleep 8
           shot 22-light-feed
           dump 22-light-feed
+          log "light feed menu: $(grep -c 'Reading options' shots/22-light-feed.xml)"
           tap_text "Reading options"; sleep 4
           tap_text "Single Cards"; sleep 8
           shot 23-light-classic
-          log "theme shots: dark=$(grep -c 'CARD #\|SENTENCE ' shots/20-dark-feed.xml) light=$(grep -c 'CARD #\|SENTENCE ' shots/22-light-feed.xml)"
+          dump 23-light-classic
           log done
           EOS
           chmod +x capture.sh
