@@ -1,8 +1,7 @@
 package com.example.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.FlingBehavior
-import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +15,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawWithContent
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 data class CardFocusSource(
     val focusIndex: Int,
@@ -165,40 +167,51 @@ fun AuthHeader(title: String, subtitle: String) {
 /**
  * One card per swipe.
  *
- * The reader is a paged reader, not a free scroll: a gesture has to move exactly
- * one card and leave that card on the focus line, because the focus effect reads
- * whichever card sits on the line. The stock fling carried the list as far as its
- * momentum took it, so a single flick could land three cards further on and the
+ * A LazyColumn lets the finger drag the content as far as the finger travels and
+ * then adds a fling on top of it, so one flick crossed two or three cards and the
  * focus went with it (Mohab, Dec 12: the raised card went #2, #3, #5, #8 across
- * one short clip). This fling drops the momentum and moves one card.
+ * one short clip). The list therefore stops handling the gesture itself and this
+ * modifier turns one drag into exactly one card, landing that card on the focus
+ * line.
  */
 @Composable
-fun rememberOneCardFlingBehavior(
-    listState: LazyListState,
-    focusLine: Dp = ReaderFocusLine
-): FlingBehavior {
+fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLine): Modifier {
+    val scope = rememberCoroutineScope()
     val linePx = with(LocalDensity.current) { focusLine.roundToPx() }
-    return remember(listState, linePx) {
-        object : FlingBehavior {
-            override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-                if (kotlin.math.abs(initialVelocity) < 1f) return initialVelocity
-                val layout = listState.layoutInfo
-                val visible = layout.visibleItemsInfo
-                if (visible.isEmpty()) return initialVelocity
-                val atLine = visible.firstOrNull { it.offset <= linePx && it.offset + it.size > linePx }
-                    ?: visible.first()
-                // A negative velocity scrolls forward, towards the next card.
-                val forward = initialVelocity < 0f
-                val target = (if (forward) atLine.index + 1 else atLine.index - 1)
-                    .coerceIn(0, (layout.totalItemsCount - 1).coerceAtLeast(0))
-                if (target == atLine.index) return 0f
-                // A forward scroll offset of -linePx leaves the card's top
-                // exactly on the focus line.
-                listState.animateScrollToItem(target, scrollOffset = -linePx)
-                return 0f
-            }
+    return remember(listState, linePx, scope) {
+        Modifier.pointerInput(listState, linePx) {
+            var total = 0f
+            detectVerticalDragGestures(
+                onDragStart = { total = 0f },
+                onVerticalDrag = { change, dragAmount ->
+                    change.consume()
+                    total += dragAmount
+                },
+                onDragEnd = {
+                    if (kotlin.math.abs(total) > 40f) {
+                        val forward = total < 0f
+                        scope.launch { stepOneCard(listState, linePx, forward) }
+                    }
+                    total = 0f
+                },
+                onDragCancel = { total = 0f }
+            )
         }
     }
+}
+
+/** Moves exactly one card and leaves it sitting on the focus line. */
+private suspend fun stepOneCard(listState: LazyListState, linePx: Int, forward: Boolean) {
+    val layout = listState.layoutInfo
+    val visible = layout.visibleItemsInfo
+    if (visible.isEmpty()) return
+    val atLine = visible.firstOrNull { it.offset <= linePx && it.offset + it.size > linePx }
+        ?: visible.first()
+    val target = (if (forward) atLine.index + 1 else atLine.index - 1)
+        .coerceIn(0, (layout.totalItemsCount - 1).coerceAtLeast(0))
+    if (target == atLine.index) return
+    // A forward scroll offset of -linePx leaves the card's top on the focus line.
+    listState.animateScrollToItem(target, scrollOffset = -linePx)
 }
 
 /**
