@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -178,6 +179,10 @@ fun AuthHeader(title: String, subtitle: String) {
 fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLine): Modifier {
     val scope = rememberCoroutineScope()
     val linePx = with(LocalDensity.current) { focusLine.roundToPx() }
+    // The card the reader is on. Kept here rather than derived from the layout
+    // each time: a step that is computed from a half-scrolled layout can skip a
+    // card, which is exactly the defect this fixes.
+    val current = remember(listState) { mutableIntStateOf(0) }
     return remember(listState, linePx, scope) {
         Modifier.pointerInput(listState, linePx) {
             var total = 0f
@@ -189,8 +194,14 @@ fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLi
                 },
                 onDragEnd = {
                     if (kotlin.math.abs(total) > 40f) {
-                        val forward = total < 0f
-                        scope.launch { stepOneCard(listState, linePx, forward) }
+                        val last = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                        val next = (current.intValue + if (total < 0f) 1 else -1).coerceIn(0, last)
+                        if (next != current.intValue) {
+                            current.intValue = next
+                            scope.launch {
+                                listState.animateScrollToItem(next, scrollOffset = -linePx)
+                            }
+                        }
                     }
                     total = 0f
                 },
@@ -198,20 +209,6 @@ fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLi
             )
         }
     }
-}
-
-/** Moves exactly one card and leaves it sitting on the focus line. */
-private suspend fun stepOneCard(listState: LazyListState, linePx: Int, forward: Boolean) {
-    val layout = listState.layoutInfo
-    val visible = layout.visibleItemsInfo
-    if (visible.isEmpty()) return
-    val atLine = visible.firstOrNull { it.offset <= linePx && it.offset + it.size > linePx }
-        ?: visible.first()
-    val target = (if (forward) atLine.index + 1 else atLine.index - 1)
-        .coerceIn(0, (layout.totalItemsCount - 1).coerceAtLeast(0))
-    if (target == atLine.index) return
-    // A forward scroll offset of -linePx leaves the card's top on the focus line.
-    listState.animateScrollToItem(target, scrollOffset = -linePx)
 }
 
 /**
@@ -229,7 +226,7 @@ fun Modifier.readerFocusScrim(background: Color, focusLine: Dp = ReaderFocusLine
         drawRect(
             brush = Brush.verticalGradient(
                 0f to background,
-                0.6f to background,
+                0.85f to background,
                 1f to background.copy(alpha = 0f),
                 startY = 0f,
                 endY = linePx
