@@ -201,7 +201,17 @@ fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLi
                         if (next != current.intValue) {
                             current.intValue = next
                             scope.launch {
-                                listState.animateScrollToItem(next, scrollOffset = -linePx)
+                                // Scroll by the distance that puts the next card's
+                                // top on the focus line. animateScrollToItem with a
+                                // pixel offset does not always land there, which is
+                                // how a step could look like it never moved.
+                                val info = listState.layoutInfo.visibleItemsInfo
+                                    .firstOrNull { it.index == next }
+                                if (info != null) {
+                                    listState.animateScrollBy((info.offset - linePx).toFloat())
+                                } else {
+                                    listState.animateScrollToItem(next, scrollOffset = -linePx)
+                                }
                             }
                         }
                     }
