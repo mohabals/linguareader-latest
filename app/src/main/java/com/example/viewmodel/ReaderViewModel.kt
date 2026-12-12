@@ -517,16 +517,44 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 Log.e("ReaderViewModel", "offline deck index failed", e)
                 return@withContext emptyList()
             }
-            val forLang = cached.filter {
-                com.example.util.LanguageUtils.toIsoCode(it.lang).equals(lang, ignoreCase = true) &&
-                    com.example.util.LanguageUtils.toIsoCode(it.targetLang).equals(targetLang, ignoreCase = true) &&
-                    // Only rows whose article file is really there can be read
-                    // offline; anything else would be an empty card.
-                    com.example.api.WikipediaCacheManager
-                        .articleFile(context, it.lang, it.targetLang, it.title).exists()
+            // Only rows whose article file is really there can be read
+            // offline; anything else would be an empty card.
+            val readable = cached.filter {
+                com.example.api.WikipediaCacheManager
+                    .articleFile(context, it.lang, it.targetLang, it.title).exists()
+            }
+            // A guest profile carries no language pair, so both ends resolve to
+            // the same code and the filter below would drop every card. The
+            // cache itself says which pair this device actually holds, so the
+            // deck uses that instead of coming back empty.
+            val pairLang: String
+            val pairTarget: String
+            if (lang.equals(targetLang, ignoreCase = true)) {
+                val dominant = readable
+                    .groupingBy {
+                        com.example.util.LanguageUtils.toIsoCode(it.lang) to
+                            com.example.util.LanguageUtils.toIsoCode(it.targetLang)
+                    }
+                    .eachCount()
+                    .maxByOrNull { it.value }?.key
+                pairLang = dominant?.first ?: lang
+                pairTarget = dominant?.second ?: targetLang
+            } else {
+                pairLang = lang
+                pairTarget = targetLang
+            }
+            val forLang = readable.filter {
+                com.example.util.LanguageUtils.toIsoCode(it.lang).equals(pairLang, ignoreCase = true) &&
+                    com.example.util.LanguageUtils.toIsoCode(it.targetLang)
+                        .equals(pairTarget, ignoreCase = true)
             }
             if (forLang.isEmpty()) {
                 deckReadyCount.value = 0
+                Log.d(
+                    "DeckDebug",
+                    "deck lang=$lang target=$targetLang pair=$pairLang->$pairTarget " +
+                        "cached=${cached.size} readable=${readable.size} matched=0"
+                )
                 return@withContext emptyList()
             }
             // The shared unread table. Rows are written by the refill worker as
@@ -569,7 +597,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
             deckReadyCount.value = unread.size
             Log.d(
                 "DeckDebug",
-                "deck lang=$lang target=$targetLang cached=${forLang.size} " +
+                "deck lang=$lang target=$targetLang pair=$pairLang->$pairTarget " +
+                    "cached=${cached.size} matched=${forLang.size} " +
                     "unread=${unread.size} rows=${state.size}"
             )
             // Unread first, never-seen cards shuffled ahead of the ones already
@@ -597,7 +626,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     excerpt = info.excerpt,
                     source = com.example.model.FeedSource.WIKIPEDIA,
                     sourceLabel = "Offline",
-                    language = lang,
+                    language = pairLang,
                     imageUrl = info.imageUrl
                 )
             }
@@ -647,6 +676,25 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun refreshDeckStock() {
         viewModelScope.launch {
             localDeck(resolveFeedLanguage(), profileNativeIso())
+        }
+    }
+
+    /**
+     * Rebuilds only the cached cards in place.
+     *
+     * Explore is re-opened often, and a deck that came back in the same order
+     * every time is a list, not a deck. The network cards already on screen
+     * stay where they are; only the "cache:" cards are replaced.
+     */
+    fun reshuffleDeck() {
+        viewModelScope.launch {
+            val lang = resolveFeedLanguage()
+            val targetLang = profileNativeIso()
+            val deck = localDeck(lang, targetLang)
+            if (deck.isEmpty()) return@launch
+            val network = feedArticles.value.filterNot { it.id.startsWith("cache:") }
+            feedArticles.value = deck + network
+            markDeckSeen(deck.map { deckKey(targetLang, it.language, it.title) })
         }
     }
 
@@ -845,7 +893,13 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val lang = resolveFeedLanguage()
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
-        if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
+        if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) {
+            // Explore is being re-opened with the feed already loaded: rebuild
+            // the cached cards so the order is not the same list the last open
+            // showed. The network cards keep their place.
+            reshuffleDeck()
+            return
+        }
         // A language change REPLACES the feed. mergeFeed appends the new batch
         // to whatever is already on screen, so without this the previous
         // language stays on top of the list and the switch only looks like it
