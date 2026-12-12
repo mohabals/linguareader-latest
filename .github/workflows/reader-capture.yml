@@ -122,7 +122,7 @@ jobs:
           dump 04-feed-after-flick-2
 
           log "=== switch to single cards"
-          tap_text "More options"; sleep 3
+          tap_text "Reading options"; sleep 4
           tap_text "Single Cards"; sleep 8
           shot 05-classic-before
           flick; sleep 4; shot 06-classic-after-flick-1
