@@ -115,6 +115,12 @@ jobs:
           tap_text "Browse as guest"
           sleep 12
           shot 01-home
+          # The reader Mohab is reporting on is the story reader (Reading tab), not the
+          # wiki article overlay an Explore card opens: the overlay has a "Translating N / M"
+          # row and its own list, and it is a different surface.
+          tap_text "Reading"
+          sleep 10
+          shot 01b-library
           open_reader
           shot 02-feed-before
           dump 02-feed-before
