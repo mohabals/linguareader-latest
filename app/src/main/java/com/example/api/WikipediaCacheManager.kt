@@ -3,6 +3,7 @@ package com.example.api
 import android.content.Context
 import android.util.Log
 import com.example.model.WikiElement
+import com.example.offline.OfflineRefillPolicy
 import com.example.model.WikiElementType
 import com.example.model.WikipediaArticle
 import com.example.util.LanguageUtils
@@ -25,8 +26,15 @@ object WikipediaCacheManager {
     /** Total size the cache may take on disk before the oldest files go. */
     private const val MAX_CACHE_BYTES = 100L * 1024L * 1024L
 
-    /** How many articles the index keeps; the deck reads no more than this. */
-    private const val MAX_INDEX_ENTRIES = 40
+    /**
+     * How many articles the index keeps; the deck reads no more than this.
+     *
+     * It is the refill fill target on purpose. Anything past this window has its
+     * file deleted on the next save, so a window smaller than the target would
+     * delete the very articles a fill just cached and cap the deck at the
+     * window size no matter what the policy asked for.
+     */
+    private const val MAX_INDEX_ENTRIES = OfflineRefillPolicy.FILL_TARGET_UNREAD
 
     /** Longest excerpt kept for a deck card. */
     private const val EXCERPT_CHARS = 160
@@ -136,7 +144,15 @@ object WikipediaCacheManager {
                 put("elements", elementsArr)
             }
 
-            file.writeText(json.toString())
+            // Write to a temp file and rename, so a run killed mid-write can
+            // never leave a half-translated article at the path the reader
+            // opens. Rename is atomic on the same filesystem.
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(json.toString())
+            if (!tmp.renameTo(file)) {
+                tmp.copyTo(file, overwrite = true)
+                tmp.delete()
+            }
             trackCachedArticleInIndex(
                 context = context,
                 title = article.title,
@@ -148,6 +164,7 @@ object WikipediaCacheManager {
             )
             enforceSizeLimit(context)
         } catch (e: Exception) {
+            File(context.filesDir, getSafeFileName(isoSource, isoTarget, article.title) + ".tmp").delete()
             Log.e(TAG, "Failed to save article to cache file", e)
         }
     }
