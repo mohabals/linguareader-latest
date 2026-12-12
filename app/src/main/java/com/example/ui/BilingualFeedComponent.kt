@@ -230,11 +230,12 @@ private fun BilingualFeedComponentContent(
                     LazyColumn(
                         state = feedListState,
                         // One card per swipe, and the card that lands stays on
-                        // the focus line instead of wherever the fling stopped.
-                        flingBehavior = rememberOneCardFlingBehavior(feedListState),
+                        // the focus line instead of wherever the drag stopped.
+                        userScrollEnabled = false,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
+                            .then(rememberOneCardPager(feedListState))
                             .readerFocusScrim(scrimColor)
                             .testTag("sentences_bilingual_feed"),
                         // The first card starts on the focus line, so nothing is
