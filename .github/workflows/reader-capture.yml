@@ -237,6 +237,9 @@ jobs:
           shot 08-word-sheet
           dump 08-word-sheet
           log "word sheet present: $(grep -c 'Dismiss Parser' shots/08-word-sheet.xml)"
+          # The sheet covers the reader until it is dismissed, so the single-card
+          # section below would otherwise tap through it and never switch modes.
+          tap_text "Dismiss Parser"; sleep 4
 
           log "=== story reader, single cards"
           tap_text "Reading options"; sleep 4
