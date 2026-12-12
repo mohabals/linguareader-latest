@@ -115,7 +115,7 @@ jobs:
             dump art
             local xy
             xy=$(python3 - <<'PY'
-          import re
+          import re, sys
           hits = []
           skip = ('For you', 'Pick your interests', 'Search Wikipedia', 'Explore',
                   'Home', 'Reading', 'Words', 'Settings')
@@ -127,10 +127,13 @@ jobs:
               if text in skip or 'Translating' in text or 'Searching' in text: continue
               y = (int(b.group(2)) + int(b.group(4))) // 2
               if y < 600 or y > 2300: continue
-              hits.append(((int(b.group(1)) + int(b.group(3))) // 2, y))
-          hits.sort(key=lambda p: p[1])
+              hits.append((len(text), (int(b.group(1)) + int(b.group(3))) // 2, y, text[:40]))
+          # The article card's excerpt is the longest text on the screen; tapping
+          # it opens the overlay. Tapping the interests row above it does not.
+          hits.sort(reverse=True)
           if hits:
-              print(hits[0][0], hits[0][1])
+              print(hits[0][1], hits[0][2])
+              print('article: %s' % hits[0][3], file=sys.stderr)
           PY
           )
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped article at $xy"; else log "no article found"; fi
@@ -163,26 +166,30 @@ jobs:
           log "=== wiki overlay (Explore -> article)"
           tap_text "Explore"; sleep 12
           shot 10-explore; dump 10-explore
-          tap_first_article; sleep 8
-          shot 11-wiki-opening; dump 11-wiki-opening
+          tap_first_article; sleep 6
+          # The article import runs first, so the overlay is empty for a while.
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            dump 11-wiki-opening
+            if grep -q 'CARD #' shots/11-wiki-opening.xml; then log "wiki cards after $((i*10))s"; break; fi
+            sleep 10
+          done
           log "wiki opening row: $(grep -o 'Translating [0-9]* / [0-9]* sentences' shots/11-wiki-opening.xml | head -1)"
-          if ! grep -q 'Translating' shots/11-wiki-opening.xml; then
-            # No feed for a guest: search instead, then take the first result.
-            tap_text "Search Wikipedia"; sleep 2
-            adb shell input text "History"; sleep 1
-            adb shell input keyevent 66; sleep 12
-            tap_first_article; sleep 8
-          fi
-          sleep 25
+          sleep 20
           shot 12-wiki-before; dump 12-wiki-before
           log "wiki before cards: $(cards 12-wiki-before)"
           adb logcat -c
-          flick; sleep 4; shot 13-wiki-after-flick-1; dump 13-wiki-after-flick-1
+          flick; sleep 5; shot 13-wiki-after-flick-1; dump 13-wiki-after-flick-1
           log "wiki flick 1 cards: $(cards 13-wiki-after-flick-1) pager: $(pager)"
-          flick; sleep 4; shot 14-wiki-after-flick-2; dump 14-wiki-after-flick-2
+          flick; sleep 5; shot 14-wiki-after-flick-2; dump 14-wiki-after-flick-2
           log "wiki flick 2 cards: $(cards 14-wiki-after-flick-2) pager: $(pager)"
-          tap_text "Close Reader"; sleep 5
+          for i in 1 2 3 4 5 6; do
+            dump 15-wiki-closed
+            if grep -q 'Close Reader' shots/15-wiki-closed.xml; then break; fi
+            sleep 5
+          done
+          tap_text "Close Reader"; sleep 6
           shot 15-wiki-closed; dump 15-wiki-closed
+          log "tabs back after close: $(grep -c 'text=\"Reading\"' shots/15-wiki-closed.xml)"
 
           log "=== story reader, feed mode"
           tap_text "Reading"; sleep 10
@@ -190,6 +197,7 @@ jobs:
           open_reader
           shot 02-feed-before
           dump 02-feed-before
+          log "story reader menu present: $(grep -c 'Reading options' shots/02-feed-before.xml)"
           log "feed before cards: $(cards 02-feed-before)"
           adb logcat -c
           flick; sleep 4; shot 03-feed-after-flick-1
