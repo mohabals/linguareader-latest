@@ -62,7 +62,7 @@ jobs:
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped '$label' at $xy"; else log "NOT FOUND: $label"; fi
           }
 
-          # Taps the first clickable story card below the top bar.
+          # Taps the first story card's title, which opens the reader.
           tap_first_card() {
             dump card
             local xy
@@ -70,13 +70,12 @@ jobs:
           import re
           best = None
           for line in open('shots/card.xml', encoding='utf-8', errors='ignore'):
-              if 'clickable="true"' not in line: continue
-              m = re.search(r'text="([^"]{15,})"', line)
+              m = re.search(r'text="([^"]{12,})"', line)
               b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
               if not (m and b): continue
-              y = (int(b.group(2))+int(b.group(4)))//2
-              if y < 260: continue
-              best = ((int(b.group(1))+int(b.group(3)))//2, y); break
+              y = (int(b.group(2)) + int(b.group(4))) // 2
+              if y < 800 or y > 1400: continue
+              best = ((int(b.group(1)) + int(b.group(3))) // 2, y); break
           print(best[0], best[1]) if best else None
           PY
           )
@@ -97,13 +96,20 @@ jobs:
           tap_first_card
           sleep 14
           shot 02-feed-before
+          dump 02-feed-before
+          if ! grep -q 'CARD #' shots/02-feed-before.xml; then
+            log "not in the reader after the first tap, trying once more"
+            tap_first_card
+            sleep 12
+            shot 02b-feed-before
+            dump 02b-feed-before
+          fi
           flick; sleep 4; shot 03-feed-after-flick-1
           flick; sleep 4; shot 04-feed-after-flick-2
           dump 04-feed-after-flick-2
 
           log "=== switch to single cards"
           tap_text "More options"; sleep 3
-          tap_text "More"; sleep 3
           tap_text "Single Cards"; sleep 8
           shot 05-classic-before
           flick; sleep 4; shot 06-classic-after-flick-1
