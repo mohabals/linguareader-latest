@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+<node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]">
+<node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]">
+<node index="0" text="" resource-id="android:id/content" class="android.widget.FrameLayout" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]">
+<node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]">
+<node index="0" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]">
+<node index="0" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]">
+<node index="0" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]">
+<node index="0" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="Close sheet" checkable="false" checked="false" clickable="true" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,1703]" />
+<node index="1" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,1703][1080,2400]">
+<node index="0" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[498,1703][582,1830]">
+<node index="0" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="Drag handle" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[498,1761][582,1772]" />
+</node>
+<node index="1" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[63,1893][1017,2020]">
+<node index="0" text="Bilingual Feed" resource-id="" class="android.widget.TextView" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[168,1925][467,1988]" />
+</node>
+<node index="2" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[63,2020][1017,2147]">
+<node index="0" text="Single Cards" resource-id="" class="android.widget.TextView" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[168,2052][437,2115]" />
+</node>
+<node index="3" text="" resource-id="" class="android.view.View" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[63,2147][1017,2274]">
+<node index="0" text="Discover stories" resource-id="" class="android.widget.TextView" package="com.aistudio.storyreader.fklpwq" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[168,2179][509,2242]" />
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+</node>
+</hierarchy>UI hierchary dumped to: /dev/tty

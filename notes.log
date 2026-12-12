@@ -1,0 +1,47 @@
+apk=app/build/outputs/apk/debug/app-debug.apk
+Performing Streamed Install
+Success
+shot 00-start
+tapped 'Browse as guest' at 540 2295
+shot 01-home
+=== wiki overlay (Explore -> article)
+tapped 'Explore' at 100 2274
+shot 10-explore
+tapped article at 540 1173
+wiki cards after 10s
+wiki opening row: Translating 35 / 50 sentences
+shot 12-wiki-before
+wiki before cards: CARD#1@y827 CARD#2@y1423 CARD#3@y1847
+shot 13-wiki-after-flick-1
+wiki flick 1 cards: CARD#1@y677 CARD#2@y1273 CARD#3@y1697 CARD#4@y2207 pager: --------- beginning of main|gesture total=-1066.6641 from=0|step 0 -> 1|
+shot 14-wiki-after-flick-2
+wiki flick 2 cards: CARD#2@y849 CARD#3@y1273 CARD#4@y1783 pager: --------- beginning of main|gesture total=-1066.6641 from=0|step 0 -> 1|gesture total=-692.333 from=1|step 1 -> 2|
+tapped 'Close Reader' at 74 212
+shot 15-wiki-closed
+tabs back after close: 1
+=== story reader, feed mode
+tapped 'Reading' at 540 2274
+shot 01b-library
+reader open (candidate 0)
+shot 02-feed-before
+story reader menu present: 1
+feed before cards: CARD#1@y771 CARD#2@y1137 CARD#3@y1583 CARD#4@y2014 CARD#5@y2326
+shot 03-feed-after-flick-1
+feed flick 1 cards: CARD#1@y394 CARD#2@y776 CARD#3@y1190 CARD#4@y1637 CARD#5@y1949 CARD#6@y2325 pager: --------- beginning of main|gesture total=-925.667 from=1|step 1 -> 2|
+shot 04-feed-after-flick-2
+feed flick 2 cards: CARD#2@y344 CARD#3@y776 CARD#4@y1193 CARD#5@y1517 CARD#6@y1893 CARD#7@y2325 pager: --------- beginning of main|gesture total=-925.667 from=1|step 1 -> 2|gesture total=-1179.001 from=2|step 2 -> 3|
+=== word tap on the restored card
+tapped a word at 335 453
+shot 08-word-sheet
+word sheet present: 1
+tapped 'Dismiss Parser' at 975 1886
+=== story reader, single cards
+tapped 'Reading options' at 954 181
+tapped 'Single Cards' at 302 2083
+shot 05-classic-before
+classic before cards: CARD#1@y771 CARD#2@y1117 CARD#3@y1540 CARD#4@y1951 CARD#5@y2242
+shot 06-classic-after-flick-1
+classic flick 1 cards: CARD#1@y436 CARD#2@y797 CARD#3@y1190 CARD#4@y1616 CARD#5@y1907 CARD#6@y2262 pager: --------- beginning of main|gesture total=-1125.666 from=1|step 1 -> 2|
+shot 07-classic-after-flick-2
+classic flick 2 cards: CARD#2@y386 CARD#3@y797 CARD#4@y1193 CARD#5@y1496 CARD#6@y1851 CARD#7@y2262 pager: --------- beginning of main|gesture total=-1125.666 from=1|step 1 -> 2|gesture total=-1115.667 from=2|step 2 -> 3|
+done
