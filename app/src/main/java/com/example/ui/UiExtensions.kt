@@ -1,6 +1,8 @@
 package com.example.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +49,7 @@ data class CardFocusSource(
  * the focused card is the second one at rest instead of the card directly
  * under the reader header.
  */
-private val ReaderFocusLine: Dp = 170.dp
+val ReaderFocusLine: Dp = 170.dp
 
 /**
  * One scroll-derived focus source per list, shared by every card in it.
@@ -155,3 +161,66 @@ fun AuthHeader(title: String, subtitle: String) {
         )
     }
 }
+
+/**
+ * One card per swipe.
+ *
+ * The reader is a paged reader, not a free scroll: a gesture has to move exactly
+ * one card and leave that card on the focus line, because the focus effect reads
+ * whichever card sits on the line. The stock fling carried the list as far as its
+ * momentum took it, so a single flick could land three cards further on and the
+ * focus went with it (Mohab, Dec 12: the raised card went #2, #3, #5, #8 across
+ * one short clip). This fling drops the momentum and moves one card.
+ */
+@Composable
+fun rememberOneCardFlingBehavior(
+    listState: LazyListState,
+    focusLine: Dp = ReaderFocusLine
+): FlingBehavior {
+    val linePx = with(LocalDensity.current) { focusLine.roundToPx() }
+    return remember(listState, linePx) {
+        object : FlingBehavior {
+            override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+                if (kotlin.math.abs(initialVelocity) < 1f) return initialVelocity
+                val layout = listState.layoutInfo
+                val visible = layout.visibleItemsInfo
+                if (visible.isEmpty()) return initialVelocity
+                val atLine = visible.firstOrNull { it.offset <= linePx && it.offset + it.size > linePx }
+                    ?: visible.first()
+                // A negative velocity scrolls forward, towards the next card.
+                val forward = initialVelocity < 0f
+                val target = (if (forward) atLine.index + 1 else atLine.index - 1)
+                    .coerceIn(0, (layout.totalItemsCount - 1).coerceAtLeast(0))
+                if (target == atLine.index) return 0f
+                // A forward scroll offset of -linePx leaves the card's top
+                // exactly on the focus line.
+                listState.animateScrollToItem(target, scrollOffset = -linePx)
+                return 0f
+            }
+        }
+    }
+}
+
+/**
+ * Masks the band above the focus line.
+ *
+ * Cards scroll up through that band on their way out. Without a mask the card
+ * above the focused one stays readable and is cut off right under the reader
+ * header (Mohab, Dec 12). Drawn over the list's own content, so it needs no
+ * layout change at the call site and it never takes a touch.
+ */
+fun Modifier.readerFocusScrim(background: Color, focusLine: Dp = ReaderFocusLine): Modifier =
+    this.drawWithContent {
+        drawContent()
+        val linePx = focusLine.toPx()
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to background,
+                0.6f to background,
+                1f to background.copy(alpha = 0f),
+                startY = 0f,
+                endY = linePx
+            ),
+            size = Size(size.width, linePx)
+        )
+    }
