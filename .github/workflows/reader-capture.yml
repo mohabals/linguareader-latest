@@ -2,7 +2,7 @@ name: Reader focus and paging capture
 
 on:
   push:
-    branches: [reader-focus, reader-paging]
+    branches: [reader-focus, reader-paging, reader-card-restore]
   workflow_dispatch:
 
 jobs:
