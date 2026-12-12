@@ -226,13 +226,20 @@ private fun BilingualFeedComponentContent(
                     val focusSource = rememberCardFocusSource(feedListState)
 
                     // Single-column tap-to-expand bilingual cards
+                    val scrimColor = MaterialTheme.colorScheme.background
                     LazyColumn(
                         state = feedListState,
+                        // One card per swipe, and the card that lands stays on
+                        // the focus line instead of wherever the fling stopped.
+                        flingBehavior = rememberOneCardFlingBehavior(feedListState),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
+                            .readerFocusScrim(scrimColor)
                             .testTag("sentences_bilingual_feed"),
-                        contentPadding = PaddingValues(top = 16.dp, bottom = 140.dp),
+                        // The first card starts on the focus line, so nothing is
+                        // ever parked above it under the header.
+                        contentPadding = PaddingValues(top = ReaderFocusLine, bottom = 140.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
