@@ -255,10 +255,16 @@ private fun ReaderScreenContent(
                     }
                 }
             } else {
+                val scrimColor = MaterialTheme.colorScheme.background
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+                    // Same paging as the feed reader: one card per swipe, landing
+                    // on the focus line, with the band above it masked.
+                    flingBehavior = rememberOneCardFlingBehavior(listState),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .readerFocusScrim(scrimColor),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = ReaderFocusLine, bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
