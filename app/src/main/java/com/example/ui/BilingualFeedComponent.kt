@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -226,68 +227,81 @@ private fun BilingualFeedComponentContent(
                     val focusSource = rememberCardFocusSource(feedListState)
 
                     // Single-column tap-to-expand bilingual cards
-                    val scrimColor = MaterialTheme.colorScheme.background
-                    LazyColumn(
-                        state = feedListState,
-                        // One card per swipe, and the card that lands stays on
-                        // the focus line instead of wherever the drag stopped.
-                        userScrollEnabled = false,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .then(rememberOneCardPager(feedListState))
-                            .readerFocusScrim(scrimColor)
-                            .testTag("sentences_bilingual_feed"),
-                        // The first card starts on the focus line, so nothing is
-                        // ever parked above it under the header.
-                        contentPadding = PaddingValues(top = ReaderFocusLine, bottom = 140.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        itemsIndexed(
-                            items = sentences,
-                            key = { _, sent -> sent.id },
-                            contentType = { _, _ -> "sentence" }
-                        ) { index, sentence ->
-                            val isStoppedHere = activeStory?.lastReadIndex == index
-                            val cardFocus = rememberCardFocusFraction(focusSource, index)
-                            SentenceItemView(
-                                sentence = sentence,
-                                index = index,
-                                flatCard = true,
-                                focusFraction = cardFocus,
-                                modifier = Modifier
-                                    .centerFocusEffect(focusSource, index)
-                                    .shadow(
-                                        elevation = 2.dp + 8.dp * cardFocus,
-                                        shape = RoundedCornerShape(20.dp),
-                                        clip = false
-                                    ),
-                                isStoppedHere = isStoppedHere,
-                                onMarkStopped = {
-                                    activeStory?.let { story ->
-                                        viewModel.updateStoryProgress(story.id, index)
-                                    }
-                                },
-                                onToggleSaved = {
-                                    viewModel.toggleSavedDirect(sentence)
-                                },
-                                onCopy = copyMessage,
-                                fontSizeScale = fontSizeScale,
-                                alwaysShowTranslation = false,
-                                translationLanguage = activeStory?.translationLanguage.orEmpty(),
-                                originalLanguage = activeStory?.language.orEmpty(),
-                                onWordSelected = selectWord,
-                                selectedWord = selectedWordInfo?.word,
-                                onAnalyze = {
-                                    com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
-                                },
-                                onRevealTranslation = {
-                                    viewModel.logSentenceRead(sentence.id)
-                                },
-                                onSpeak = speakText
-                            )
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        LazyColumn(
+                            state = feedListState,
+                            // One card per swipe, and the card that lands stays on
+                            // the focus line instead of wherever the drag stopped.
+                            userScrollEnabled = false,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(rememberOneCardPager(feedListState))
+                                .testTag("sentences_bilingual_feed"),
+                            // The first card starts on the focus line, so nothing is
+                            // ever parked above it under the header.
+                            contentPadding = PaddingValues(top = ReaderFocusLine, bottom = 140.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            itemsIndexed(
+                                items = sentences,
+                                key = { _, sent -> sent.id },
+                                contentType = { _, _ -> "sentence" }
+                            ) { index, sentence ->
+                                val isStoppedHere = activeStory?.lastReadIndex == index
+                                val cardFocus = rememberCardFocusFraction(focusSource, index)
+                                SentenceItemView(
+                                    sentence = sentence,
+                                    index = index,
+                                    flatCard = true,
+                                    focusFraction = cardFocus,
+                                    modifier = Modifier
+                                        .centerFocusEffect(focusSource, index)
+                                        .shadow(
+                                            elevation = 2.dp + 8.dp * cardFocus,
+                                            shape = RoundedCornerShape(20.dp),
+                                            clip = false
+                                        ),
+                                    isStoppedHere = isStoppedHere,
+                                    onMarkStopped = {
+                                        activeStory?.let { story ->
+                                            viewModel.updateStoryProgress(story.id, index)
+                                        }
+                                    },
+                                    onToggleSaved = {
+                                        viewModel.toggleSavedDirect(sentence)
+                                    },
+                                    onCopy = copyMessage,
+                                    fontSizeScale = fontSizeScale,
+                                    alwaysShowTranslation = false,
+                                    translationLanguage = activeStory?.translationLanguage.orEmpty(),
+                                    originalLanguage = activeStory?.language.orEmpty(),
+                                    onWordSelected = selectWord,
+                                    selectedWord = selectedWordInfo?.word,
+                                    onAnalyze = {
+                                        com.example.api.GeminiClient.launchOnDeviceAnalysis(context, sentence.originalText)
+                                    },
+                                    onRevealTranslation = {
+                                        viewModel.logSentenceRead(sentence.id)
+                                    },
+                                    onSpeak = speakText
+                                )
+                            }
                         }
+                        // Masks the band above the focus line: the card that just left
+                        // must not be readable, cut off, under the reader header.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(ReaderFocusLine)
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to MaterialTheme.colorScheme.background,
+                                        0.9f to MaterialTheme.colorScheme.background,
+                                        1f to MaterialTheme.colorScheme.background.copy(alpha = 0f)
+                                    )
+                                )
+                        )
                     }
                 }
             }
