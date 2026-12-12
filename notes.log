@@ -1,0 +1,46 @@
+apk=app/build/outputs/apk/debug/app-debug.apk
+Performing Streamed Install
+Success
+shot 00-start
+tapped 'Browse as guest' at 540 2295
+shot 01-home
+=== waiting for the refill to cache articles
+pass 1: 0 articles cached
+pass 2: 0 articles cached
+pass 3: 0 articles cached
+pass 4: 0 articles cached
+pass 5: 0 articles cached
+pass 6: 0 articles cached
+pass 7: 0 articles cached
+pass 8: 0 articles cached
+pass 9: 0 articles cached
+pass 10: 0 articles cached
+pass 11: 0 articles cached
+pass 12: 0 articles cached
+pass 13: 0 articles cached
+pass 14: 0 articles cached
+pass 15: 0 articles cached
+pass 16: 0 articles cached
+pass 17: 0 articles cached
+pass 18: 0 articles cached
+pass 19: 0 articles cached
+pass 20: 0 articles cached
+=== Explore opens on the deck
+tapped 'Explore' at 100 2274
+shot 10-deck
+deck cards: (no deck cards)
+deck state: --------- beginning of main|deck lang=es target=en pair=es->en cached=0 readable=0 matched=0|deck lang=es target=en pair=es->en cached=0 readable=0 matched=0|
+=== a second open comes back in a different order
+tapped 'Reading' at 540 2274
+NOT FOUND: Explore
+shot 11-deck-again
+deck cards again: (no deck cards)
+=== reading a card takes it out of the deck
+no deck card to tap
+shot 12-reader
+reader cards on screen: 4
+NOT FOUND: Close Reader
+shot 13-deck-after
+deck cards after reading: (no deck cards)
+deck state after reading: --------- beginning of main|deck lang=es target=en pair=es->en cached=0 readable=0 matched=0|deck lang=es target=en pair=es->en cached=0 readable=0 matched=0|
+done

@@ -1,0 +1,4 @@
+--------- beginning of main
+12-12 15:22:20.828  2524  2957 D OfflinePrefetch: QA: seeded the default progress row
+12-12 15:22:20.844  2524  2524 D OfflinePrefetch: enqueued one-shot refill with the same constraints
+12-12 15:22:21.099  2524  2524 D OfflinePrefetch: enqueued one-shot refill with the same constraints
