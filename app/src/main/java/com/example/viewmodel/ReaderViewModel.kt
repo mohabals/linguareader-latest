@@ -733,20 +733,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val lang = resolveFeedLanguage()
         feedLanguage.value = lang
         val topic = feedSelectedTopic.value
-        val earlyReturn = topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()
-        // QA trace: proves whether a language change reaches the feed and
-        // whether the "same as last load" guard is what swallows it.
-        android.util.Log.d(
-            "FeedDebug",
-            "loadFeed lang=$lang loadedLang=$feedLoadedLang topic=$topic loadedTopic=$feedLoadedTopic " +
-                "articles=${feedArticles.value.size} earlyReturn=$earlyReturn " +
-                "profile=${currentUserFlow.value?.targetLanguage}"
-        )
-        if (earlyReturn) return
-        // A language change REPLACES the feed. Appending the new-language batch
-        // to the existing list (what mergeFeed does) leaves the previous
-        // language on top of the list, so the switch looked like it did nothing
-        // until a relaunch started from an empty list.
+        if (topic == feedLoadedTopic && lang == feedLoadedLang && feedArticles.value.isNotEmpty()) return
+        // A language change REPLACES the feed. mergeFeed appends the new batch
+        // to whatever is already on screen, so without this the previous
+        // language stays on top of the list and the switch only looks like it
+        // worked after a relaunch starts from an empty list.
         if (feedLoadedLang != null && lang != feedLoadedLang) {
             feedArticles.value = emptyList()
             feedSeenIds.clear()
