@@ -145,7 +145,8 @@ jobs:
           log "deck state: $(adb logcat -d -s DeckDebug | sed 's/.*DeckDebug: //' | tr '\n' '|')"
 
           log "=== a second open comes back in a different order"
-          tap_text "Reading"; sleep 5
+          # Home, not Reading: the reading screen hides the bottom bar.
+          tap_text "Home"; sleep 6
           tap_text "Explore"; sleep 10
           shot 11-deck-again
           dump 11-deck-again
