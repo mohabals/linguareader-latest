@@ -63,6 +63,31 @@ jobs:
           pager() { adb logcat -d -s CardPager | sed 's/.*CardPager: //' | tr '\n' '|'; }
           flick() { adb shell input swipe 540 1900 540 700 180; }
 
+          # A word on the card nearest the focus line: the CARD label marks the
+          # card's top-left, so the sentence's first line sits a little below and
+          # to the right of it.
+          tap_focused_word() {
+            dump word
+            local xy
+            xy=$(python3 - <<'PY'
+          import re
+          best = None
+          for line in open('shots/word.xml', encoding='utf-8', errors='ignore'):
+              m = re.search(r'text="CARD #(\d+)"', line)
+              b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
+              if not (m and b):
+                  continue
+              y = (int(b.group(2)) + int(b.group(4))) // 2
+              x = (int(b.group(1)) + int(b.group(3))) // 2
+              if 300 < y < 1500 and (best is None or y < best[1]):
+                  best = (x, y)
+          if best:
+              print(best[0] + 150, best[1] + 90)
+          PY
+          )
+            if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped a word at $xy"; else log "no card to tap a word on"; fi
+          }
+
           tap_text() {
             local label="$1"; dump tap
             local xy
@@ -206,6 +231,12 @@ jobs:
           flick; sleep 4; shot 04-feed-after-flick-2
           dump 04-feed-after-flick-2
           log "feed flick 2 cards: $(cards 04-feed-after-flick-2) pager: $(pager)"
+
+          log "=== word tap on the restored card"
+          tap_focused_word; sleep 5
+          shot 08-word-sheet
+          dump 08-word-sheet
+          log "word sheet present: $(grep -c 'Dismiss Parser' shots/08-word-sheet.xml)"
 
           log "=== story reader, single cards"
           tap_text "Reading options"; sleep 4
