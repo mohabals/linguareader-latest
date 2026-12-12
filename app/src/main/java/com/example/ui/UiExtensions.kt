@@ -193,9 +193,11 @@ fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLi
                     total += dragAmount
                 },
                 onDragEnd = {
+                    android.util.Log.d("CardPager", "gesture total=${total} from=${current.intValue}")
                     if (kotlin.math.abs(total) > 40f) {
                         val last = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
                         val next = (current.intValue + if (total < 0f) 1 else -1).coerceIn(0, last)
+                        android.util.Log.d("CardPager", "step ${current.intValue} -> $next")
                         if (next != current.intValue) {
                             current.intValue = next
                             scope.launch {
