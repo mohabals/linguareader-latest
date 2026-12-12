@@ -62,24 +62,46 @@ jobs:
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped '$label' at $xy"; else log "NOT FOUND: $label"; fi
           }
 
-          # Taps the first story card's title, which opens the reader.
-          tap_first_card() {
-            dump card
+          in_reader() { dump probe; grep -q 'CARD #' shots/probe.xml; }
+
+          # Taps the nth candidate text node below the chips, so a story title is hit
+          # instead of the interests row or a chip.
+          tap_candidate() {
+            local nth="$1"; dump cand
             local xy
-            xy=$(python3 - <<'PY'
-          import re
-          best = None
-          for line in open('shots/card.xml', encoding='utf-8', errors='ignore'):
-              m = re.search(r'text="([^"]{12,})"', line)
+            xy=$(python3 - "$nth" <<'PY'
+          import re, sys
+          nth = int(sys.argv[1]); hits = []
+          for line in open('shots/cand.xml', encoding='utf-8', errors='ignore'):
+              m = re.search(r'text="([^"]{10,})"', line)
               b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
               if not (m and b): continue
+              text = m.group(1)
+              if text in ('For you', 'Pick your interests', 'Search Wikipedia', 'All', 'Saved'):
+                  continue
               y = (int(b.group(2)) + int(b.group(4))) // 2
-              if y < 800 or y > 1400: continue
-              best = ((int(b.group(1)) + int(b.group(3))) // 2, y); break
-          print(best[0], best[1]) if best else None
+              if y < 900 or y > 2200: continue
+              hits.append(((int(b.group(1)) + int(b.group(3))) // 2, y))
+          hits.sort(key=lambda p: p[1])
+          if len(hits) > nth:
+              print(hits[nth][0], hits[nth][1])
           PY
           )
-            if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped first card at $xy"; else log "no card found"; fi
+            if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped candidate $nth at $xy"; else log "no candidate $nth"; fi
+          }
+
+          open_reader() {
+            local i
+            for i in 0 1 2 3; do
+              if in_reader; then log "reader open (candidate $i)"; return 0; fi
+              tap_candidate $i
+              sleep 10
+              if in_reader; then log "reader open after candidate $i"; return 0; fi
+              adb shell input keyevent 4
+              sleep 3
+            done
+            log "reader did not open"
+            return 1
           }
 
           flick() { adb shell input swipe 540 1900 540 700 180; }
@@ -93,17 +115,8 @@ jobs:
           tap_text "Browse as guest"
           sleep 12
           shot 01-home
-          tap_first_card
-          sleep 14
+          open_reader
           shot 02-feed-before
-          dump 02-feed-before
-          if ! grep -q 'CARD #' shots/02-feed-before.xml; then
-            log "not in the reader after the first tap, trying once more"
-            tap_first_card
-            sleep 12
-            shot 02b-feed-before
-            dump 02b-feed-before
-          fi
           flick; sleep 4; shot 03-feed-after-flick-1
           flick; sleep 4; shot 04-feed-after-flick-2
           dump 04-feed-after-flick-2
