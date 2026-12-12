@@ -33,9 +33,10 @@ jobs:
         run: |
           cat > capture.sh <<'EOS'
           #!/usr/bin/env bash
-          # Reader paging proof: one fast flick advances exactly one card, in both reading
-          # modes, and the card that lands is held on the focus line with nothing readable
-          # above it.
+          # Reader paging proof, three surfaces: the wiki article overlay, the story
+          # reader in feed mode and the story reader in single-card mode. One fast
+          # flick advances exactly one card, the card that lands is held on the focus
+          # line, and nothing is readable above it.
           set -uo pipefail
           PKG=com.aistudio.storyreader.fklpwq
           ACT=$PKG/com.example.MainActivity
@@ -43,6 +44,24 @@ jobs:
           log() { echo "$*" >> shots/notes.log; }
           shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
           dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+
+          # The cards on screen, top first, with the y of each one's CARD #n label.
+          cards() {
+            python3 - "shots/$1.xml" <<'PY'
+          import re, sys
+          rows = []
+          for line in open(sys.argv[1], encoding='utf-8', errors='ignore'):
+              m = re.search(r'text="CARD #(\d+)"', line)
+              b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
+              if m and b:
+                  rows.append((int(b.group(2)), int(m.group(1))))
+          rows.sort()
+          print(' '.join('CARD#%d@y%d' % (n, y) for y, n in rows))
+          PY
+          }
+
+          pager() { adb logcat -d -s CardPager | sed 's/.*CardPager: //' | tr '\n' '|'; }
+          flick() { adb shell input swipe 540 1900 540 700 180; }
 
           tap_text() {
             local label="$1"; dump tap
@@ -90,6 +109,33 @@ jobs:
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped candidate $nth at $xy"; else log "no candidate $nth"; fi
           }
 
+          # The Explore feed's first article card: the topmost long text node below
+          # the search field and the "For you" heading.
+          tap_first_article() {
+            dump art
+            local xy
+            xy=$(python3 - <<'PY'
+          import re
+          hits = []
+          skip = ('For you', 'Pick your interests', 'Search Wikipedia', 'Explore',
+                  'Home', 'Reading', 'Words', 'Settings')
+          for line in open('shots/art.xml', encoding='utf-8', errors='ignore'):
+              m = re.search(r'text="([^"]{12,})"', line)
+              b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
+              if not (m and b): continue
+              text = m.group(1)
+              if text in skip or 'Translating' in text or 'Searching' in text: continue
+              y = (int(b.group(2)) + int(b.group(4))) // 2
+              if y < 600 or y > 2300: continue
+              hits.append(((int(b.group(1)) + int(b.group(3))) // 2, y))
+          hits.sort(key=lambda p: p[1])
+          if hits:
+              print(hits[0][0], hits[0][1])
+          PY
+          )
+            if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped article at $xy"; else log "no article found"; fi
+          }
+
           open_reader() {
             local i
             for i in 0 1 2 3; do
@@ -104,8 +150,6 @@ jobs:
             return 1
           }
 
-          flick() { adb shell input swipe 540 1900 540 700 180; }
-
           APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
           log "apk=$APK"
           adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
@@ -115,29 +159,59 @@ jobs:
           tap_text "Browse as guest"
           sleep 12
           shot 01-home
-          # The reader Mohab is reporting on is the story reader (Reading tab), not the
-          # wiki article overlay an Explore card opens: the overlay has a "Translating N / M"
-          # row and its own list, and it is a different surface.
-          tap_text "Reading"
-          sleep 10
+
+          log "=== wiki overlay (Explore -> article)"
+          tap_text "Explore"; sleep 12
+          shot 10-explore; dump 10-explore
+          tap_first_article; sleep 8
+          shot 11-wiki-opening; dump 11-wiki-opening
+          log "wiki opening row: $(grep -o 'Translating [0-9]* / [0-9]* sentences' shots/11-wiki-opening.xml | head -1)"
+          if ! grep -q 'Translating' shots/11-wiki-opening.xml; then
+            # No feed for a guest: search instead, then take the first result.
+            tap_text "Search Wikipedia"; sleep 2
+            adb shell input text "History"; sleep 1
+            adb shell input keyevent 66; sleep 12
+            tap_first_article; sleep 8
+          fi
+          sleep 25
+          shot 12-wiki-before; dump 12-wiki-before
+          log "wiki before cards: $(cards 12-wiki-before)"
+          adb logcat -c
+          flick; sleep 4; shot 13-wiki-after-flick-1; dump 13-wiki-after-flick-1
+          log "wiki flick 1 cards: $(cards 13-wiki-after-flick-1) pager: $(pager)"
+          flick; sleep 4; shot 14-wiki-after-flick-2; dump 14-wiki-after-flick-2
+          log "wiki flick 2 cards: $(cards 14-wiki-after-flick-2) pager: $(pager)"
+          tap_text "Close Reader"; sleep 5
+          shot 15-wiki-closed; dump 15-wiki-closed
+
+          log "=== story reader, feed mode"
+          tap_text "Reading"; sleep 10
           shot 01b-library
           open_reader
           shot 02-feed-before
           dump 02-feed-before
+          log "feed before cards: $(cards 02-feed-before)"
+          adb logcat -c
           flick; sleep 4; shot 03-feed-after-flick-1
           dump 03-feed-after-flick-1
-          log "pager log after flick 1: $(adb logcat -d -s CardPager | tail -4 | tr '\n' ' ')"
+          log "feed flick 1 cards: $(cards 03-feed-after-flick-1) pager: $(pager)"
           flick; sleep 4; shot 04-feed-after-flick-2
           dump 04-feed-after-flick-2
-          log "pager log after flick 2: $(adb logcat -d -s CardPager | tail -4 | tr '\n' ' ')"
+          log "feed flick 2 cards: $(cards 04-feed-after-flick-2) pager: $(pager)"
 
-          log "=== switch to single cards"
+          log "=== story reader, single cards"
           tap_text "Reading options"; sleep 4
           tap_text "Single Cards"; sleep 8
           shot 05-classic-before
+          dump 05-classic-before
+          log "classic before cards: $(cards 05-classic-before)"
+          adb logcat -c
           flick; sleep 4; shot 06-classic-after-flick-1
+          dump 06-classic-after-flick-1
+          log "classic flick 1 cards: $(cards 06-classic-after-flick-1) pager: $(pager)"
           flick; sleep 4; shot 07-classic-after-flick-2
           dump 07-classic-after-flick-2
+          log "classic flick 2 cards: $(cards 07-classic-after-flick-2) pager: $(pager)"
           log done
           EOS
           chmod +x capture.sh
