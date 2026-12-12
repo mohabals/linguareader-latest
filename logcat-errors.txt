@@ -1,0 +1,11 @@
+12-12 14:26:42.047  3142  3142 W Monkey  : args: [-p, com.aistudio.storyreader.fklpwq, -c, android.intent.category.LAUNCHER, 1]
+12-12 14:26:42.047  3142  3142 W Monkey  :  arg: "com.aistudio.storyreader.fklpwq"
+12-12 14:26:42.047  3142  3142 W Monkey  : data="com.aistudio.storyreader.fklpwq"
+12-12 14:26:44.965  3228  3228 W ziparchive: Unable to open '/data/app/~~kC-kPg_Lhde4i7k3BYT74A==/com.aistudio.storyreader.fklpwq-7mFCtkwak1K31CVG8KgaeQ==/base.dm': No such file or directory
+12-12 14:26:44.965  3228  3228 W ziparchive: Unable to open '/data/app/~~kC-kPg_Lhde4i7k3BYT74A==/com.aistudio.storyreader.fklpwq-7mFCtkwak1K31CVG8KgaeQ==/base.dm': No such file or directory
+12-12 14:26:52.104   520   539 W ziparchive: Unable to open '/data/app/~~kC-kPg_Lhde4i7k3BYT74A==/com.aistudio.storyreader.fklpwq-7mFCtkwak1K31CVG8KgaeQ==/base.dm': No such file or directory
+12-12 14:26:52.194   520   883 W InputManager-JNI: Input channel object '44da41d Splash Screen com.aistudio.storyreader.fklpwq (client)' was disposed without first being removed with the input manager!
+12-12 14:27:47.017  3228  3228 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::0@1@com.aistudio.storyreader.fklpwq>
+12-12 14:27:51.481  3228  3228 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.aistudio.storyreader.fklpwq>
+12-12 14:29:45.462  3228  3228 W FrameTracker: Missed App frame:UNKNOWN: 72, 11513, 0, CUJ=J<IME_INSETS_ANIMATION::0@1@com.aistudio.storyreader.fklpwq>
+12-12 14:29:55.657  3228  3228 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@1@com.aistudio.storyreader.fklpwq>
