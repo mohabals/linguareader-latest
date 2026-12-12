@@ -1,4 +1,4 @@
-# Triggered for main at f49d3b0 (build tooling, agent skills, feed retry and search timeout fixes).
+# Triggered for main at 7d5c981 (reader paging: one swipe one card in the story reader, single cards and the wiki overlay, and the focus fade at the top).
 name: Release APK (from main)
 
 on:
