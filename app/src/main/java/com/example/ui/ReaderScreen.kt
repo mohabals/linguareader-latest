@@ -49,36 +49,13 @@ import com.example.viewmodel.ReaderViewModel
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 
-@Composable
-fun ReaderScreen(
-    viewModel: ReaderViewModel,
-    onScrollStateChanged: (Boolean) -> Unit,
-    onNavigateToLibrary: () -> Unit,
-    onNavigateToDiscover: () -> Unit = {},
-    readViewMode: String = "side-by-side_feed",
-    onReadViewModeChange: (String) -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    // The reading screen moves to the dark base of the new design language
-    // first: dark surfaces, no strokes on the cards, depth instead of outlines,
-    // and the focused card raised. The rest of the app follows in the
-    // main-screen stage, so the reader is not restyled twice.
-    DesignSystemTheme(darkTheme = true) {
-        ReaderScreenContent(
-            viewModel = viewModel,
-            onScrollStateChanged = onScrollStateChanged,
-            onNavigateToLibrary = onNavigateToLibrary,
-            onNavigateToDiscover = onNavigateToDiscover,
-            readViewMode = readViewMode,
-            onReadViewModeChange = onReadViewModeChange,
-            modifier = modifier
-        )
-    }
-}
-
+// The reader follows the app theme, light or dark, the way DUA-READER's does:
+// it paints no background of its own and does not force a dark scheme. It used
+// to wrap itself in a dark theme and fill the screen with #0E0E11, which
+// ignored the setting Mohab chose.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReaderScreenContent(
+fun ReaderScreen(
     viewModel: ReaderViewModel,
     onScrollStateChanged: (Boolean) -> Unit,
     onNavigateToLibrary: () -> Unit,
@@ -148,12 +125,7 @@ private fun ReaderScreenContent(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            // The June build's dark base, from the design system spec.
-            .background(Color(0xFF0E0E11))
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Full-screen reading: the Bilingual Feed / Single Cards
             // toggle moved to the top-bar menu (MainActivity). This view is
