@@ -183,7 +183,7 @@ fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLi
     // The card the reader is on. Kept here rather than derived from the layout
     // each time: a step that is computed from a half-scrolled layout can skip a
     // card, which is exactly the defect this fixes.
-    val current = remember(listState) { mutableIntStateOf(0) }
+    val current = remember(listState) { mutableIntStateOf(-1) }
     return remember(listState, linePx, scope) {
         Modifier.pointerInput(listState, linePx) {
             var total = 0f
@@ -194,6 +194,16 @@ fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLi
                     total += dragAmount
                 },
                 onDragEnd = {
+                    // The reader restores its saved position when it opens, so the
+                    // first gesture must start from the card that is actually on
+                    // the line, not from an assumed zero.
+                    if (current.intValue < 0) {
+                        val visible = listState.layoutInfo.visibleItemsInfo
+                        current.intValue = visible
+                            .firstOrNull { it.offset <= linePx && it.offset + it.size > linePx }
+                            ?.index
+                            ?: listState.firstVisibleItemIndex
+                    }
                     android.util.Log.d("CardPager", "gesture total=${total} from=${current.intValue}")
                     if (kotlin.math.abs(total) > 40f) {
                         val last = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
@@ -247,3 +257,27 @@ fun Modifier.readerFocusScrim(background: Color, focusLine: Dp = ReaderFocusLine
             size = Size(size.width, linePx)
         )
     }
+
+/**
+ * The edge above the focus line.
+ *
+ * A short fade from the card surface, so the card that just left is a dim,
+ * clearly inactive sliver instead of a readable line or an empty band. Shared by
+ * both reading modes and the wiki reader so the three surfaces look the same.
+ */
+@Composable
+fun ReaderFocusScrim(modifier: Modifier = Modifier) {
+    val surface = MaterialTheme.colorScheme.surface
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ReaderFocusLine)
+            .background(
+                Brush.verticalGradient(
+                    0f to surface,
+                    0.6f to surface,
+                    1f to surface.copy(alpha = 0f)
+                )
+            )
+    )
+}
