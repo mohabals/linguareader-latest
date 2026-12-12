@@ -117,9 +117,13 @@ jobs:
           shot 01-home
           open_reader
           shot 02-feed-before
+          dump 02-feed-before
           flick; sleep 4; shot 03-feed-after-flick-1
+          dump 03-feed-after-flick-1
+          log "pager log after flick 1: $(adb logcat -d -s CardPager | tail -4 | tr '\n' ' ')"
           flick; sleep 4; shot 04-feed-after-flick-2
           dump 04-feed-after-flick-2
+          log "pager log after flick 2: $(adb logcat -d -s CardPager | tail -4 | tr '\n' ' ')"
 
           log "=== switch to single cards"
           tap_text "Reading options"; sleep 4
