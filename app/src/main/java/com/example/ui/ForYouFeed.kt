@@ -271,7 +271,7 @@ private fun ForYouFeedContent(
                     if (deckReadyCount > 0) {
                         item(key = "deck_ready", contentType = "feedMeta") {
                             Text(
-                                text = "$deckReadyCount ready offline",
+                                text = "$deckReadyCount ready to read offline",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp)
