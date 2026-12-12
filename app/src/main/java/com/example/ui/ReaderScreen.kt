@@ -260,9 +260,10 @@ private fun ReaderScreenContent(
                     state = listState,
                     // Same paging as the feed reader: one card per swipe, landing
                     // on the focus line, with the band above it masked.
-                    flingBehavior = rememberOneCardFlingBehavior(listState),
+                    userScrollEnabled = false,
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(rememberOneCardPager(listState))
                         .readerFocusScrim(scrimColor),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = ReaderFocusLine, bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
