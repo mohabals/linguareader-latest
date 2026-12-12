@@ -288,20 +288,8 @@ private fun BilingualFeedComponentContent(
                                 )
                             }
                         }
-                        // Masks the band above the focus line: the card that just left
-                        // must not be readable, cut off, under the reader header.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(ReaderFocusLine)
-                                .background(
-                                    Brush.verticalGradient(
-                                        0f to MaterialTheme.colorScheme.background,
-                                        0.9f to MaterialTheme.colorScheme.background,
-                                        1f to MaterialTheme.colorScheme.background.copy(alpha = 0f)
-                                    )
-                                )
-                        )
+                        ReaderFocusScrim()
+
                     }
                 }
             }
