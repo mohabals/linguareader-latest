@@ -12,7 +12,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -145,14 +148,12 @@ fun SentenceItemView(
     // Opaque only: the card is surface in both states; expanded is
     // distinguished by the accent border below, except on the flat reader cards
     // where there is no stroke at all and the tone carries the difference.
-    val containerColor = if (flatCard) {
-        lerp(
-            MaterialTheme.colorScheme.surfaceContainerLow,
-            MaterialTheme.colorScheme.surfaceContainerHigh,
-            focusFraction.coerceIn(0f, 1f)
-        )
-    } else {
-        MaterialTheme.colorScheme.surface
+    val containerColor = when {
+        // DUA-READER's reading card: a translucent surface-variant wash, and a
+        // tinted primary wash on the card the reader stopped at. No stroke.
+        flatCard && isStoppedHere -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
+        flatCard -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+        else -> MaterialTheme.colorScheme.surface
     }
 
     val borderStroke: BorderStroke? = when {
@@ -178,9 +179,11 @@ fun SentenceItemView(
                 )
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        // Flat cards are the reader's: the June build's card radius, no stroke.
-        shape = RoundedCornerShape(if (flatCard) 20.dp else 16.dp),
-        border = borderStroke
+        shape = RoundedCornerShape(16.dp),
+        border = borderStroke,
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (flatCard && isStoppedHere) 2.dp else 0.dp
+        )
     ) {
         Column(
             modifier = Modifier
@@ -199,6 +202,31 @@ fun SentenceItemView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (flatCard) {
+                        // DUA-READER labels the card "SENTENCE n" in a filled
+                        // pill, primary when it is the card the reader stopped at.
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isStoppedHere) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)
+                            }
+                        ) {
+                            Text(
+                                text = "SENTENCE ${index + 1}",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isStoppedHere) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    }
+                                ),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    } else {
                     Text(
                         text = "CARD #${index + 1}",
                         style = MaterialTheme.typography.labelMedium.copy(
@@ -236,13 +264,44 @@ fun SentenceItemView(
                             }
                         }
                     }
+                    }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    if (showBookmarkStar) {
+                    if (flatCard) {
+                        // DUA-READER keeps two small state pills on the right of
+                        // the label row instead of icons: SAVED and ACTIVE.
+                        if (sentence.isSaved) {
+                            Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFFF8E1)) {
+                                Text(
+                                    text = "SAVED",
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFFB300),
+                                        fontSize = 9.sp
+                                    )
+                                )
+                            }
+                        }
+                        if (isStoppedHere) {
+                            Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFE8F5E9)) {
+                                Text(
+                                    text = "ACTIVE",
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF4CAF50),
+                                        fontSize = 9.sp
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    if (showBookmarkStar && !flatCard) {
                         IconButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -268,7 +327,7 @@ fun SentenceItemView(
 
                     // Expand chevron is a 48dp button (same as the star); it
                     // toggles the translation, exactly like tapping the card.
-                    IconButton(
+                    if (!flatCard) IconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             isExpanded = !isExpanded
@@ -289,7 +348,7 @@ fun SentenceItemView(
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (isRtlOriginal) LayoutDirection.Rtl else LayoutDirection.Ltr
             ) {
-                if (onWordSelected != null) {
+                if (onWordSelected != null && !flatCard) {
                     val words = remember(sentence.originalText) {
                         sentence.originalText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
                     }
@@ -322,7 +381,7 @@ fun SentenceItemView(
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = (16 * fontSizeScale).sp,
-                                        lineHeight = (22 * fontSizeScale).sp,
+                                        lineHeight = ((if (flatCard) 20f else 22f) * fontSizeScale).sp,
                                         textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                                     ),
                                     color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -331,24 +390,54 @@ fun SentenceItemView(
                         }
                     }
                 } else {
+                    // DUA-READER's card is one sentence, centred, with no word
+                    // pills. A tap still has to reach the word sheet, so the
+                    // tapped character is resolved to the word around it.
+                    var textLayout by remember(sentence.originalText) {
+                        mutableStateOf<TextLayoutResult?>(null)
+                    }
+                    val wordTap = if (onWordSelected != null && flatCard) {
+                        Modifier.pointerInput(sentence.originalText) {
+                            detectTapGestures { position ->
+                                val layout = textLayout ?: return@detectTapGestures
+                                val word = wordAtOffset(
+                                    sentence.originalText,
+                                    layout.getOffsetForPosition(position)
+                                )
+                                if (word.isNotEmpty()) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onWordSelected?.invoke(word)
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
                     Text(
                         text = sentence.originalText,
+                        onTextLayout = { textLayout = it },
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = (16 * fontSizeScale).sp,
-                            lineHeight = (24 * fontSizeScale).sp,
-                            textAlign = if (isRtlOriginal) TextAlign.End else TextAlign.Start,
+                            fontSize = ((if (flatCard) 20f else 16f) * fontSizeScale).sp,
+                            lineHeight = ((if (flatCard) 28f else 24f) * fontSizeScale).sp,
+                            textAlign = when {
+                                flatCard -> TextAlign.Center
+                                isRtlOriginal -> TextAlign.End
+                                else -> TextAlign.Start
+                            },
                             textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                         ),
                         color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(wordTap)
                     )
                 }
             }
 
             // Optional inline translation if explicitly enabled by caller
-            if (alwaysShowTranslation && !isExpanded) {
-                Spacer(modifier = Modifier.height(8.dp))
+            if ((alwaysShowTranslation || flatCard) && !isExpanded) {
+                Spacer(modifier = Modifier.height(if (flatCard) 10.dp else 8.dp))
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
@@ -550,3 +639,19 @@ fun SentenceItemView(
     }
 }
 
+/**
+ * The word around [offset] in [text], or an empty string when the offset lands
+ * on whitespace. Edge punctuation is dropped, so the word sheet is asked for
+ * the word and not for the comma after it.
+ */
+private fun wordAtOffset(text: String, offset: Int): String {
+    if (text.isEmpty()) return ""
+    val index = offset.coerceIn(0, text.length - 1)
+    if (text[index].isWhitespace()) return ""
+    var start = index
+    while (start > 0 && !text[start - 1].isWhitespace()) start--
+    var end = index
+    while (end < text.length - 1 && !text[end + 1].isWhitespace()) end++
+    return text.substring(start, end + 1)
+        .trim { it.isWhitespace() || it in ".,!?;:|\"\u201C\u201D\u061F\u060C()[]{}" }
+}
