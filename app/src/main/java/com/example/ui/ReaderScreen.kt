@@ -19,10 +19,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.Animatable
@@ -40,14 +42,42 @@ import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import com.example.ui.theme.DesignSystemTheme
 import com.example.util.DisplayTitle
 import com.example.viewmodel.ReaderViewModel
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderScreen(
+    viewModel: ReaderViewModel,
+    onScrollStateChanged: (Boolean) -> Unit,
+    onNavigateToLibrary: () -> Unit,
+    onNavigateToDiscover: () -> Unit = {},
+    readViewMode: String = "side-by-side_feed",
+    onReadViewModeChange: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    // The reading screen moves to the dark base of the new design language
+    // first: dark surfaces, no strokes on the cards, depth instead of outlines,
+    // and the focused card raised. The rest of the app follows in the
+    // main-screen stage, so the reader is not restyled twice.
+    DesignSystemTheme(darkTheme = true) {
+        ReaderScreenContent(
+            viewModel = viewModel,
+            onScrollStateChanged = onScrollStateChanged,
+            onNavigateToLibrary = onNavigateToLibrary,
+            onNavigateToDiscover = onNavigateToDiscover,
+            readViewMode = readViewMode,
+            onReadViewModeChange = onReadViewModeChange,
+            modifier = modifier
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderScreenContent(
     viewModel: ReaderViewModel,
     onScrollStateChanged: (Boolean) -> Unit,
     onNavigateToLibrary: () -> Unit,
@@ -61,6 +91,8 @@ fun ReaderScreen(
     // Scroll state is rememberSaveable (Polish PR D) so the tab Crossfade
     // keeps the scroll position when switching tabs and coming back.
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    // One scroll-derived focus source for the whole list, shared by every card.
+    val focusSource = rememberCardFocusSource(listState)
     val context = LocalContext.current
 
     val fontSizeScale by viewModel.fontSizeScale.collectAsState()
@@ -115,7 +147,12 @@ fun ReaderScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            // The June build's dark base, from the design system spec.
+            .background(Color(0xFF0E0E11))
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Full-screen reading: the Bilingual Feed / Single Cards
             // toggle moved to the top-bar menu (MainActivity). This view is
@@ -231,6 +268,9 @@ fun ReaderScreen(
                         contentType = { _, _ -> "sentence" }
                     ) { index, sentence ->
                         val isStoppedHere = activeStory?.lastReadIndex == index
+                        // Focus drives both the scale/alpha effect and the
+                        // depth: the focused card is the raised one.
+                        val cardFocus = rememberCardFocusFraction(focusSource, index)
                         SentenceItemView(
                             sentence = sentence,
                             index = index,
@@ -242,7 +282,18 @@ fun ReaderScreen(
                             },
                             onToggleSaved = { viewModel.toggleSavedDirect(sentence) },
                             onCopy = copyMessage,
-                            modifier = Modifier,
+                            // No stroke on the reader cards: the card is a filled
+                            // surface with a soft shadow, and the shadow grows as
+                            // the card takes focus.
+                            flatCard = true,
+                            focusFraction = cardFocus,
+                            modifier = Modifier
+                                .centerFocusEffect(focusSource, index)
+                                .shadow(
+                                    elevation = 2.dp + 8.dp * cardFocus,
+                                    shape = RoundedCornerShape(20.dp),
+                                    clip = false
+                                ),
                             fontSizeScale = fontSizeScale,
                             alwaysShowTranslation = false,
                             translationLanguage = activeStory?.translationLanguage.orEmpty(),

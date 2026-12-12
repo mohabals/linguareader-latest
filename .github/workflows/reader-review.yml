@@ -1,0 +1,206 @@
+name: Reader review split and both paths
+
+on:
+  push:
+    branches: [reader-focus]
+    paths:
+      - '.github/workflows/reader-review.yml'
+  workflow_dispatch:
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build reader-app from main with app files only
+        run: |
+          set -euo pipefail
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git fetch origin main reader-focus
+          FILES="app/src/main/java/com/example/MainActivity.kt app/src/main/java/com/example/ui/BilingualFeedComponent.kt app/src/main/java/com/example/ui/ReaderScreen.kt app/src/main/java/com/example/ui/SentenceItemView.kt app/src/main/java/com/example/ui/UiExtensions.kt"
+          git checkout -B reader-app origin/main
+          git checkout origin/reader-focus -- $FILES
+          git commit -m "Reader: June focus card, dark surface, themed header, shared focus source (app changes only)"
+          echo "== main..reader-app =="
+          git diff --stat origin/main HEAD
+          echo "== files outside the app source tree =="
+          if git diff --name-only origin/main HEAD | grep -qv '^app/src/main/java/com/example/'; then
+            git diff --name-only origin/main HEAD | grep -v '^app/src/main/java/com/example/'
+            echo "UNEXPECTED FILES"
+            exit 1
+          fi
+          echo "none"
+          ok=1
+          for f in $FILES; do
+            a=$(git rev-parse "HEAD:$f")
+            b=$(git rev-parse "origin/reader-focus:$f")
+            if [ "$a" = "$b" ]; then echo "MATCH $f"; else echo "MISMATCH $f"; ok=0; fi
+          done
+          [ "$ok" = 1 ]
+          echo "== build of the merge candidate =="
+          gradle assembleDebug --stacktrace
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" reader-app
+
+  paths:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write both-paths script
+        run: |
+          cat > paths.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mkdir -p shots
+          PKG=com.aistudio.storyreader.fklpwq
+          log() { echo "$*" >> shots/notes.log; }
+          shot() { adb exec-out screencap -p > "shots/$1.png" 2>/dev/null; log "shot $1"; }
+          dump() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | sed 's/></>\n</g' > "shots/$1.xml"; }
+          bounds_of_text() { dump ui-tmp; grep -F "text=\"$1\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1; }
+          bounds_of_desc() { dump ui-tmp; grep -F "content-desc=\"$1\"" shots/ui-tmp.xml | head -1 | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1; }
+          tap_bounds() {
+            local b nums
+            b="$1"; [ -z "$b" ] && return 1
+            nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
+            adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+          }
+          tap_exact() {
+            local want="$1" tries="${2:-1}" i=0 b
+            while [ "$i" -lt "$tries" ]; do
+              if b=$(bounds_of_text "$want"); then log "tap '$want' $b"; tap_bounds "$b"; return 0; fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO ELEMENT: $want"; return 1
+          }
+          tap_desc() {
+            local want="$1" tries="${2:-1}" i=0 b
+            while [ "$i" -lt "$tries" ]; do
+              if b=$(bounds_of_desc "$want"); then log "tap desc '$want' $b"; tap_bounds "$b"; return 0; fi
+              i=$((i+1)); sleep 3
+            done
+            log "NO DESC: $want"; return 1
+          }
+          has_desc() { dump probe; grep -qF "content-desc=\"$1\"" shots/probe.xml; }
+          launch_app() {
+            adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
+            adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1; sleep 10
+            tap_exact "Wait" 1 || true
+          }
+          has_text() { dump probe; grep -qF "text=\"$1\"" shots/probe.xml; }
+          in_reader() { has_desc "Go Home" || has_text "CARD #1"; }
+          open_reader() {
+            local i b nums off
+            for i in 1 2 3 4; do
+              tap_exact "Home" 2 || true; sleep 6
+              if b=$(bounds_of_text "WIKIPEDIA SPOTLIGHTS"); then
+                nums=$(printf '%s' "$b" | grep -o '[0-9]*' | tr '\n' ' '); set -- $nums
+                off=260
+                case "$i" in 2) off=360 ;; 3) off=180 ;; esac
+                adb shell input tap $(( ($1 + $3) / 2 )) $(( $2 + off ))
+                log "attempt $i: tap spotlight card below $b at +$off"
+                sleep 10
+              else
+                log "attempt $i: no WIKIPEDIA SPOTLIGHTS heading"
+              fi
+              in_reader && { log "reader reached"; return 0; }
+              adb shell input keyevent KEYCODE_BACK; sleep 3
+            done
+            log "reader NOT reached"; return 1
+          }
+          walk_paths() {
+            local p="$1" night="$2"
+            adb shell cmd uimode night "$night"; sleep 3
+            launch_app
+            tap_exact "Browse as guest" 4 || true
+            sleep 20
+            # Enter through the built-in Reading tab, the route already proven
+            # in the theme QA run, not through a spotlight card (that lands on
+            # the Read Live overlay, which is out of scope here).
+            tap_exact "Reading" 3 || true; sleep 10
+            if has_text "CARD #1"; then log "$p reading tab shows the deck"; else log "$p reading tab: no CARD #1"; fi
+            shot "${p}-1-reader-sbs-top"
+            adb shell input swipe 540 1600 540 1000 600; sleep 3
+            shot "${p}-2-reader-sbs-mid"
+            tap_desc "Reading options" 2 || true
+            sleep 3
+            shot "${p}-3-sheet"
+            tap_exact "Single Cards" 2 || true
+            sleep 6
+            if has_desc "Go Home"; then log "$p cards still in reader"; else log "$p cards LEFT READER"; fi
+            shot "${p}-4-reader-cards-top"
+            adb shell input swipe 540 1600 540 1000 600; sleep 3
+            shot "${p}-5-reader-cards-mid"
+            tap_desc "Reading options" 2 || true
+            sleep 3
+            tap_exact "Bilingual Feed" 2 || true
+            sleep 6
+            if has_desc "Go Home"; then log "$p back in reader sbs"; else log "$p back LEFT READER"; fi
+            shot "${p}-6-reader-sbs-back"
+          }
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          log "commit=${GITHUB_SHA}"
+          adb install -r -g "$APK" >> shots/notes.log 2>&1 || adb install -r "$APK" >> shots/notes.log 2>&1
+          adb shell settings put global hide_error_dialogs 1
+          walk_paths dark "yes"
+          walk_paths light "no"
+          adb shell cmd uimode night no
+          log done
+          EOS
+          chmod +x paths.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell settings put global anr_show_background 0
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            bash paths.sh
+      - name: Publish shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b "qa-shots-reader-paths-${GITHUB_SHA:0:7}"
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Reader both-paths shots ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "qa-shots-reader-paths-${GITHUB_SHA:0:7}"
