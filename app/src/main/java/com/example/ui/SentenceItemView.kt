@@ -12,7 +12,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -242,7 +245,7 @@ fun SentenceItemView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    if (showBookmarkStar) {
+                    if (showBookmarkStar && !flatCard) {
                         IconButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -268,19 +271,23 @@ fun SentenceItemView(
 
                     // Expand chevron is a 48dp button (same as the star); it
                     // toggles the translation, exactly like tapping the card.
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            isExpanded = !isExpanded
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = if (isExpanded) "Collapse translation" else "Expand translation",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    // The reader's card has no chevron: its translation is
+                    // always on the card, so there is nothing to expand.
+                    if (!flatCard) {
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                isExpanded = !isExpanded
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = if (isExpanded) "Collapse translation" else "Expand translation",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -289,7 +296,7 @@ fun SentenceItemView(
             CompositionLocalProvider(
                 LocalLayoutDirection provides if (isRtlOriginal) LayoutDirection.Rtl else LayoutDirection.Ltr
             ) {
-                if (onWordSelected != null) {
+                if (onWordSelected != null && !flatCard) {
                     val words = remember(sentence.originalText) {
                         sentence.originalText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
                     }
@@ -331,8 +338,33 @@ fun SentenceItemView(
                         }
                     }
                 } else {
+                    // The reader's card is one bold sentence, the way the first
+                    // build read: no word pills. A tap still opens the word
+                    // sheet, so the tapped character is resolved to the word
+                    // around it instead of to a pill that no longer exists.
+                    var textLayout by remember(sentence.originalText) {
+                        mutableStateOf<TextLayoutResult?>(null)
+                    }
+                    val wordTap = if (onWordSelected != null && flatCard) {
+                        Modifier.pointerInput(sentence.originalText) {
+                            detectTapGestures { position ->
+                                val layout = textLayout ?: return@detectTapGestures
+                                val word = wordAtOffset(
+                                    sentence.originalText,
+                                    layout.getOffsetForPosition(position)
+                                )
+                                if (word.isNotEmpty()) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onWordSelected?.invoke(word)
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
                     Text(
                         text = sentence.originalText,
+                        onTextLayout = { textLayout = it },
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = (16 * fontSizeScale).sp,
@@ -341,13 +373,15 @@ fun SentenceItemView(
                             textDirection = if (isRtlOriginal) TextDirection.Rtl else TextDirection.Ltr
                         ),
                         color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(wordTap)
                     )
                 }
             }
 
             // Optional inline translation if explicitly enabled by caller
-            if (alwaysShowTranslation && !isExpanded) {
+            if ((alwaysShowTranslation || flatCard) && !isExpanded) {
                 Spacer(modifier = Modifier.height(8.dp))
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (isRtlTranslated) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -550,3 +584,19 @@ fun SentenceItemView(
     }
 }
 
+/**
+ * The word around [offset] in [text], or an empty string when the offset lands
+ * on whitespace. Edge punctuation is dropped, so the word sheet is asked for
+ * the word and not for the comma after it.
+ */
+private fun wordAtOffset(text: String, offset: Int): String {
+    if (text.isEmpty()) return ""
+    val index = offset.coerceIn(0, text.length - 1)
+    if (text[index].isWhitespace()) return ""
+    var start = index
+    while (start > 0 && !text[start - 1].isWhitespace()) start--
+    var end = index
+    while (end < text.length - 1 && !text[end + 1].isWhitespace()) end++
+    return text.substring(start, end + 1)
+        .trim { it.isWhitespace() || it in ".,!?;:|\"\u201C\u201D\u061F\u060C()[]{}" }
+}
