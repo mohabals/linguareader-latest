@@ -293,7 +293,7 @@ fun WikipediaReaderComponent(
                                 .fillMaxSize()
                                 .then(rememberOneCardPager(listState))
                                 .testTag("wikipedia_sentence_feed"),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = ReaderFocusLine, bottom = 24.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
