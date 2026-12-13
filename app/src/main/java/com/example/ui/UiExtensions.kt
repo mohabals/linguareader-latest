@@ -190,8 +190,8 @@ fun rememberOneCardPager(
     // each time: a step that is computed from a half-scrolled layout can skip a
     // card, which is exactly the defect this fixes.
     val current = remember(listState) { mutableIntStateOf(-1) }
-    return remember(listState, linePx, scope) {
-        Modifier.pointerInput(listState, linePx) {
+    return remember(listState, linePx, insetPx, scope) {
+        Modifier.pointerInput(listState, linePx, insetPx) {
             var total = 0f
             detectVerticalDragGestures(
                 onDragStart = { total = 0f },
@@ -218,16 +218,17 @@ fun rememberOneCardPager(
                         if (next != current.intValue) {
                             current.intValue = next
                             scope.launch {
-                                // Scroll by the distance that puts the next card's
-                                // top on the focus line. animateScrollToItem with a
-                                // pixel offset does not always land there, which is
-                                // how a step could look like it never moved.
+                                // Two passes: bring the card to the top of the
+                                // list, then correct whatever is left so its top
+                                // sits on the landing inset. The list starts at
+                                // the same inset, so one step moves exactly one
+                                // card instead of leaving a partial nudge.
+                                listState.animateScrollToItem(next)
                                 val info = listState.layoutInfo.visibleItemsInfo
                                     .firstOrNull { it.index == next }
                                 if (info != null) {
-                                    listState.animateScrollBy((info.offset - linePx).toFloat())
-                                } else {
-                                    listState.animateScrollToItem(next, scrollOffset = -linePx)
+                                    val delta = info.offset - insetPx
+                                    if (delta != 0) listState.scrollBy(delta.toFloat())
                                 }
                             }
                         }
