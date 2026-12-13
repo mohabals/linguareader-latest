@@ -165,8 +165,6 @@ jobs:
 
           open_reader() {
             local i
-            open_category
-            sleep 6
             for i in 0 1 2 3; do
               if in_reader; then log "reader open (candidate $i)"; return 0; fi
               tap_candidate $i
@@ -218,7 +216,7 @@ jobs:
           log "tabs back after close: $(grep -c 'text=\"Reading\"' shots/15-wiki-closed.xml)"
 
           log "=== story reader, feed mode"
-          tap_text "Home"; sleep 8
+          tap_text "Reading"; sleep 10
           shot 01b-library
           open_reader
           shot 02-feed-before
@@ -248,7 +246,7 @@ jobs:
           log "classic flick 2 cards: $(cards 07-classic-after-flick-2) pager: $(pager)"
           log "=== the reader follows the app theme"
           adb shell cmd uimode night yes; sleep 8
-          tap_text "Home"; sleep 8
+          tap_text "Reading"; sleep 10
           open_reader; sleep 4
           tap_text "Reading options"; sleep 4
           tap_text "Bilingual Feed"; sleep 8
@@ -259,7 +257,7 @@ jobs:
           tap_text "Single Cards"; sleep 8
           shot 21-dark-classic
           adb shell cmd uimode night no; sleep 8
-          tap_text "Home"; sleep 8
+          tap_text "Reading"; sleep 10
           open_reader; sleep 4
           tap_text "Reading options"; sleep 4
           tap_text "Bilingual Feed"; sleep 8
