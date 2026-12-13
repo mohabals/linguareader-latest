@@ -213,16 +213,21 @@ fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLi
                         if (next != current.intValue) {
                             current.intValue = next
                             scope.launch {
-                                // Scroll by the distance that puts the next card's
-                                // top on the focus line. animateScrollToItem with a
-                                // pixel offset does not always land there, which is
-                                // how a step could look like it never moved.
+                                // Land the target card on the focus line. The first
+                                // flick after the reader opens used to move only a
+                                // few pixels: the distance came from layout info that
+                                // was still settling, so the step looked like a nudge.
+                                // Scrolling to the item needs no current offset at
+                                // all, and the correction after it reads the fresh
+                                // layout, so the first flick lands like every other.
+                                listState.animateScrollToItem(next)
                                 val info = listState.layoutInfo.visibleItemsInfo
                                     .firstOrNull { it.index == next }
                                 if (info != null) {
-                                    listState.animateScrollBy((info.offset - linePx).toFloat())
-                                } else {
-                                    listState.animateScrollToItem(next, scrollOffset = -linePx)
+                                    val delta = info.offset - linePx
+                                    if (kotlin.math.abs(delta) > 2f) {
+                                        listState.animateScrollBy(delta.toFloat())
+                                    }
                                 }
                             }
                         }
