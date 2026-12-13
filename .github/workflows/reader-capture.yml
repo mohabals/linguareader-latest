@@ -81,9 +81,7 @@ jobs:
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped '$label' at $xy"; else log "NOT FOUND: $label"; fi
           }
 
-          # The story reader is the only surface with its own "Reading options"
-          # menu; the wiki overlay has "Text Settings", so this tells them apart.
-          in_reader() { dump probe; grep -q 'Reading options' shots/probe.xml; }
+          in_reader() { dump probe; grep -q 'CARD #' shots/probe.xml; }
 
           # Taps the nth candidate text node below the chips, so a story title is hit
           # instead of the interests row or a chip.
@@ -139,28 +137,6 @@ jobs:
           PY
           )
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped article at $xy"; else log "no article found"; fi
-          }
-
-          # The library nests stories inside a category card, so a story is only
-          # reachable after the category is opened.
-          open_category() {
-            dump cat
-            local xy
-            xy=$(python3 - <<'PY'
-          import re
-          best = None
-          for line in open('shots/cat.xml', encoding='utf-8', errors='ignore'):
-              m = re.search(r'text="CATEGORY #', line)
-              b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
-              if m and b:
-                  best = ((int(b.group(1)) + int(b.group(3))) // 2,
-                          (int(b.group(2)) + int(b.group(4))) // 2 + 40)
-                  break
-          if best:
-              print(best[0], best[1])
-          PY
-          )
-            if [ -n "$xy" ]; then adb shell input tap $xy; log "opened the first category at $xy"; else log "no category card on screen"; fi
           }
 
           open_reader() {
@@ -244,30 +220,6 @@ jobs:
           flick; sleep 4; shot 07-classic-after-flick-2
           dump 07-classic-after-flick-2
           log "classic flick 2 cards: $(cards 07-classic-after-flick-2) pager: $(pager)"
-          log "=== the reader follows the app theme"
-          adb shell cmd uimode night yes; sleep 8
-          tap_text "Reading"; sleep 10
-          open_reader; sleep 4
-          tap_text "Reading options"; sleep 4
-          tap_text "Bilingual Feed"; sleep 8
-          shot 20-dark-feed
-          dump 20-dark-feed
-          log "dark feed menu: $(grep -c 'Reading options' shots/20-dark-feed.xml)"
-          tap_text "Reading options"; sleep 4
-          tap_text "Single Cards"; sleep 8
-          shot 21-dark-classic
-          adb shell cmd uimode night no; sleep 8
-          tap_text "Reading"; sleep 10
-          open_reader; sleep 4
-          tap_text "Reading options"; sleep 4
-          tap_text "Bilingual Feed"; sleep 8
-          shot 22-light-feed
-          dump 22-light-feed
-          log "light feed menu: $(grep -c 'Reading options' shots/22-light-feed.xml)"
-          tap_text "Reading options"; sleep 4
-          tap_text "Single Cards"; sleep 8
-          shot 23-light-classic
-          dump 23-light-classic
           log done
           EOS
           chmod +x capture.sh
