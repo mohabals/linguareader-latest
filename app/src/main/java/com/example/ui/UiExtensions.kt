@@ -228,7 +228,7 @@ fun rememberOneCardPager(
                                     .firstOrNull { it.index == next }
                                 if (info != null) {
                                     val delta = info.offset - insetPx
-                                    if (delta != 0) listState.scrollBy(delta.toFloat())
+                                    if (delta != 0) listState.animateScrollBy(delta.toFloat())
                                 }
                             }
                         }
