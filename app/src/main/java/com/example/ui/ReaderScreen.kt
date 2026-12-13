@@ -101,7 +101,7 @@ fun ReaderScreen(
     // sentence count. Translations arrive while the reader is open, and each
     // arrival used to re-run this effect and drag the list back to the saved
     // card, which swallowed a swipe the reader had just made.
-    var restoredStoryId by remember { mutableStateOf<String?>(null) }
+    var restoredStoryId by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(activeStory?.id, sentences.size) {
         activeStory?.let { story ->
             if (sentences.isNotEmpty() && restoredStoryId != story.id) {
