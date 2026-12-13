@@ -347,7 +347,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFF0E0E11) else androidx.compose.ui.graphics.Color.Transparent)
+                        .background(androidx.compose.ui.graphics.Color.Transparent)
                         .statusBarsPadding()
                         // Full-screen reading: on the FEED
                         // the title row sits right under the status bar with
@@ -365,7 +365,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = "Go Home",
-                                tint = (if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFFE6E1E5) else MaterialTheme.colorScheme.onBackground)
+                                tint = MaterialTheme.colorScheme.onBackground
                             )
                         }
                     }
@@ -385,14 +385,10 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp
                             ),
-                            // On the dark reader header the theme's secondary
-                            // text colour disappears, so the eyebrow is the
-                            // reader's own light tone, held back a little.
-                            color = if (currentScreen == ReaderScreenType.FEED) {
-                                androidx.compose.ui.graphics.Color(0xFFE6E1E5).copy(alpha = 0.72f)
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            // The header follows the app theme, light or dark,
+                            // like the rest of the screen: no reader-specific
+                            // colours are forced on it any more.
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -408,7 +404,7 @@ fun MainAppContainer(viewModel: ReaderViewModel) {
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = (if (currentScreen == ReaderScreenType.FEED) androidx.compose.ui.graphics.Color(0xFFE6E1E5) else MaterialTheme.colorScheme.onBackground),
+                            color = MaterialTheme.colorScheme.onBackground,
                             // A long article title must never take most of the
                             // screen: two lines, then an ellipsis.
                             maxLines = 2,
