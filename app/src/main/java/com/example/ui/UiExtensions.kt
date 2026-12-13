@@ -178,9 +178,14 @@ fun AuthHeader(title: String, subtitle: String) {
  * line.
  */
 @Composable
-fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLine): Modifier {
+fun rememberOneCardPager(
+    listState: LazyListState,
+    focusLine: Dp = ReaderFocusLine,
+    landingInset: Dp = 16.dp
+): Modifier {
     val scope = rememberCoroutineScope()
     val linePx = with(LocalDensity.current) { focusLine.roundToPx() }
+    val insetPx = with(LocalDensity.current) { landingInset.roundToPx() }
     // The card the reader is on. Kept here rather than derived from the layout
     // each time: a step that is computed from a half-scrolled layout can skip a
     // card, which is exactly the defect this fixes.
@@ -213,21 +218,16 @@ fun rememberOneCardPager(listState: LazyListState, focusLine: Dp = ReaderFocusLi
                         if (next != current.intValue) {
                             current.intValue = next
                             scope.launch {
-                                // Land the target card on the focus line. The first
-                                // flick after the reader opens used to move only a
-                                // few pixels: the distance came from layout info that
-                                // was still settling, so the step looked like a nudge.
-                                // Scrolling to the item needs no current offset at
-                                // all, and the correction after it reads the fresh
-                                // layout, so the first flick lands like every other.
-                                listState.animateScrollToItem(next)
+                                // Scroll by the distance that puts the next card's
+                                // top on the focus line. animateScrollToItem with a
+                                // pixel offset does not always land there, which is
+                                // how a step could look like it never moved.
                                 val info = listState.layoutInfo.visibleItemsInfo
                                     .firstOrNull { it.index == next }
                                 if (info != null) {
-                                    val delta = info.offset - linePx
-                                    if (kotlin.math.abs(delta) > 2f) {
-                                        listState.animateScrollBy(delta.toFloat())
-                                    }
+                                    listState.animateScrollBy((info.offset - linePx).toFloat())
+                                } else {
+                                    listState.animateScrollToItem(next, scrollOffset = -linePx)
                                 }
                             }
                         }
@@ -272,12 +272,12 @@ fun Modifier.readerFocusScrim(background: Color, focusLine: Dp = ReaderFocusLine
  * both reading modes and the wiki reader so the three surfaces look the same.
  */
 @Composable
-fun ReaderFocusScrim(modifier: Modifier = Modifier) {
+fun ReaderFocusScrim(modifier: Modifier = Modifier, height: Dp = 24.dp) {
     val surface = MaterialTheme.colorScheme.surface
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(ReaderFocusLine)
+            .height(height)
             .background(
                 Brush.verticalGradient(
                     0f to surface,
