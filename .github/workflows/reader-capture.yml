@@ -141,8 +141,32 @@ jobs:
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped article at $xy"; else log "no article found"; fi
           }
 
+          # The library nests stories inside a category card, so a story is only
+          # reachable after the category is opened.
+          open_category() {
+            dump cat
+            local xy
+            xy=$(python3 - <<'PY'
+          import re
+          best = None
+          for line in open('shots/cat.xml', encoding='utf-8', errors='ignore'):
+              m = re.search(r'text="CATEGORY #', line)
+              b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
+              if m and b:
+                  best = ((int(b.group(1)) + int(b.group(3))) // 2,
+                          (int(b.group(2)) + int(b.group(4))) // 2 + 40)
+                  break
+          if best:
+              print(best[0], best[1])
+          PY
+          )
+            if [ -n "$xy" ]; then adb shell input tap $xy; log "opened the first category at $xy"; else log "no category card on screen"; fi
+          }
+
           open_reader() {
             local i
+            open_category
+            sleep 6
             for i in 0 1 2 3; do
               if in_reader; then log "reader open (candidate $i)"; return 0; fi
               tap_candidate $i
