@@ -51,7 +51,7 @@ jobs:
           import re, sys
           rows = []
           for line in open(sys.argv[1], encoding='utf-8', errors='ignore'):
-              m = re.search(r'text="CARD #(\d+)"', line)
+              m = re.search(r'text="(?:CARD #|SENTENCE )(\d+)"', line)
               b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', line)
               if m and b:
                   rows.append((int(b.group(2)), int(m.group(1))))
@@ -81,7 +81,9 @@ jobs:
             if [ -n "$xy" ]; then adb shell input tap $xy; log "tapped '$label' at $xy"; else log "NOT FOUND: $label"; fi
           }
 
-          in_reader() { dump probe; grep -q 'CARD #' shots/probe.xml; }
+          # The reader card is labelled SENTENCE n now; the wiki overlay and the
+          # older card used CARD #n, so both are accepted here.
+          in_reader() { dump probe; grep -qE 'CARD #|SENTENCE ' shots/probe.xml; }
 
           # Taps the nth candidate text node below the chips, so a story title is hit
           # instead of the interests row or a chip.
