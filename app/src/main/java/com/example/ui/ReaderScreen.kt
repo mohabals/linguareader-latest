@@ -237,7 +237,7 @@ fun ReaderScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .then(rememberOneCardPager(listState)),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = ReaderFocusLine, bottom = 120.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
