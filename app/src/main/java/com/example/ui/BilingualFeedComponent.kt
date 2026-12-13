@@ -239,7 +239,7 @@ private fun BilingualFeedComponentContent(
                                 .testTag("sentences_bilingual_feed"),
                             // The first card starts on the focus line, so nothing is
                             // ever parked above it under the header.
-                            contentPadding = PaddingValues(top = ReaderFocusLine, bottom = 140.dp),
+                            contentPadding = PaddingValues(top = 16.dp, bottom = 140.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
