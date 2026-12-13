@@ -97,9 +97,15 @@ fun ReaderScreen(
     }
 
     // Auto-scroll to bookmarked position or top when active story changes
+    // Restore the saved position once per story, not on every change of the
+    // sentence count. Translations arrive while the reader is open, and each
+    // arrival used to re-run this effect and drag the list back to the saved
+    // card, which swallowed a swipe the reader had just made.
+    var restoredStoryId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(activeStory?.id, sentences.size) {
         activeStory?.let { story ->
-            if (sentences.isNotEmpty()) {
+            if (sentences.isNotEmpty() && restoredStoryId != story.id) {
+                restoredStoryId = story.id
                 val targetIdx = if (story.lastReadIndex > 0 && story.lastReadIndex < sentences.size) {
                     delay(150)
                     story.lastReadIndex
