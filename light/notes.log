@@ -1,0 +1,41 @@
+apk=app/build/outputs/apk/debug/app-debug.apk
+Performing Streamed Install
+Success
+shot 00-start
+tapped 'Browse as guest' at 540 2295
+shot 01-home
+=== story reader, feed mode
+tapped 'Reading' at 540 2274
+shot 01b-library
+reader open (candidate 0)
+shot 02-feed-before
+story reader menu present: 1
+feed before cards: CARD#1@y352 CARD#2@y859 CARD#3@y1346 CARD#4@y1831 CARD#5@y2260
+shot 03-feed-after-flick-1
+feed flick 1 cards: CARD#2@y394 CARD#3@y901 CARD#4@y1386 CARD#5@y1815 CARD#6@y2246 pager: --------- beginning of main|gesture total=-485.667 from=0|step 0 -> 1|
+shot 04-feed-after-flick-2
+feed flick 2 cards: CARD#3@y394 CARD#4@y899 CARD#5@y1328 CARD#6@y1759 CARD#7@y2248 pager: --------- beginning of main|gesture total=-485.667 from=0|step 0 -> 1|gesture total=-1110.8975 from=1|step 1 -> 2|
+=== story reader, single cards
+tapped 'Reading options' at 954 181
+tapped 'Single Cards' at 302 2083
+shot 05-classic-before
+classic before cards: CARD#1@y352 CARD#2@y838 CARD#3@y1304 CARD#4@y1768 CARD#5@y2176
+shot 06-classic-after-flick-1
+classic flick 1 cards: CARD#2@y395 CARD#3@y880 CARD#4@y1344 CARD#5@y1752 CARD#6@y2162 pager: --------- beginning of main|gesture total=-492.33398 from=0|step 0 -> 1|
+shot 07-classic-after-flick-2
+classic flick 2 cards: CARD#3@y395 CARD#4@y878 CARD#5@y1286 CARD#6@y1696 CARD#7@y2164 pager: --------- beginning of main|gesture total=-492.33398 from=0|step 0 -> 1|gesture total=-485.667 from=1|step 1 -> 2|
+=== wiki overlay (Explore -> article)
+NOT FOUND: Explore
+shot 10-explore
+tapped article at 540 2285
+wiki opening row: 
+shot 12-wiki-before
+wiki before cards: CARD#3@y395 CARD#4@y878 CARD#5@y1286 CARD#6@y1696 CARD#7@y2171
+shot 13-wiki-after-flick-1
+wiki flick 1 cards: CARD#4@y396 CARD#5@y820 CARD#6@y1230 CARD#7@y1705 pager: --------- beginning of main|gesture total=-1122.333 from=2|step 2 -> 3|
+shot 14-wiki-after-flick-2
+wiki flick 2 cards: CARD#5@y397 CARD#6@y822 CARD#7@y1297 CARD#8@y2063 pager: --------- beginning of main|gesture total=-1122.333 from=2|step 2 -> 3|gesture total=-952.333 from=3|step 3 -> 4|
+NOT FOUND: Close Reader
+shot 15-wiki-closed
+tabs back after close: 0
+done
