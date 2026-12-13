@@ -238,10 +238,19 @@ jobs:
             adb shell settings put global window_animation_scale 0
             adb shell settings put global transition_animation_scale 0
             adb shell settings put global animator_duration_scale 0
+            adb shell cmd uimode night no
             bash capture.sh
+            mv shots light
+            adb shell cmd uimode night yes
+            adb shell pm clear com.aistudio.storyreader.fklpwq
+            sleep 5
+            bash capture.sh
+            mv shots dark
       - name: Publish shots
         if: always()
         run: |
+          mkdir -p shots
+          mv light dark shots/ 2>/dev/null || true
           cd shots || exit 0
           git init -q -b ci-artifacts-reader-after
           git config user.name "ci"
