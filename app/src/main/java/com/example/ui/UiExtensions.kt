@@ -72,22 +72,23 @@ fun rememberCardFocusSource(
     val linePx = with(LocalDensity.current) { focusLine.toPx() }
     return remember(listState, linePx) {
         derivedStateOf {
+            // Same rule as DUA-READER's own centerFocusEffect: the card at the
+            // top of the list is the raised one, and the raise crossfades to
+            // the next card as that first card scrolls up. There is no focus
+            // line any more: with the list starting at the 16dp inset, the top
+            // card is the one being read.
             val visible = listState.layoutInfo.visibleItemsInfo
-            // The card that covers the focus line is the focused one. The line
-            // sits a little way down from the top of the list so the focused
-            // card is not pressed against the header: at rest the second card
-            // is the raised one (Mohab, Dec 11).
-            val atLine = visible.firstOrNull { it.offset <= linePx && it.offset + it.size > linePx }
+            val first = visible.firstOrNull { it.index == listState.firstVisibleItemIndex }
                 ?: visible.firstOrNull()
-            if (atLine == null) {
+            if (first == null) {
                 CardFocusSource(0, 0f)
             } else {
-                val fraction = if (atLine.size > 0) {
-                    ((linePx - atLine.offset).toFloat() / atLine.size).coerceIn(0f, 1f)
+                val fraction = if (first.size > 0) {
+                    (listState.firstVisibleItemScrollOffset.toFloat() / first.size).coerceIn(0f, 1f)
                 } else {
                     0f
                 }
-                CardFocusSource(atLine.index, fraction)
+                CardFocusSource(first.index, fraction)
             }
         }
     }
